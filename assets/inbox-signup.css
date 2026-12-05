@@ -79,11 +79,19 @@
 }
 .inbox-signup-submit button:hover,
 .inbox-signup-submit button:focus-visible{background:#f0c56a;border-color:#f0c56a}
+.inbox-signup-submit button:disabled{opacity:.7;cursor:wait}
 .inbox-signup-thanks{
   margin:0;
   font-size:18px;
   font-weight:600;
   color:var(--t1);
+  line-height:1.4;
+}
+.inbox-signup-error{
+  margin:14px 0 0;
+  font-size:16px;
+  font-weight:600;
+  color:#ffb4a8;
   line-height:1.4;
 }
 .inbox-signup-note{

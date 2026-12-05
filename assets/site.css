@@ -12,6 +12,7 @@ header{border-bottom:1px solid var(--bd);background:var(--deep)}header .wrap{dis
 .hero{padding:72px 0 48px;display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center}
 .eyebrow{color:var(--gold);font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
 .hero h1{font-size:clamp(38px,5vw,64px);line-height:1.04;margin:12px 0 16px}.hero p.lede{color:var(--t2);font-size:18px;max-width:34em}
+.hero-pillars{margin:16px 0 0;color:var(--t2);font-size:15px;line-height:1.5;max-width:40em}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
 .sunday{background:linear-gradient(160deg,#1b1638,var(--el));border:1px solid #B39DFF55;border-radius:20px;padding:28px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
 .sunday img{width:130px;border-radius:14px}.sunday h2{margin:4px 0;font-size:30px}.sunday .kick{color:var(--sun)}.time{font-size:20px;font-weight:600;margin:10px 0}.time small{display:block;color:var(--t2);font-size:13px;font-weight:400}
