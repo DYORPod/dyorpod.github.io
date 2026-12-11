@@ -62,7 +62,7 @@ header .wrap:has(.brand){flex-wrap:wrap;gap:4px 16px}
 
 .sunday,.r4 .pagehead.showhero{background:#141c20}
 footer a{color:#e6f0f1;text-decoration:underline;text-underline-offset:2px}
-.platbtns{display:flex;flex-wrap:nowrap;gap:8px}.cta .platbtns{display:contents}.platbtns .xfollow{white-space:nowrap}.lineup .platbtns{gap:4px}.lineup .platbtns .xfollow{padding:0 7px;font-size:13px;min-height:44px}
+.platbtns{display:flex;flex-wrap:wrap;gap:8px}.cta .platbtns{display:contents}.platbtns .xfollow{white-space:nowrap}.lineup .platbtns{gap:4px}.lineup .platbtns .xfollow{padding:0 7px;font-size:13px;min-height:44px}
 .livex{white-space:nowrap;color:var(--bright);text-decoration:underline;text-underline-offset:2px}.livex:hover,.livex:focus-visible{color:var(--t1)}.sunday .about{margin:14px 0!important}.sunday .hostsec{margin-top:0!important}.lineup .sunday{display:grid!important;grid-template-rows:subgrid;grid-row:span 7;row-gap:0;align-content:start}.lineup .sunday>div{display:contents!important}.lineup .sunday>.artlink{margin-bottom:8px}.lineup .sunday .about{margin:0!important;padding:12px 0 16px;align-self:start}.lineup .sunday .kick,.lineup .sunday h2,.lineup .sunday .time{align-self:start}.lineup .sunday .hostsec{margin:0 0 10px!important}.r4 .pagehead.showhero .about{margin:14px 0}.r4 .pagehead.showhero .hostline{margin-top:0}
 .titlelink:hover,.titlelink:focus-visible{text-decoration:underline!important;text-underline-offset:4px}.artlink{display:block;line-height:0;flex:none}
 .r4 .pagehead.showhero{padding:32px}@media(max-width:820px){.r4 .pagehead.showhero{padding:20px}}
