@@ -1,5 +1,6 @@
-/* Native inbox sign-up. All rules are scoped to .inbox-signup so nothing else shifts. */
+/* Newsletter card. The subscribe UI itself is the beehiiv embed. */
 .inbox-signup{
+  position:relative;
   margin:0;
   padding:28px;
   border:1px solid #e4b04866;
@@ -7,96 +8,38 @@
   background:linear-gradient(160deg,var(--el),var(--bg2));
 }
 .inbox-signup--page{margin:40px 0 32px;padding:36px 32px}
-.inbox-signup-copy .kick{margin:0 0 8px;color:var(--gold)}
-.inbox-signup-copy h1,
-.inbox-signup-copy h2{
-  margin:0 0 8px;
-  font-size:clamp(26px,3vw,32px);
-  line-height:1.15;
-}
-.inbox-signup-copy p{
-  margin:0 0 22px;
-  color:var(--t2);
-  font-size:16px;
-  line-height:1.55;
-  max-width:40em;
-}
-.inbox-signup-form{position:relative;margin:0}
-.inbox-signup-frame{
+.inbox-signup-title{
   position:absolute;
-  width:0;
-  height:0;
-  border:0;
+  width:1px;
+  height:1px;
+  margin:-1px;
+  padding:0;
   overflow:hidden;
-  visibility:hidden;
-  pointer-events:none;
-}
-.inbox-signup-fields{
-  display:flex;
-  flex-wrap:nowrap;
-  gap:12px;
-  align-items:flex-end;
-}
-.inbox-signup-field{
-  flex:1 1 0;
-  min-width:0;
-  display:flex;
-  flex-direction:column;
-  gap:6px;
-}
-.inbox-signup-field label{
-  font-size:13px;
-  font-weight:600;
-  color:var(--t2);
-}
-.inbox-signup-optional{font-weight:400}
-.inbox-signup-field input{
-  width:100%;
-  min-height:48px;
-  padding:12px 16px;
-  border:1px solid var(--bd);
-  border-radius:999px;
-  background:var(--deep);
-  color:var(--t1);
-  font:16px/1.4 Inter,system-ui,sans-serif;
-}
-.inbox-signup-field input::placeholder{color:var(--t2)}
-.inbox-signup-submit{flex:0 0 auto}
-.inbox-signup-submit button{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  box-sizing:border-box;
-  min-height:48px;
-  padding:0 22px;
-  border-radius:999px;
-  border:2px solid var(--gold);
-  background:var(--gold);
-  color:#061821;
-  font:700 16px/1 Inter,system-ui,sans-serif;
+  clip:rect(0 0 0 0);
+  clip-path:inset(50%);
   white-space:nowrap;
-  cursor:pointer;
+  border:0;
 }
-.inbox-signup-submit button:hover,
-.inbox-signup-submit button:focus-visible{background:#f0c56a;border-color:#f0c56a}
-.inbox-signup-submit button:disabled{opacity:.7;cursor:wait}
-.inbox-signup-thanks{
-  margin:0;
-  font-size:18px;
-  font-weight:600;
-  color:var(--t1);
-  line-height:1.4;
+.inbox-signup-embed{
+  max-width:640px;
+  margin:0 auto;
+  overflow:hidden;
 }
-.inbox-signup-error{
-  margin:14px 0 0;
-  font-size:16px;
-  font-weight:600;
-  color:#ffb4a8;
-  line-height:1.4;
+.inbox-signup-embed > div{max-width:100%}
+.inbox-signup-embed iframe{
+  display:block;
+  width:100% !important;
+  max-width:100%;
+  border:0;
+  border-radius:12px;
+  background:#fff;
 }
 .inbox-signup-note{
-  margin:14px 0 0;
+  max-width:40em;
+  margin:16px auto 0;
   font-size:13px;
+  line-height:1.5;
+  text-align:center;
   color:var(--t2);
 }
 .inbox-signup-note a{
@@ -118,12 +61,21 @@
 @media (max-width:820px){
   .inbox-signup{padding:24px}
   .inbox-signup--page{padding:28px 22px}
-  .inbox-signup-fields{
-    flex-wrap:wrap;
-    flex-direction:column;
-    align-items:stretch;
+}
+/* beehiiv's inline form keeps 80px of padding. Below this width that padding
+   crushes the email field, so the card goes edge to edge and the iframe
+   uses the full viewport. */
+@media (max-width:640px){
+  .inbox-signup{
+    margin-left:-24px;
+    margin-right:-24px;
+    padding:0 0 18px;
+    border-left:0;
+    border-right:0;
+    border-radius:0;
   }
-  .inbox-signup-field,
-  .inbox-signup-submit{flex:1 1 100%;width:100%}
-  .inbox-signup-submit button{width:100%;min-height:48px}
+  .inbox-signup--page{margin-top:24px;margin-bottom:24px}
+  .inbox-signup-embed{max-width:none}
+  .inbox-signup-embed iframe{border-radius:0}
+  .inbox-signup-note{padding:0 20px}
 }

@@ -1,82 +1,83 @@
 (function () {
   "use strict";
 
-  var FORM_URL =
-    "https://docs.google.com/forms/d/e/1FAIpQLSdTbA-kC-rDoe3ASPYUE8o5Dx8zR-Sq9Yuxo9MdQVWfQpGTfA/formResponse";
-  var TIMEOUT_MS = 12000;
+  var TITLE = "Subscribe to DYOR Weekly";
+  // beehiiv's inline form uses 80px of padding. Below this width the email
+  // field collapses, so the iframe is laid out here and scaled to fit.
+  var LAYOUT_WIDTH = 460;
 
-  function isValidEmail(value) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  function label(root) {
+    var frames = root.querySelectorAll("iframe");
+    for (var i = 0; i < frames.length; i++) {
+      if (!frames[i].getAttribute("title")) {
+        frames[i].setAttribute("title", TITLE);
+      }
+    }
   }
 
-  function enhance(root) {
-    var form = root.querySelector(".inbox-signup-form");
-    var thanks = root.querySelector(".inbox-signup-thanks");
-    var error = root.querySelector(".inbox-signup-error");
-    var button = form && form.querySelector('button[type="submit"]');
-    if (!form || !thanks || !error || !button) return;
+  function availableWidth(root) {
+    var section = root.closest(".inbox-signup");
+    if (!section) return root.clientWidth;
+    var cs = getComputedStyle(section);
+    var inner = section.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var max = parseFloat(getComputedStyle(root).maxWidth);
+    if (isFinite(max)) inner = Math.min(inner, max);
+    return inner;
+  }
 
-    form.addEventListener("submit", function (event) {
-      event.preventDefault();
-      error.setAttribute("hidden", "");
-      error.textContent = "";
+  function fit(root) {
+    var iframe = root.querySelector("iframe");
+    if (!iframe) return;
+    var available = availableWidth(root);
+    if (available < 8) return;
 
-      var email = form.querySelector('input[type="email"]');
-      var address = email ? email.value.trim() : "";
-      if (!isValidEmail(address)) {
-        error.textContent = "Enter a valid email address and try again.";
-        error.removeAttribute("hidden");
-        if (email) email.focus();
-        return;
+    if (available >= LAYOUT_WIDTH) {
+      if (iframe.style.transform) {
+        iframe.style.removeProperty("width");
+        iframe.style.removeProperty("max-width");
+        iframe.style.removeProperty("transform");
+        iframe.style.removeProperty("transform-origin");
+        root.style.height = "";
       }
-      if (typeof navigator.onLine === "boolean" && !navigator.onLine) {
-        error.textContent =
-          "You appear to be offline. Check your connection and try again.";
-        error.removeAttribute("hidden");
-        error.focus();
-        return;
-      }
+      return;
+    }
 
-      var params = new URLSearchParams();
-      new FormData(form).forEach(function (value, key) {
-        params.append(key, value);
-      });
+    var raw = parseFloat(iframe.style.height);
+    if (!raw || raw > 900) return;
 
-      var originalLabel = button.textContent;
-      button.disabled = true;
-      button.textContent = "Signing up...";
+    var scale = available / LAYOUT_WIDTH;
+    var width = LAYOUT_WIDTH + "px";
+    var transform = "scale(" + scale + ")";
+    var height = Math.ceil(raw * scale) + "px";
+    if (iframe.style.width === width && iframe.style.transform === transform && root.style.height === height) return;
 
-      var controller = new AbortController();
-      var timer = setTimeout(function () {
-        controller.abort();
-      }, TIMEOUT_MS);
+    iframe.style.setProperty("width", width, "important");
+    iframe.style.setProperty("max-width", "none", "important");
+    iframe.style.transformOrigin = "0 0";
+    iframe.style.transform = transform;
+    root.style.height = height;
+  }
 
-      fetch(FORM_URL, {
-        method: "POST",
-        mode: "no-cors",
-        credentials: "omit",
-        body: params,
-        signal: controller.signal,
-      })
-        .then(function () {
-          clearTimeout(timer);
-          form.setAttribute("hidden", "");
-          thanks.removeAttribute("hidden");
-          if (typeof thanks.focus === "function") {
-            thanks.focus();
-          }
-        })
-        .catch(function () {
-          clearTimeout(timer);
-          button.disabled = false;
-          button.textContent = originalLabel;
-          error.textContent =
-            "Something went wrong and we could not add you. Check your connection and try again.";
-          error.removeAttribute("hidden");
-          error.focus();
-        });
+  function watch(root) {
+    var apply = function () {
+      label(root);
+      fit(root);
+    };
+    apply();
+    new MutationObserver(apply).observe(root, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["style"],
     });
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(apply).observe(root.closest(".inbox-signup") || root);
+    }
   }
 
-  document.querySelectorAll(".inbox-signup").forEach(enhance);
+  var roots = document.querySelectorAll(".inbox-signup-embed");
+  for (var i = 0; i < roots.length; i++) watch(roots[i]);
+  window.addEventListener("resize", function () {
+    for (var i = 0; i < roots.length; i++) fit(roots[i]);
+  });
 })();
