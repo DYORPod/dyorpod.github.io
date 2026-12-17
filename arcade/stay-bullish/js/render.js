@@ -111,6 +111,7 @@ export class Renderer {
       else if (e.k === 'near') { this.pop(ROCKET_X + 20, e.y - 18, 'NEAR MISS +' + e.pts, C.bright); this.burst(ROCKET_X, e.y, 5, C.bright, 70); }
       else if (e.k === 'chain') this.pop(e.x, e.y - 26, 'CHAIN +' + e.pts, C.violet);
       else if (e.k === 'hit') { this.flash = 1; if (this.shakeOn && !this.reduced) this.shake = THEME.motion.shakeMs / 1000; this.burst(ROCKET_X, run.y, THEME.particles.hitBurst, C.coral, 160); this.fxs.push({ a: ART.common.fx.hit, x: ROCKET_X, y: run.y, t: 0 }); }
+      else if (e.k === 'streakLost') this.pop(ROCKET_X + 16, run.y - 24, 'STREAK LOST', C.coral);
       else if (e.k === 'edge') this.pop(ROCKET_X + 10, e.top ? e.y + 30 : e.y - 26, e.top ? 'CEILING' : 'GROUND', C.coral);
       else if (e.k === 'unlock') this.pop(ROCKET_X + 30, run.y - 26, 'DOOR OPEN', C.bright);
       else if (e.k === 'relay') this.pop(ROCKET_X + 24, e.y - 26, 'RELAY ' + e.ord, C.bright);
