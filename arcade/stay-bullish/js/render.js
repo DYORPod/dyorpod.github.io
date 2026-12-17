@@ -160,7 +160,11 @@ export class Renderer {
     if (!l.loop) { for (let k = -Math.ceil(ox / lw) * lw; k < W + ox; k += lw) x.drawImage(i, k, l.y, lw, lh); return true; }
     const par = this.reduced ? (l.parallax >= 1 ? l.parallax : 0) : l.parallax; // reduced motion: only the ground scrolls
     const off = ((d * par) % lw + lw) % lw;
-    for (let k = -off - Math.ceil(ox / lw) * lw; k < W + ox; k += lw) x.drawImage(i, k, l.y, lw, lh);
+    if (ox) {
+      // Desktop landscape: snap each tile's edges to whole device pixels so neighbouring tiles meet exactly and no hairline gap shows at the joins.
+      const sc = this.scale || 1;
+      for (let k = -off - Math.ceil(ox / lw) * lw; k < W + ox; k += lw) { const a = Math.round((k + ox) * sc) / sc - ox, b = Math.round((k + lw + ox) * sc) / sc - ox; x.drawImage(i, a, l.y, b - a, lh); }
+    } else for (let k = -off - Math.ceil(ox / lw) * lw; k < W + ox; k += lw) x.drawImage(i, k, l.y, lw, lh);
     return true;
   }
   bg(x, d) {
