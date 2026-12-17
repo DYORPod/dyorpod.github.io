@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Stay Bullish | DYOR</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<div class="sb-card" id="sb" tabindex="0" aria-label="Stay Bullish, a DYOR arcade game">
+  <canvas id="sb-canvas" aria-hidden="true"></canvas>
+  <div class="sb-play" id="sb-play" aria-hidden="true"></div>
+
+  <header class="hud" id="hud" hidden>
+    <div class="hud-cell"><span class="hud-l">SCORE</span><span class="hud-v" id="hud-score">0</span></div>
+    <div class="hud-cell"><span class="hud-l">STREAK</span><span class="hud-v gold" id="hud-mult">x1</span></div>
+    <div class="hud-cell"><span class="hud-l" id="hud-lvl-l">LEVEL</span><span class="hud-v bright" id="hud-lvl">1 / 10</span></div>
+    <div class="hud-cell shields" id="hud-shields" aria-label="Shields"></div>
+    <button class="icon-btn" id="btn-pause" aria-label="Pause"><span class="pause-ico" aria-hidden="true"></span></button>
+    <div class="hud-prog"><i id="hud-prog"></i></div>
+  </header>
+  <div class="boss-bar" id="boss-bar" hidden><span id="boss-name">THE RUMOR MILL</span><div><i id="boss-hp"></i></div></div>
+  <div class="ready" id="ready" hidden><strong id="ready-title">Level 1</strong><span id="ready-sub">Hold to launch</span><small>Space, Up or W. Or press and hold anywhere.</small></div>
+
+  <section class="screen title" data-screen="title">
+    <div class="brand-row"><span class="kicker">DYOR ARCADE</span></div>
+    <h1>Stay<br>Bullish</h1>
+    <p class="lede">Hold to climb. Let go to glide. Dodge the hazards, grab the Research Sparks.</p>
+    <div class="stack">
+      <button class="btn pri" data-go="map">Play</button>
+      <div class="row2">
+        <button class="btn sec" data-go="daily">Daily</button>
+        <button class="btn sec" data-go="endless">Endless</button>
+      </div>
+      <div class="row3">
+        <button class="btn sec sm" data-go="hangar">Hangar</button>
+        <button class="btn sec sm" data-go="achievements">Achievements</button>
+        <button class="btn sec sm" data-go="boards">Scores</button>
+      </div>
+    </div>
+    <p class="disc">A game for entertainment only. Not financial advice.</p>
+    <div class="title-foot"><span id="title-stats"></span><span><button class="link" data-go="howto">How to play</button><button class="link" data-go="settings">Settings</button></span></div>
+  </section>
+
+  <!-- Copy status: all on screen text is placeholder until the owner approves it (FAQ review, Dec 16). -->
+  <section class="screen" data-screen="howto" hidden>
+    <div class="bar"><button class="back" data-go="title" aria-label="Back">Back</button><h2>How to play</h2></div>
+    <div class="panel howto">
+      <p><b>Fly.</b> Hold Space, Up or W, or press and hold anywhere on the game, to climb. Let go to glide down.</p>
+      <p><b>Clear.</b> Reach the finish gate at the end of the level to clear it.</p>
+      <p><b>Shields.</b> The shields at the top right are your lives. Each hit costs one. Run out and the run ends.</p>
+      <p><b>Score.</b> Grab Research Sparks. Every 5 in a row raises your streak, up to x5. Missing a spark resets it. Passing close to a hazard without touching it gives a near miss bonus. Clearing a level adds a clear bonus and a shield bonus for each shield left. Sparks and your streak are where the big points are.</p>
+      <p><b>Ground and ceiling.</b> Touching the ground or the ceiling costs a shield, so keep flying.</p>
+      <p><b>Stars.</b> 1 for clearing. 2 for clearing with 70 percent of the sparks. 3 for 90 percent of the sparks and no hits.</p>
+      <p><b>Bosses.</b> The boss wears down over time. Each Truth Spark you catch hurts it more. Boss stars: 3 with no hits, 2 with one hit, 1 for any clear.</p>
+      <p><b>Fair play.</b> Daily and Endless use the same rocket for everyone, with no upgrades.</p>
+      <p class="disc">A game for entertainment only. Not financial advice.</p>
+    </div>
+  </section>
+
+  <section class="screen" data-screen="map" hidden>
+    <div class="bar"><button class="back" data-go="title" aria-label="Back">Back</button><h2>Worlds</h2><span class="pill" id="map-stars"></span></div>
+    <p class="sub">25 worlds, 250 levels. Worlds 1 to 8 are open now. Beat each boss to reach the next world.</p>
+    <div class="worlds" id="worlds"></div>
+  </section>
+
+  <section class="screen" data-screen="levels" hidden>
+    <div class="bar"><button class="back" data-go="map" aria-label="Back">Back</button><h2 id="lvl-world">Launchpad Skies</h2><span class="pill" id="lvl-stars"></span></div>
+    <p class="sub" id="lvl-sub">World 1. Every level adds something new.</p>
+    <div class="levels" id="levels"></div>
+  </section>
+
+  <section class="screen" data-screen="hangar" hidden>
+    <div class="bar"><button class="back" data-go="title" aria-label="Back">Back</button><h2>Hangar</h2><span class="pill gold" id="bank"></span></div>
+    <div class="tabs" role="tablist"><button class="tab on" data-tab="rockets" role="tab">Rockets</button><button class="tab" data-tab="upgrades" role="tab">Upgrades</button></div>
+    <div class="tabpane" id="pane-rockets"><p class="rkt-msg" id="rkt-msg" role="status" aria-live="polite"></p><div class="rockets" id="rockets"></div><p class="note">Rockets change the look, not how you fly, so every score stays fair.</p></div>
+    <div class="tabpane" id="pane-upgrades" hidden><div class="upgrades" id="upgrades"></div><p class="note">Upgrades use Research Sparks you collect in flight and apply in World levels. Daily and Endless always fly without upgrades.</p></div>
+  </section>
+
+  <section class="screen" data-screen="achievements" hidden>
+    <div class="bar"><button class="back" data-go="title" aria-label="Back">Back</button><h2>Achievements</h2><span class="pill" id="ach-count"></span></div>
+    <div class="ach" id="ach"></div>
+  </section>
+
+  <section class="screen" data-screen="daily" hidden>
+    <div class="bar"><button class="back" data-go="title" aria-label="Back">Back</button><h2>Daily Challenge</h2><span class="pill" id="daily-date"></span></div>
+    <p class="sub">One new course every day, the same for everyone. Upgrades are off in this mode, so every player flies the same rocket.</p>
+    <div class="panel"><div class="kv"><span>Today's best</span><b id="daily-best">None yet</b></div><div class="kv"><span>Stars</span><b id="daily-stars"></b></div></div>
+    <div class="stack"><button class="btn pri" id="btn-daily">Fly today's course</button><button class="btn sec" id="btn-daily-copy" disabled>Copy result</button></div>
+    <h3 class="mini">On this device</h3><ol class="board" id="daily-board"></ol>
+  </section>
+
+  <section class="screen" data-screen="endless" hidden>
+    <div class="bar"><button class="back" data-go="title" aria-label="Back">Back</button><h2>Endless</h2><span class="pill" id="endless-best-pill"></span></div>
+    <p class="sub">Keep flying. New hazards join every 500 m and the sky speeds up. Upgrades are off in this mode, so every player flies the same rocket.</p>
+    <div class="panel"><div class="kv"><span>Best score</span><b id="endless-best">0</b></div><div class="kv"><span>Farthest</span><b id="endless-far">0 m</b></div></div>
+    <div class="stack"><button class="btn pri" id="btn-endless">Launch</button></div>
+    <h3 class="mini">On this device</h3><ol class="board" id="endless-board"></ol>
+  </section>
+
+  <section class="screen" data-screen="boards" hidden>
+    <div class="bar"><button class="back" data-go="title" aria-label="Back">Back</button><h2>High Scores</h2></div>
+    <div class="tabs" role="tablist"><button class="tab on" data-btab="endless" role="tab">Endless</button><button class="tab" data-btab="daily" role="tab">Today</button></div>
+    <ol class="board" id="board-list"></ol>
+    <p class="note">Scores on this device for now. A public board comes later.</p>
+  </section>
+
+  <section class="screen" data-screen="settings" hidden>
+    <div class="bar"><button class="back" data-go="title" aria-label="Back">Back</button><h2>Settings</h2></div>
+    <div class="panel set">
+      <label class="tog"><span>Sound<small>Off by default so the podcast stays clear. This visit only.</small></span><input type="checkbox" id="set-sound"></label>
+      <label class="tog"><span>Screen shake<small>Small shake when you are hit</small></span><input type="checkbox" id="set-shake"></label>
+      <label class="tog"><span>Reduced motion<small>Follows your device setting</small></span><input type="checkbox" id="set-reduced"></label>
+      <label class="nick"><span>Name on scores<small>Up to 12 letters or numbers</small></span><input id="set-nick" maxlength="12" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <p class="note">Progress is saved in this browser only. No account, no cookies, no tracking.</p>
+    <button class="btn sec sm danger" id="btn-reset">Reset progress</button>
+  </section>
+
+  <div class="overlay" id="pause" hidden>
+    <div class="dialog"><h2>Paused</h2><p class="sub" id="pause-sub"></p>
+      <button class="btn pri" id="btn-resume">Resume</button>
+      <div class="row2"><button class="btn sec" id="btn-restart">Restart</button><button class="btn sec" id="btn-quit">Exit run</button></div>
+      <small class="keys">P to pause or resume</small></div>
+  </div>
+
+  <div class="overlay" id="results" hidden>
+    <div class="dialog res">
+      <span class="kicker" id="res-kicker">WORLD 1</span>
+      <h2 id="res-title">Level clear</h2>
+      <div class="stars" id="res-stars"></div>
+      <div class="big" id="res-score">0</div>
+      <span class="newbest" id="res-best" hidden>NEW BEST</span>
+      <div class="breakdown" id="res-rows"></div>
+      <button class="btn pri" id="btn-next">Next level</button>
+      <div class="row2"><button class="btn sec" id="btn-retry">Retry</button><button class="btn sec" id="btn-menu">Levels</button></div>
+      <button class="btn sec sm" id="btn-copy" hidden>Copy result</button>
+      <small class="keys">Space to retry</small>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

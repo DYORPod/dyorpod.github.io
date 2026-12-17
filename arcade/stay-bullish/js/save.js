@@ -1,0 +1,54 @@
+// Device only save. One localStorage key, no cookies, no network.
+// load() type checks every field so a corrupt or tampered save falls back to defaults instead of breaking a screen.
+import { cleanNickname } from './leaderboard.js';
+const KEY = 'dyor-stay-bullish-v1';
+export function defaults() {
+  return { v: 1, levels: {}, endless: { best: 0, meters: 0 }, daily: {}, bank: 0,
+    stats: { sparks: 0, nearMisses: 0, runs: 0, clears: 0 }, rockets: ['o'], rocket: 'o', upgrades: {}, achievements: {},
+    settings: { shake: true, reduced: null }, nickname: 'YOU', boards: { endless: [], daily: {} } };
+}
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : d);
+const ID_RE = /^[a-z0-9_.:]{1,24}$/i;
+function cleanRows(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const e of list.slice(0, 10)) {
+    if (!isObj(e)) continue;
+    const nick = e.nickname === 'YOU' ? 'YOU' : cleanNickname(e.nickname);
+    if (!nick) continue;
+    out.push({ nickname: nick, score: num(e.score, 0), date: num(e.date, 0) });
+  }
+  return out;
+}
+export function sanitize(s) {
+  const d = defaults(); if (!isObj(s)) return d;
+  const levels = {};
+  if (isObj(s.levels)) for (const [k, v] of Object.entries(s.levels)) if (ID_RE.test(k) && isObj(v)) levels[k] = { best: num(v.best, 0), stars: Math.min(3, Math.floor(num(v.stars, 0))), cleared: v.cleared === true };
+  const daily = {};
+  if (isObj(s.daily)) for (const [k, v] of Object.entries(s.daily)) if (/^\d{8}$/.test(k) && isObj(v)) daily[k] = { best: num(v.best, 0), stars: Math.min(3, Math.floor(num(v.stars, 0))), share: typeof v.share === 'string' ? v.share.slice(0, 400) : '' };
+  const flags = (o) => { const r = {}; if (isObj(o)) for (const [k, v] of Object.entries(o)) if (ID_RE.test(k)) r[k] = typeof v === 'number' ? num(v, 0) : !!v; return r; };
+  // Trademark re-screen (Reel, Dec 16): renamed rocket ids migrate on load, so unlocks and the equipped rocket carry over.
+  const RENAMED = { aurora: 'polargleam' }; const mig = (x) => (typeof x === 'string' && RENAMED[x]) || x;
+  const rockets = Array.isArray(s.rockets) ? [...new Set(s.rockets.map(mig).filter((x) => typeof x === 'string' && ID_RE.test(x)))] : [];
+  if (!rockets.includes('o')) rockets.unshift('o');
+  const bd = isObj(s.boards) ? s.boards : {};
+  const bdaily = {}; if (isObj(bd.daily)) for (const [k, v] of Object.entries(bd.daily)) if (/^\d{8}$/.test(k)) bdaily[k] = cleanRows(v);
+  const st = isObj(s.stats) ? s.stats : {}, se = isObj(s.settings) ? s.settings : {}, en = isObj(s.endless) ? s.endless : {};
+  return {
+    v: 1, levels, daily, bank: num(s.bank, 0),
+    endless: { best: num(en.best, 0), meters: num(en.meters, 0) },
+    stats: { sparks: num(st.sparks, 0), nearMisses: num(st.nearMisses, 0), runs: num(st.runs, 0), clears: num(st.clears, 0) },
+    rockets, rocket: typeof s.rocket === 'string' && rockets.includes(mig(s.rocket)) ? mig(s.rocket) : 'o',
+    upgrades: flags(s.upgrades), achievements: flags(s.achievements),
+    settings: { shake: typeof se.shake === 'boolean' ? se.shake : true, reduced: typeof se.reduced === 'boolean' ? se.reduced : null },
+    nickname: s.nickname === 'YOU' ? 'YOU' : (cleanNickname(s.nickname) || 'YOU'),
+    boards: { endless: cleanRows(bd.endless), daily: bdaily },
+  };
+}
+export function load() {
+  try { const raw = localStorage.getItem(KEY); if (!raw) return defaults(); return sanitize(JSON.parse(raw)); }
+  catch (e) { return defaults(); }
+}
+export function persist(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch (e) { return false; } }
+export function wipe() { try { localStorage.removeItem(KEY); } catch (e) { /* storage blocked */ } }
