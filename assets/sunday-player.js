@@ -129,7 +129,52 @@
     return "";
   }
 
-  function spotifyHref(link) {
+  /* Feed descriptions are HTML. Parse them in a detached document and copy
+   text only, so episode notes never become live markup. */
+  function plainDescription(raw) {
+  if (!raw) return "";
+  var doc;
+  try {
+  doc = new DOMParser().parseFromString(String(raw), "text/html");
+  } catch (err) {
+  return "";
+  }
+  if (!doc || !doc.body) return "";
+  var banned = doc.querySelectorAll("script, style, noscript, iframe, object, embed, template, link, meta");
+  for (var i = banned.length - 1; i >= 0; i--) {
+  var bannedNode = banned[i];
+  if (bannedNode.parentNode) bannedNode.parentNode.removeChild(bannedNode);
+  }
+  var blocks = {
+  address: 1, article: 1, aside: 1, blockquote: 1, br: 1, dd: 1, div: 1,
+  dl: 1, dt: 1, figcaption: 1, figure: 1, footer: 1, h1: 1, h2: 1, h3: 1,
+  h4: 1, h5: 1, h6: 1, header: 1, hr: 1, li: 1, ol: 1, p: 1, pre: 1,
+  section: 1, table: 1, tr: 1, ul: 1
+  };
+  var parts = [];
+  function walk(node) {
+  if (!node) return;
+  if (node.nodeType === 3) {
+  parts.push(node.nodeValue);
+  return;
+  }
+  if (node.nodeType !== 1) return;
+  var name = node.localName;
+  if (name === "br") {
+  parts.push("\n");
+  return;
+  }
+  var isBlock = !!blocks[name];
+  if (isBlock) parts.push("\n");
+  var kids = node.childNodes;
+  for (var c = 0; c < kids.length; c++) walk(kids[c]);
+  if (isBlock) parts.push("\n");
+  }
+  walk(doc.body);
+  return parts.join("").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+  }
+
+function spotifyHref(link) {
     try {
       var parsed = new URL(link);
       if (parsed.protocol !== "https:") return SPOTIFY_SHOW;
@@ -167,16 +212,125 @@
         date: airDate(title, pub),
         length: lengthLabel(text(item, "duration")),
         audio: src,
-        spotify: spotifyHref(text(item, "link"))
+        spotify: spotifyHref(text(item, "link")),
+        description: plainDescription(text(item, "description"))
       };
     }
     return best;
   }
 
-  function fail(root, message) {
+  function clearDescription(root) {
+    var box = root.querySelector(".sunplay-desc");
+    if (!box) return;
+    var para = box.querySelector(".sunplay-desc-text");
+    var btn = box.querySelector(".sunplay-more");
+    box.hidden = true;
+    box.classList.add("is-clamped");
+    if (para) para.textContent = "";
+    if (!btn) return;
+    btn.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+    btn.textContent = "More";
+  }
+
+  function notesOverflow(para) {
+    if (!para || !para.clientWidth) return false;
+    var cs = window.getComputedStyle(para);
+    var line = parseFloat(cs.lineHeight);
+    if (!line) line = parseFloat(cs.fontSize) * 1.5;
+    var probe = document.createElement("p");
+    probe.textContent = para.textContent;
+    probe.setAttribute("aria-hidden", "true");
+    probe.style.position = "absolute";
+    probe.style.left = "0";
+    probe.style.top = "0";
+    probe.style.visibility = "hidden";
+    probe.style.pointerEvents = "none";
+    probe.style.margin = "0";
+    probe.style.padding = "0";
+    probe.style.border = "0";
+    probe.style.whiteSpace = "normal";
+    probe.style.width = para.clientWidth + "px";
+    probe.style.fontFamily = cs.fontFamily;
+    probe.style.fontSize = cs.fontSize;
+    probe.style.fontWeight = cs.fontWeight;
+    probe.style.lineHeight = cs.lineHeight;
+    probe.style.letterSpacing = cs.letterSpacing;
+    probe.style.overflowWrap = cs.overflowWrap;
+    para.parentNode.appendChild(probe);
+    var full = probe.offsetHeight;
+    para.parentNode.removeChild(probe);
+    return full > line * 3 + 2;
+  }
+
+  function refitDescription(root) {
+    var box = root.querySelector(".sunplay-desc");
+    if (!box || box.hidden) return;
+    var para = box.querySelector(".sunplay-desc-text");
+    var btn = box.querySelector(".sunplay-more");
+    if (!para || !btn) return;
+    var over = notesOverflow(para);
+    btn.hidden = !over;
+    if (over) return;
+    box.classList.add("is-clamped");
+    btn.setAttribute("aria-expanded", "false");
+    btn.textContent = "More";
+  }
+
+  function setDescription(root, text) {
+    var box = root.querySelector(".sunplay-desc");
+    if (!box) return;
+    if (!text) {
+      clearDescription(root);
+      return;
+    }
+    var para = box.querySelector(".sunplay-desc-text");
+    var btn = box.querySelector(".sunplay-more");
+    if (para) para.textContent = text;
+    box.classList.add("is-clamped");
+    if (btn) {
+      btn.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      btn.textContent = "More";
+    }
+    box.hidden = false;
+    queueFit();
+  }
+
+  function bindDescription(root) {
+    var box = root.querySelector(".sunplay-desc");
+    var btn = root.querySelector(".sunplay-more");
+    if (!box || !btn || btn.getAttribute("data-bound") === "1") return;
+    btn.setAttribute("data-bound", "1");
+    btn.addEventListener("click", function () {
+      var open = btn.getAttribute("aria-expanded") === "true";
+      if (open) {
+        box.classList.add("is-clamped");
+        btn.setAttribute("aria-expanded", "false");
+        btn.textContent = "More";
+        return;
+      }
+      box.classList.remove("is-clamped");
+      btn.setAttribute("aria-expanded", "true");
+      btn.textContent = "Less";
+    });
+  }
+
+  var fitQueued = false;
+  function queueFit() {
+    if (fitQueued) return;
+    fitQueued = true;
+    requestAnimationFrame(function () {
+      fitQueued = false;
+      for (var i = 0; i < roots.length; i++) refitDescription(roots[i]);
+    });
+  }
+
+  function fail(root, message, keepNotes) {
     var status = root.querySelector(".sunplay-status");
     var audio = root.querySelector("audio");
     if (audio) audio.hidden = true;
+    if (!keepNotes) clearDescription(root);
     if (!status) return;
     status.hidden = false;
     status.textContent = message;
@@ -201,9 +355,10 @@
       when.hidden = !episode.date && !episode.length;
     }
     if (status) status.hidden = true;
+    setDescription(root, episode.description || "");
     if (!audio) return;
     audio.addEventListener("error", function () {
-      fail(root, PLAY_FAIL);
+      fail(root, PLAY_FAIL, true);
     });
     audio.src = episode.audio;
     audio.hidden = false;
@@ -215,6 +370,17 @@
 
   function giveUp(message) {
     for (var i = 0; i < roots.length; i++) fail(roots[i], message);
+  }
+
+  for (var r = 0; r < roots.length; r++) bindDescription(roots[r]);
+  if (typeof ResizeObserver === "function") {
+    var observer = new ResizeObserver(function () { queueFit(); });
+    for (var o = 0; o < roots.length; o++) observer.observe(roots[o]);
+  } else {
+    window.addEventListener("resize", queueFit);
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(queueFit);
   }
 
   var controller = typeof AbortController === "function" ? new AbortController() : null;
