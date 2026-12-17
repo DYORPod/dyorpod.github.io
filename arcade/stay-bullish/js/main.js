@@ -319,6 +319,9 @@ function checkAch(sum) {
   for (const a of ACHIEVEMENTS) { if (save.achievements[a.id]) continue; let ok = false; try { ok = !!a.test(r, save); } catch (e) { ok = false; } if (ok) { save.achievements[a.id] = Date.now(); toast('BADGE', a.name); } }
 }
 
+// Mobile results fix (Beacon, Dec 17): light vibration on hits where the browser supports it (not iOS Safari), skipped when reduced motion is on.
+function haptic(run) { if (!run.events || reduced() || typeof navigator.vibrate !== 'function') return; for (const e of run.events) { if (e.k === 'dead') { try { navigator.vibrate([40, 40, 60]); } catch (x) { /* unsupported */ } } else if (e.k === 'hit') { try { navigator.vibrate(30); } catch (x) { /* unsupported */ } } } }
+
 // Main loop
 function loop(ts) {
   const dt = lastT ? Math.min(0.1, (ts - lastT) / 1000) : 0; lastT = ts;
@@ -328,6 +331,7 @@ function loop(ts) {
     acc += dt; let n = 0;
     while (acc >= TICK && n < 6) { if (pilot) { while (pilot.i < pilot.log.length && pilot.log[pilot.i] === run.tick) { pilot.v = !pilot.v; pilot.i++; } input = pilot.v; } step(run, input); acc -= TICK; n++; if (run.done) break; }
     if (n >= 6) acc = 0;
+    haptic(run);
     R.events(run);
     updateHUD(false);
     if (run.done) endRun();
