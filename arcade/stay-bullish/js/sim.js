@@ -4,7 +4,10 @@ import { W, H, ROCKET_X, endlessChunk, TOP, BOT, MID, K, mapY } from './levels.j
 
 export const TICK = 1 / 60;
 // Vertical physics scale with the flight band (K) so every pattern keeps its original feel.
-export const PHYS = { gravity: 1150 * K, thrust: 2600 * K, vUp: 430 * K, vDown: 480 * K, rocketR: 9, sparkR: 15, near: 14, invTicks: 72 };
+export const PHYS = { gravity: 1150 * K, thrust: 2600 * K, vUp: 430 * K, vDown: 480 * K, rocketR: 9, sparkR: 15, near: 14, invTicks: 96,
+  // Easier tuning (Dec 17, 2026): hazards and boss shots use a rocket hitbox 2 px smaller than the drawn rocket.
+  // The ceiling, the ground and lift bubbles keep the full rocketR, so flight feel and bubble lifts are unchanged.
+  hitPad: 2 };
 // Scoring leans on Research Sparks and streak (Beacon QA, Dec 16): flight time is worth little and the clear and shield bonuses are small next to a spark run.
 export const SCORE = { perSecond: 2, spark: 100, gold: 200, near: 25, chain: 300, clear: 300, perShield: 100, boss: 1500, maxMult: 5, streakStep: 5 };
 // The ground and the ceiling are hazards: touching either costs a shield and bounces the rocket back, so neither zero input nor a held button can clear a level.
@@ -167,6 +170,7 @@ export function step(run, input) {
   const cy = run.y, rx2 = run.d + ROCKET_X;
   const nearW = PHYS.near + lo.near;
   // Items
+  const hr = rr - PHYS.hitPad; // easier tuning: smaller hazard hitbox
   for (let i = run.cursor; i < items.length; i++) {
     const it = items[i]; if (it.x0 > run.d + W + 120) break;
     let sd = 999;
@@ -177,62 +181,62 @@ export function step(run, input) {
         else if (!run.passed[i] && it.x < rx2 - 22) { run.passed[i] = 1; missSpark(run, it); }
         continue;
       }
-      case 'cloud': case 'orb': { const hy = hazardY(it, t); sd = Math.hypot(it.x - rx2, hy - cy) - it.r * (it.t === 'cloud' ? 0.78 : 0.85) - rr; break; }
+      case 'cloud': case 'orb': { const hy = hazardY(it, t); sd = Math.hypot(it.x - rx2, hy - cy) - it.r * (it.t === 'cloud' ? 0.78 : 0.85) - hr; break; }
       case 'tape': { const g = hazardY(it, t); const top = g - it.gapH / 2, bot = g + it.gapH / 2;
-        sd = Math.min(rectDist(rx2, cy, it.x, -50, it.x + it.w, top, rr), rectDist(rx2, cy, it.x, bot, it.x + it.w, H + 50, rr)); break; }
-      case 'spike': { const h = spikeH(it, t) - 5; sd = it.side === 0 ? rectDist(rx2, cy, it.x + 4, -50, it.x + it.w - 4, TOP + h, rr) : rectDist(rx2, cy, it.x + 4, BOT - h, it.x + it.w - 4, H + 50, rr); break; }
-      case 'wall': sd = rectDist(rx2, cy, it.x, it.y, it.x + it.w, it.y + it.h, rr); break;
-      case 'static': { if (staticState(it, t) < 2) { sd = 999; break; } const h = it.s / 2 - 4; sd = rectDist(rx2, cy, it.x + 4, it.y - h, it.x + it.s - 4, it.y + h, rr); break; }
-      case 'door': { if (run.open[it.g & 63]) continue; sd = rectDist(rx2, cy, it.x, -50, it.x + it.w, H + 50, rr); break; }
-      case 'spin': { const a = spinAngle(it, t), c = Math.cos(a) * it.len, s2 = Math.sin(a) * it.len; sd = segDist(rx2, cy, it.x - c, it.y - s2, it.x + c, it.y + s2) - 7 - rr; break; }
+        sd = Math.min(rectDist(rx2, cy, it.x, -50, it.x + it.w, top, hr), rectDist(rx2, cy, it.x, bot, it.x + it.w, H + 50, hr)); break; }
+      case 'spike': { const h = spikeH(it, t) - 5; sd = it.side === 0 ? rectDist(rx2, cy, it.x + 4, -50, it.x + it.w - 4, TOP + h, hr) : rectDist(rx2, cy, it.x + 4, BOT - h, it.x + it.w - 4, H + 50, hr); break; }
+      case 'wall': sd = rectDist(rx2, cy, it.x, it.y, it.x + it.w, it.y + it.h, hr); break;
+      case 'static': { if (staticState(it, t) < 2) { sd = 999; break; } const h = it.s / 2 - 4; sd = rectDist(rx2, cy, it.x + 4, it.y - h, it.x + it.s - 4, it.y + h, hr); break; }
+      case 'door': { if (run.open[it.g & 63]) continue; sd = rectDist(rx2, cy, it.x, -50, it.x + it.w, H + 50, hr); break; }
+      case 'spin': { const a = spinAngle(it, t), c = Math.cos(a) * it.len, s2 = Math.sin(a) * it.len; sd = segDist(rx2, cy, it.x - c, it.y - s2, it.x + c, it.y + s2) - 7 - hr; break; }
       case 'popup': {
         if (!run.popT[i]) { if (it.x - rx2 < it.lead) { run.popT[i] = run.tick; run.botY[i] = Math.max(TOP + 30, Math.min(BOT - 30, cy)); ev(run, { k: 'popIn' }); } sd = 999; break; }
         if (!popupLive(run, i)) { sd = 999; break; }
-        sd = rectDist(rx2, cy, it.x + 2, run.botY[i] - it.h / 2 + 2, it.x + it.w - 2, run.botY[i] + it.h / 2 - 2, rr); break;
+        sd = rectDist(rx2, cy, it.x + 2, run.botY[i] - it.h / 2 + 2, it.x + it.w - 2, run.botY[i] + it.h / 2 - 2, hr); break;
       }
-      case 'vent': { if (ventState(it, t) < 2) { sd = 999; break; } sd = it.side === 1 ? rectDist(rx2, cy, it.x + 2, BOT - it.h, it.x + it.w - 2, H + 50, rr) : rectDist(rx2, cy, it.x + 2, -50, it.x + it.w - 2, TOP + it.h, rr); break; }
-      case 'ghost': { const gy = ghostY(run, it); sd = Math.hypot((it.x - rx2) * 0.35, gy - cy) - 7 - rr; break; }
+      case 'vent': { if (ventState(it, t) < 2) { sd = 999; break; } sd = it.side === 1 ? rectDist(rx2, cy, it.x + 2, BOT - it.h, it.x + it.w - 2, H + 50, hr) : rectDist(rx2, cy, it.x + 2, -50, it.x + it.w - 2, TOP + it.h, hr); break; }
+      case 'ghost': { const gy = ghostY(run, it); sd = Math.hypot((it.x - rx2) * 0.35, gy - cy) - 7 - hr; break; }
       case 'tunnel': {
-        const k0 = Math.max(0, Math.floor((rx2 - rr - it.x) / 64)), k1 = Math.min(it.n - 1, Math.floor((rx2 + rr - it.x) / 64));
+        const k0 = Math.max(0, Math.floor((rx2 - hr - it.x) / 64)), k1 = Math.min(it.n - 1, Math.floor((rx2 + hr - it.x) / 64));
         for (let k = k0; k <= k1; k++) { const [tp, bt] = tunnelCol(it, k); const x0 = it.x + k * 64, x1 = x0 + 64;
-          sd = Math.min(sd, rectDist(rx2, cy, x0, -50, x1, tp, rr), rectDist(rx2, cy, x0, bt, x1, H + 50, rr)); }
+          sd = Math.min(sd, rectDist(rx2, cy, x0, -50, x1, tp, hr), rectDist(rx2, cy, x0, bt, x1, H + 50, hr)); }
         break;
       }
       case 'school': {
         const ahead = it.x - rx2;
         if (ahead < 300 && ahead > 150) { const dy = cy - run.botY[i]; const mv = 95 * K * TICK; run.botY[i] += Math.max(-mv, Math.min(mv, dy)); }
         const sp = schoolSpread(it, rx2);
-        for (const [ox, oy] of SCHOOL_OFF) { const fx = it.x + ox, fy = run.botY[i] + oy * sp; sd = Math.min(sd, Math.hypot((fx - rx2) * 0.7, fy - cy) - 5 - rr); }
+        for (const [ox, oy] of SCHOOL_OFF) { const fx = it.x + ox, fy = run.botY[i] + oy * sp; sd = Math.min(sd, Math.hypot((fx - rx2) * 0.7, fy - cy) - 5 - hr); }
         break;
       }
-      case 'jelly': { const jy = jellyY(it, t); sd = rectDist(rx2, cy, it.x - 12, jy - 15, it.x + 12, jy + 15, rr); break; }
+      case 'jelly': { const jy = jellyY(it, t); sd = rectDist(rx2, cy, it.x - 12, jy - 15, it.x + 12, jy + 15, hr); break; }
       case 'lurker': {
         const ahead = it.x - rx2;
         if (ahead < 320 && ahead > -6) { const dy = cy - run.botY[i]; const mv = it.speed * TICK; run.botY[i] += Math.max(-mv, Math.min(mv, dy)); }
-        sd = Math.hypot((it.x - rx2) * 0.53, run.botY[i] - cy) - 8 - rr; break;
+        sd = Math.hypot((it.x - rx2) * 0.53, run.botY[i] - cy) - 8 - hr; break;
       }
-      case 'well': { sd = Math.hypot(it.x - rx2, it.y - cy) - 12 - rr; for (const [sx, sy] of wellShards(it, t)) sd = Math.min(sd, Math.hypot(sx - rx2, sy - cy) - 6 - rr); break; }
-      case 'shock': { const r = shockR(it, t); if (!r) break; sd = Math.abs(Math.hypot(it.x - rx2, shockY(it) - cy) - r) - 4 - rr; break; }
+      case 'well': { sd = Math.hypot(it.x - rx2, it.y - cy) - 12 - hr; for (const [sx, sy] of wellShards(it, t)) sd = Math.min(sd, Math.hypot(sx - rx2, sy - cy) - 6 - hr); break; }
+      case 'shock': { const r = shockR(it, t); if (!r) break; sd = Math.abs(Math.hypot(it.x - rx2, shockY(it) - cy) - r) - 4 - hr; break; }
       case 'train': {
         if (!run.popT[i]) { if (it.x - run.d < W) { run.popT[i] = run.tick; ev(run, { k: 'signal' }); } break; }
         const tx = trainX(run, i); if (tx === null) break;
         if (tx + it.cars * 160 < -40) { run.passed[i] = 1; continue; }
-        sd = rectDist(ROCKET_X, cy, tx + 4, it.y - 19, tx + it.cars * 160 - 4, it.y + 19, rr); break;
+        sd = rectDist(ROCKET_X, cy, tx + 4, it.y - 19, tx + it.cars * 160 - 4, it.y + 19, hr); break;
       }
       case 'env': {
         if (!run.popT[i]) { if (it.x - rx2 < ENV_LEAD) run.popT[i] = run.tick; else break; }
-        const [ex, ey] = envPos(run, i, it); sd = rectDist(rx2, cy, ex - 10, ey - 6, ex + 10, ey + 6, rr); break;
+        const [ex, ey] = envPos(run, i, it); sd = rectDist(rx2, cy, ex - 10, ey - 6, ex + 10, ey + 6, hr); break;
       }
-      case 'mine': sd = rectDist(rx2, cy, it.x - 13, it.y - 10, it.x + 13, it.y + 10, rr); break;
+      case 'mine': sd = rectDist(rx2, cy, it.x - 13, it.y - 10, it.x + 13, it.y + 10, hr); break;
       case 'mgate': {
-        if (!run.open[it.g & 63]) { sd = rectDist(rx2, cy, it.x + 7, -50, it.x + 33, H + 50, rr); break; }
-        sd = Math.min(rectDist(rx2, cy, it.x + 7, -50, it.x + 33, it.gy - it.gh / 2, rr), rectDist(rx2, cy, it.x + 7, it.gy + it.gh / 2, it.x + 33, H + 50, rr)); break;
+        if (!run.open[it.g & 63]) { sd = rectDist(rx2, cy, it.x + 7, -50, it.x + 33, H + 50, hr); break; }
+        sd = Math.min(rectDist(rx2, cy, it.x + 7, -50, it.x + 33, it.gy - it.gh / 2, hr), rectDist(rx2, cy, it.x + 7, it.gy + it.gh / 2, it.x + 33, H + 50, hr)); break;
       }
       case 'crush': { const [, ext] = crushState(it, t); if (ext <= 0) break; const h = it.h * ext;
-        sd = it.side === 1 ? rectDist(rx2, cy, it.x + 7, BOT - h, it.x + 33, H + 50, rr) : rectDist(rx2, cy, it.x + 7, -50, it.x + 33, TOP + h, rr); break; }
-      case 'grid': { if (gridState(it, t) < 2) break; sd = rectDist(rx2, cy, it.x + 10, it.y - it.h / 2, it.x + 38, it.y + it.h / 2, rr); break; }
-      case 'sling': sd = Math.hypot(it.x - rx2, it.y - cy) - 14 - rr; break;
-      case 'block': sd = rectDist(rx2, cy, it.x - 30, it.y - 11, it.x + 30, it.y + 11, rr); break;
+        sd = it.side === 1 ? rectDist(rx2, cy, it.x + 7, BOT - h, it.x + 33, H + 50, hr) : rectDist(rx2, cy, it.x + 7, -50, it.x + 33, TOP + h, hr); break; }
+      case 'grid': { if (gridState(it, t) < 2) break; sd = rectDist(rx2, cy, it.x + 10, it.y - it.h / 2, it.x + 38, it.y + it.h / 2, hr); break; }
+      case 'sling': sd = Math.hypot(it.x - rx2, it.y - cy) - 14 - hr; break;
+      case 'block': sd = rectDist(rx2, cy, it.x - 30, it.y - 11, it.x + 30, it.y + 11, hr); break;
       case 'relay': {
         if (run.passed[i] || it.x > rx2) continue; run.passed[i] = 1;
         if (Math.abs(cy - it.y) > 55) { run.rel[it.grp & 63] = 0; continue; }
@@ -249,7 +253,7 @@ export function step(run, input) {
       case 'bot': {
         const ahead = it.x - rx2;
         if (ahead < 230 && ahead > -6) { const dy = cy - run.botY[i]; const mv = it.speed * TICK; run.botY[i] += Math.max(-mv, Math.min(mv, dy)); }
-        sd = Math.hypot(it.x - rx2, run.botY[i] - cy) - it.r - rr; break;
+        sd = Math.hypot(it.x - rx2, run.botY[i] - cy) - it.r - hr; break;
       }
       default: continue;
     }
@@ -276,12 +280,12 @@ function finish(run, boss) {
 const BOSS_X = 300;
 function stepBoss(run, t) {
   if (run.level.boss.kind !== 'rumorMill') return stepBossW(run, t);
-  const b = run.boss; const rr = PHYS.rocketR;
+  const b = run.boss; const hr = PHYS.rocketR - PHYS.hitPad;
   if (!b.active) { if (run.tick >= run.level.boss.introTicks) { b.active = true; ev(run, { k: 'bossIn' }); } else return; }
   b.t++;
   b.y = MID + 130 * K * Math.sin(b.t / 60 * 0.7);
   b.hp = Math.max(0, b.hp - 0.8 / 60);
-  const phase = b.hp > 66 ? 0 : b.hp > 33 ? 1 : 2;
+  const phase = b.hp > 0.66 * b.maxHp ? 0 : b.hp > 0.33 * b.maxHp ? 1 : 2;
   if (phase !== b.phase) { b.phase = phase; b.phaseTicks = 0; b.nextA = b.t + 90; ev(run, { k: 'phase', phase }); }
   // Truth Sparks: collecting one damages the Mill.
   if (b.t >= b.nextT) { b.nextT = b.t + 90; b.proj.push({ k: 'truth', x: 390, y: mapY(60 + rand(run) * 360), vx: -190 }); }
@@ -309,10 +313,10 @@ function stepBoss(run, t) {
         ev(run, { k: 'spark', x: p.x, y: p.y, pts, mult: run.mult, gold: true, truth: true }); continue;
       }
       if (p.x < ROCKET_X - 24 && !p.missed) { p.missed = true; missSpark(run, {}); }
-    } else if (p.k === 'bolt') sd = rectDist(ROCKET_X, cy(run), p.x, p.y - 5, p.x + p.len, p.y + 5, rr);
-    else if (p.k === 'orb') sd = Math.hypot(p.x - ROCKET_X, p.y - cy(run)) - p.r - rr;
+    } else if (p.k === 'bolt') sd = rectDist(ROCKET_X, cy(run), p.x, p.y - 5, p.x + p.len, p.y + 5, hr);
+    else if (p.k === 'orb') sd = Math.hypot(p.x - ROCKET_X, p.y - cy(run)) - p.r - hr;
     else if (p.k === 'wall') { const g = p.g + 60 * K * Math.sin(b.t / 60 * 1.4 + p.ph);
-      sd = Math.min(rectDist(ROCKET_X, cy(run), p.x, -50, p.x + p.w, g - p.gh / 2, rr), rectDist(ROCKET_X, cy(run), p.x, g + p.gh / 2, p.x + p.w, H + 50, rr)); p.cg = g; }
+      sd = Math.min(rectDist(ROCKET_X, cy(run), p.x, -50, p.x + p.w, g - p.gh / 2, hr), rectDist(ROCKET_X, cy(run), p.x, g + p.gh / 2, p.x + p.w, H + 50, hr)); p.cg = g; }
     if (sd < 0) { hit(run); if (run.done) return; }
     if (p.x > -80) keep.push(p);
   }
@@ -346,12 +350,12 @@ function fire(run, b, a) {
   }
 }
 function stepBossW(run, t) {
-  const b = run.boss, cfg = run.level.boss, rr = PHYS.rocketR;
+  const b = run.boss, cfg = run.level.boss, hr = PHYS.rocketR - PHYS.hitPad;
   if (!b.active) { if (run.tick >= cfg.introTicks) { b.active = true; b.next = {}; ev(run, { k: 'bossIn' }); } else return; }
   b.t++;
   b.y = MID + 130 * K * Math.sin(b.t / 60 * cfg.move);
   b.hp = Math.max(0, b.hp - 0.8 / 60);
-  const phase = b.hp > 66 ? 0 : b.hp > 33 ? 1 : 2;
+  const phase = b.hp > 0.66 * b.maxHp ? 0 : b.hp > 0.33 * b.maxHp ? 1 : 2;
   if (phase !== b.phase) { b.phase = phase; b.next = {}; ev(run, { k: 'phase', phase }); }
   if (b.t >= b.nextT) { b.nextT = b.t + 90; b.proj.push({ k: 'truth', x: 390, y: mapY(60 + rand(run) * 360), vx: -190 }); }
   b.pull = 0;
@@ -378,17 +382,17 @@ function stepBossW(run, t) {
     } else if (p.k === 'shot') {
       if (p.g) p.vy += p.g * TICK;
       if (p.amp) p.y = p.sy + p.amp * Math.sin((b.t - p.t0) / 60 * p.f); else p.y += p.vy * TICK;
-      sd = Math.hypot(p.x - ROCKET_X, p.y - run.y) - p.r - rr;
+      sd = Math.hypot(p.x - ROCKET_X, p.y - run.y) - p.r - hr;
       if (p.y > BOT + 30 || p.y < TOP - 60) p.x = -999;
-    } else if (p.k === 'bolt') sd = rectDist(ROCKET_X, run.y, p.x, p.y - 5, p.x + p.len, p.y + 5, rr);
-    else if (p.k === 'field') { const h = p.s / 2 - 4; sd = rectDist(ROCKET_X, run.y, p.x + 4, p.y - h, p.x + p.s - 4, p.y + h, rr); }
+    } else if (p.k === 'bolt') sd = rectDist(ROCKET_X, run.y, p.x, p.y - 5, p.x + p.len, p.y + 5, hr);
+    else if (p.k === 'field') { const h = p.s / 2 - 4; sd = rectDist(ROCKET_X, run.y, p.x + 4, p.y - h, p.x + p.s - 4, p.y + h, hr); }
     else if (p.k === 'squeeze') { p.life--; p.h = Math.min(78 * K, p.h + 6 * K); if (p.life <= 0) p.x = -999;
-      else sd = Math.min(run.y - rr - (TOP + p.h), BOT - p.h - (run.y + rr)); }
-    else if (p.k === 'quake') { const r = 16 + ((b.t - p.t0) % 60) / 60 * (p.rmax - 16); p.r = r; sd = Math.abs(Math.hypot(p.x - ROCKET_X, (p.side ? BOT : TOP) - run.y) - r) - 4 - rr; if (p.x < -170) p.x = -999; }
-    else if (p.k === 'train') { sd = rectDist(ROCKET_X, run.y, p.x + 4, p.y - 19, p.x + p.cars * 160 - 4, p.y + 19, rr); if (p.x + p.cars * 160 > -80) { keep.push(p); if (sd < 0) { hit(run); if (run.done) return; } continue; } }
-    else if (p.k === 'bar') { p.a += p.w * TICK; const c = Math.cos(p.a) * p.len, s2 = Math.sin(p.a) * p.len; sd = segDist(ROCKET_X, run.y, p.x - c, p.y - s2, p.x + c, p.y + s2) - 7 - rr; }
+      else sd = Math.min(run.y - hr - (TOP + p.h), BOT - p.h - (run.y + hr)); }
+    else if (p.k === 'quake') { const r = 16 + ((b.t - p.t0) % 60) / 60 * (p.rmax - 16); p.r = r; sd = Math.abs(Math.hypot(p.x - ROCKET_X, (p.side ? BOT : TOP) - run.y) - r) - 4 - hr; if (p.x < -170) p.x = -999; }
+    else if (p.k === 'train') { sd = rectDist(ROCKET_X, run.y, p.x + 4, p.y - 19, p.x + p.cars * 160 - 4, p.y + 19, hr); if (p.x + p.cars * 160 > -80) { keep.push(p); if (sd < 0) { hit(run); if (run.done) return; } continue; } }
+    else if (p.k === 'bar') { p.a += p.w * TICK; const c = Math.cos(p.a) * p.len, s2 = Math.sin(p.a) * p.len; sd = segDist(ROCKET_X, run.y, p.x - c, p.y - s2, p.x + c, p.y + s2) - 7 - hr; }
     else if (p.k === 'wall') { const g = p.g + 60 * K * Math.sin(b.t / 60 * 1.4 + p.ph);
-      sd = Math.min(rectDist(ROCKET_X, run.y, p.x, -50, p.x + p.w, g - p.gh / 2, rr), rectDist(ROCKET_X, run.y, p.x, g + p.gh / 2, p.x + p.w, H + 50, rr)); p.cg = g; }
+      sd = Math.min(rectDist(ROCKET_X, run.y, p.x, -50, p.x + p.w, g - p.gh / 2, hr), rectDist(ROCKET_X, run.y, p.x, g + p.gh / 2, p.x + p.w, H + 50, hr)); p.cg = g; }
     if (sd < 0) { hit(run); if (run.done) return; }
     if (p.x > -80) keep.push(p);
   }
