@@ -126,7 +126,8 @@ function missSpark(run, it) {
 export function step(run, input) {
   if (run.done) return;
   input = !!input;
-  if (input !== run.thrust) { run.thrust = input; if (run.log) run.log.push(run.tick); }
+  // Snappier controls (Dec 17): a small kick in the new direction on each press or release, so climb and glide start sooner.
+  if (input !== run.thrust) { run.thrust = input; if (run.log) run.log.push(run.tick); run.vy += (input ? -1 : 1) * 10 * K * (run.flipped ? -1 : 1); }
   run.tick++;
   const t = run.tick * TICK;
   const lo = run.lo, rr = PHYS.rocketR;
