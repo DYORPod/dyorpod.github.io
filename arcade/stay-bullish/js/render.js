@@ -402,7 +402,7 @@ export class Renderer {
   }
   rocket(x, run, view) {
     const y = run.y; this.lastY = y; const target = Math.max(THEME.motion.tiltDownDeg, Math.min(THEME.motion.tiltUpDeg, -run.vy / 300 * 22));
-    this.tilt += (target - this.tilt) * 0.25;
+    this.tilt += (target - this.tilt) * 0.4;
     if (run.thrust && !run.done) {
       const n = this.reduced ? 0 : THEME.particles.exhaustPerTick;
       for (let i = 0; i < n; i++) this.parts.push({ x: ROCKET_X - 30, y: y + 2, vx: -110 - Math.random() * 80, vy: (Math.random() - 0.3) * 40, life: 0.3 + Math.random() * 0.2, t: 0, c: Math.random() < 0.6 ? view.trail : C.t1, r: 1.5 + Math.random() * 2 });

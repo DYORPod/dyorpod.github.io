@@ -50,8 +50,46 @@ function show(name) {
   $$('.screen').forEach((s) => { s.hidden = s.dataset.screen !== name; });
   const fill = { howto: null, title: fillTitle, map: fillMap, levels: fillLevels, hangar: fillHangar, achievements: fillAch, daily: fillDaily, endless: fillEndless, boards: fillBoards, settings: fillSettings }[name];
   if (fill) fill();
+  syncHome();
 }
 function hideScreens() { $$('.screen').forEach((s) => { s.hidden = true; }); }
+
+// Home button (owner request, Dec 17): always visible except on the title screen. Menus and results go straight to the
+// title screen. A run in progress (ready, playing or paused) asks first, because progress on that level is lost.
+let leaveFrom = null;
+function syncHome() {
+  const b = $('#btn-home'); if (!b) return;
+  card.classList.toggle('results-open', state === 'over');
+  b.hidden = state === 'menu' && screen === 'title';
+}
+function goHome() {
+  $('#leave').hidden = true; leaveFrom = null;
+  state = 'menu'; run = null; pilot = null; input = false;
+  $('#pause').hidden = true; $('#results').hidden = true; $('#hud').hidden = true; $('#boss-bar').hidden = true; $('#ready').hidden = true; card.classList.remove('playing');
+  show('title');
+}
+function askLeave() {
+  if (state !== 'ready' && state !== 'play' && state !== 'paused') return;
+  leaveFrom = state; state = 'leaving'; input = false;
+  $('#ready').hidden = true; $('#leave').hidden = false;
+  $('#btn-keep').focus({ preventScroll: true });
+}
+function keepPlaying() {
+  if (state !== 'leaving') return;
+  const back = leaveFrom; leaveFrom = null; $('#leave').hidden = true;
+  state = back; acc = 0; input = false;
+  if (state === 'ready') $('#ready').hidden = false;
+  card.focus({ preventScroll: true });
+}
+function homePressed() {
+  if (state === 'leaving') return;
+  if (state === 'ready' || state === 'play' || state === 'paused') askLeave(); else goHome();
+}
+$('#btn-home').addEventListener('click', (e) => { e.stopPropagation(); homePressed(); });
+$('#btn-home').addEventListener('pointerdown', (e) => e.stopPropagation());
+$('#btn-leave').addEventListener('click', goHome);
+$('#btn-keep').addEventListener('click', keepPlaying);
+
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { sfx('click'); show(b.dataset.go); } });
 
 function fillTitle() { $('#title-stats').textContent = totalStars(save) + ' stars  ·  ' + fmt(save.bank) + ' sparks'; }
@@ -159,13 +197,14 @@ $('#btn-daily-copy').addEventListener('click', () => { const r = save.daily[toda
 function begin(lvl, loadout, ctx) {
   R.setWorld(lvl.world || 1); R.preloadSkin(rocketDef().id);
   level = lvl; run = createRun(lvl, loadout); runCtx = ctx; input = false; acc = 0;
-  hideScreens(); $('#results').hidden = true; $('#pause').hidden = true;
+  hideScreens(); $('#results').hidden = true; $('#pause').hidden = true; $('#leave').hidden = true;
   $('#hud').hidden = false; $('#boss-bar').hidden = !lvl.boss; if (lvl.boss) $('#boss-name').textContent = WORLDS[(lvl.world || 1) - 1].boss.toUpperCase();
   $('#hud-lvl-l').textContent = ctx.mode === 'endless' ? 'DISTANCE' : ctx.mode === 'daily' ? 'DAILY' : 'LEVEL';
   $('#ready-title').textContent = ctx.title; $('#ready-sub').textContent = ctx.sub || 'Hold to launch';
   $('#ready').hidden = false; state = 'ready'; card.classList.add('playing');
   buildShields(); updateHUD(true); card.focus({ preventScroll: true });
   R.accent = ctx.accent || THEME.palette.bright;
+  syncHome();
 }
 function startLevel(id, carry) {
   const lvl = buildLevel(id); const def = levelDef(id); curWorld = lvl.world;
@@ -225,7 +264,9 @@ window.addEventListener('keydown', (e) => {
     if (state === 'ready' || state === 'play') { e.preventDefault(); if (!e.repeat) press(); return; }
     if (state === 'over') { e.preventDefault(); if (e.code === 'Space' && resultsReady(e)) restart(); return; }
   }
-  if (e.code === 'KeyP' || e.code === 'Escape') { if (state === 'paused') resume(); else if (state === 'play' || state === 'ready') pause(); }
+  if (e.code === 'KeyP') { if (state === 'paused') resume(); else if (state === 'play' || state === 'ready') pause(); }
+  // Escape (desktop): closes the leave confirm, otherwise acts like the Home button.
+  if (e.code === 'Escape') { e.preventDefault(); if (state === 'leaving') keepPlaying(); else if (!(state === 'menu' && screen === 'title')) homePressed(); }
   if (e.code === 'Enter' && state === 'over') { e.preventDefault(); if (!resultsReady(e)) return; }
   if (e.code === 'Enter' && state === 'over') { e.preventDefault(); $('#btn-next').hidden ? restart() : $('#btn-next').click(); }
 });
@@ -276,6 +317,7 @@ function endRun() {
   checkAch(sum); saveNow();
   sfx(run.cleared ? 'milestone' : 'gameover');
   showResults(sum, newBest);
+  syncHome();
 }
 function shareCard(key, st, sc, r) {
   const lines = ['Stay Bullish Daily, ' + prettyDate(key), '★'.repeat(st) + '☆'.repeat(3 - st) + '  ' + fmt(sc)];
