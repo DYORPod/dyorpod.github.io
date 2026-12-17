@@ -80,3 +80,21 @@ main .founder p:last-child{margin-bottom:0}
 
 @media(max-width:400px){header .wrap:has(.brand){padding:10px 12px}.brand~nav a{padding:0 6px;font-size:14px}}
 @media(max-width:350px){.brand .mark img{height:28px;width:auto}.brand~nav a{padding:0 5px;min-width:0;font-size:13px}}
+
+/* Latest Sunday show player. Same Sunday card, kick, time, and platform buttons. */
+.sunplay{margin:0 0 32px}
+.hero>.sunplay{grid-column:1 / -1;align-self:stretch;margin:0}
+.sunplay .sunplay-body{flex:1 1 280px;min-width:0}
+.sunplay .about{color:var(--t2)}
+.sunplay audio:not([hidden]){display:block;width:100%;margin:4px 0 14px;color-scheme:dark;accent-color:var(--bright)}
+@media(max-width:820px){
+  .hero>div:first-child{order:1}
+  .hero>.sunplay{order:2}
+  .hero>.sunday:not(.sunplay){order:3}
+  /* Hero Sunday card stacks under the player. Keep its schedule and description, and drop the repeated logo, title, and platform row. */
+  .hero>.sunday:not(.sunplay){background:transparent;border:0;border-radius:0;padding:0 4px;margin-top:-12px}
+  .hero>.sunday:not(.sunplay)>.artlink,
+  .hero>.sunday:not(.sunplay) .kick,
+  .hero>.sunday:not(.sunplay) h2,
+  .hero>.sunday:not(.sunplay) .platbtns{display:none}
+}
