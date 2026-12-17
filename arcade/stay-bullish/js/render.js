@@ -141,8 +141,13 @@ export class Renderer {
       // Side panels: carry the ground and ceiling lines across, then shade the panels so the playfield reads as its own lane.
       const l = this.wa.bg[3]; if (run && l) this.layer(x, l, d);
       x.save(); x.globalAlpha = 0.5; x.fillStyle = C.coral; x.fillRect(-this.ox, TOP, this.ox, 2); x.fillRect(W, TOP, this.ox + 1, 2); x.restore();
-      x.save(); x.fillStyle = 'rgba(4,15,20,.38)'; x.fillRect(-this.ox, 0, this.ox, H); x.fillRect(W, 0, this.ox + 1, H);
-      x.fillStyle = 'rgba(168,188,193,.18)'; x.fillRect(-1, 0, 1, H); x.fillRect(W, 0, 1, H); x.restore();
+      // Desktop landscape: shade the side panels and fade that shade softly into the playfield edges, so no hard seam shows.
+      const F = Math.min(48, this.ox); const sh = (a) => 'rgba(4,15,20,' + a + ')';
+      x.save(); x.fillStyle = sh(0.38); x.fillRect(-this.ox, 0, this.ox - F, H); x.fillRect(W + F, 0, this.ox - F + 1, H);
+      const gl = x.createLinearGradient(-F, 0, F, 0); gl.addColorStop(0, sh(0.38)); gl.addColorStop(1, sh(0));
+      x.fillStyle = gl; x.fillRect(-F, 0, 2 * F, H);
+      const gr = x.createLinearGradient(W - F, 0, W + F, 0); gr.addColorStop(0, sh(0)); gr.addColorStop(1, sh(0.38));
+      x.fillStyle = gr; x.fillRect(W - F, 0, 2 * F, H); x.restore();
     }
     this.overlay(x, d);
     x.restore();
@@ -156,7 +161,11 @@ export class Renderer {
     if (!l.loop) { for (let k = -Math.ceil(ox / lw) * lw; k < W + ox; k += lw) x.drawImage(i, k, l.y, lw, lh); return true; }
     const par = this.reduced ? (l.parallax >= 1 ? l.parallax : 0) : l.parallax; // reduced motion: only the ground scrolls
     const off = ((d * par) % lw + lw) % lw;
-    for (let k = -off - Math.ceil(ox / lw) * lw; k < W + ox; k += lw) x.drawImage(i, k, l.y, lw, lh);
+    if (ox) {
+      // Desktop landscape: snap each tile's edges to whole device pixels so neighbouring tiles meet exactly and no hairline gap shows at the joins.
+      const sc = this.scale || 1;
+      for (let k = -off - Math.ceil(ox / lw) * lw; k < W + ox; k += lw) { const a = Math.round((k + ox) * sc) / sc - ox, b = Math.round((k + lw + ox) * sc) / sc - ox; x.drawImage(i, a, l.y, b - a, lh); }
+    } else for (let k = -off - Math.ceil(ox / lw) * lw; k < W + ox; k += lw) x.drawImage(i, k, l.y, lw, lh);
     return true;
   }
   bg(x, d) {
