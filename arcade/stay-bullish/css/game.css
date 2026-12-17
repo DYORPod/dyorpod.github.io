@@ -177,3 +177,6 @@ html,body,.sb-card,.sb-card *{-webkit-user-select:none;user-select:none;-webkit-
 
 /* Desktop landscape embed (wide iframe): the playfield is centered at 3:4, and the HUD and screens sit over that column. */
 html.embed.wide .hud,html.embed.wide .boss-bar,html.embed.wide .screen,html.embed.wide .overlay,html.embed.wide .toasts{left:calc((100% - var(--sb-col, 100%)) / 2);right:auto;width:var(--sb-col, 100%)}
+/* Desktop landscape: the title screen tint covers the full width, so its column edges do not show as seams. */
+html.embed.wide .screen.title{left:0;right:0;width:auto;padding-left:calc((100% - var(--sb-col, 100%)) / 2 + 16px);padding-right:calc((100% - var(--sb-col, 100%)) / 2 + 16px)}
+html.embed.wide .screen.title .brand-row{left:calc((100% - var(--sb-col, 100%)) / 2 + 16px)}
