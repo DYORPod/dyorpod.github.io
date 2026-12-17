@@ -95,7 +95,7 @@ main .founder p:last-child{margin-bottom:0}
 .hero>.sunplay .sunplay-lead{grid-column:2;grid-row:1;min-width:0;align-self:center}
 .hero>.sunplay audio{grid-column:1 / -1;grid-row:2}
 .hero>.sunplay .sunplay-desc{grid-column:1 / -1;grid-row:3;min-width:0}
-.hero>.sunplay .platbtns{grid-column:1 / -1;grid-row:4}
+.hero>.sunplay .platbtns{grid-column:1 / -1;grid-row:4;flex-wrap:nowrap;min-width:0}
 .hero>.sunplay .sunplay-showinfo{grid-column:1 / -1;grid-row:5;min-width:0}
 .sunplay-showinfo{border-top:1px solid var(--bd);margin-top:16px;padding-top:14px}
 .sunplay-showinfo .time{margin:0}
@@ -113,4 +113,12 @@ main .founder p:last-child{margin-bottom:0}
   .hero>.sunplay .sunplay-desc,.hero>.sunplay .sunplay-showinfo{margin-top:0}
   .hero>.sunplay audio:not([hidden]){margin:0}
   .hero>.sunplay .platbtns{grid-column:auto;grid-row:auto}
+}
+/* Spotify, Apple, and YouTube stay on one line. 22px pill padding fits from 390px up on mobile and from 961px up on desktop. Narrower than that, trim padding (and, in the desktop column, the gap) just enough to clear the row. */
+@media(max-width:389px){
+  .hero>.sunplay .platbtns .xfollow{padding:0 16px}
+}
+@media(min-width:821px) and (max-width:960px){
+  .hero>.sunplay .platbtns{gap:6px}
+  .hero>.sunplay .platbtns .xfollow{padding:0 12px}
 }
