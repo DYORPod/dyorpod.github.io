@@ -31,7 +31,7 @@ const W = [
   ['Clear Sky Summit', 'A remix of everything', 'The Final Narrative'],
 ];
 export const WORLDS = W.map((w, i) => ({ n: i + 1, name: w[0], mech: w[1], boss: w[2], accent: cyc[i % cyc.length],
-  phase: i === 0 ? 1 : i <= 4 ? 2 : i <= 11 ? 3 : i <= 18 ? 4 : 5, playable: i < 8, // Worlds 1 to 8 live (Phase 2 Wave 1); 9 to 25 say Coming soon
+  phase: i === 0 ? 1 : i <= 4 ? 2 : i <= 11 ? 3 : i <= 18 ? 4 : 5, playable: i < 25, // All 25 worlds live (Phase 2 Waves 1 to 3)
   keys: WORLD_KEYS[i + 1] || [], art: !!ART.worlds[i + 1], mapBg: ART.worlds[i + 1] && ART.worlds[i + 1].map ? ART.worlds[i + 1].map.background : null }));
 
 // Rockets look different but fly the same, so scores stay fair.
@@ -83,6 +83,26 @@ export const ACHIEVEMENTS = [
   { id: 'w6_champ', name: 'Outside the Walls', desc: 'Beat The Enclave.', test: (r, s) => !!(s.levels['6.10'] && s.levels['6.10'].cleared) },
   { id: 'w7_champ', name: 'Cool Head', desc: 'Beat Hot Take Titan.', test: (r, s) => !!(s.levels['7.10'] && s.levels['7.10'].cleared) },
   { id: 'w8_champ', name: 'Logged Off', desc: 'Beat The Endless Feed.', test: (r, s) => !!(s.levels['8.10'] && s.levels['8.10'].cleared) },
+  // Phase 2 Wave 2: one champion badge per new world boss.
+  { id: 'w9_champ', name: 'The Real One', desc: 'Beat The Doppel.', test: (r, s) => !!(s.levels['9.10'] && s.levels['9.10'].cleared) },
+  { id: 'w10_champ', name: 'Own Feed', desc: 'Beat The Algorithm.', test: (r, s) => !!(s.levels['10.10'] && s.levels['10.10'].cleared) },
+  { id: 'w11_champ', name: 'Even Keel', desc: 'Beat The Ratio.', test: (r, s) => !!(s.levels['11.10'] && s.levels['11.10'].cleared) },
+  { id: 'w12_champ', name: 'Calm Waters', desc: 'Beat Rumor Leviathan.', test: (r, s) => !!(s.levels['12.10'] && s.levels['12.10'].cleared) },
+  { id: 'w13_champ', name: 'On the Record', desc: 'Beat The Anon.', test: (r, s) => !!(s.levels['13.10'] && s.levels['13.10'].cleared) },
+  { id: 'w14_champ', name: 'Eye of Calm', desc: 'Beat The Whirlcore.', test: (r, s) => !!(s.levels['14.10'] && s.levels['14.10'].cleared) },
+  { id: 'w15_champ', name: 'Quiet Please', desc: 'Beat The Amplifier.', test: (r, s) => !!(s.levels['15.10'] && s.levels['15.10'].cleared) },
+  { id: 'w16_champ', name: 'Off the Rails', desc: 'Beat The Hype Train.', test: (r, s) => !!(s.levels['16.10'] && s.levels['16.10'].cleared) },
+  // Phase 2 Wave 3: one champion badge per new world boss, plus the full campaign badge.
+  { id: 'w17_champ', name: 'Inbox Clear', desc: 'Beat The Spam Cannon.', test: (r, s) => !!(s.levels['17.10'] && s.levels['17.10'].cleared) },
+  { id: 'w18_champ', name: 'In Context', desc: 'Beat The Misquoter.', test: (r, s) => !!(s.levels['18.10'] && s.levels['18.10'].cleared) },
+  { id: 'w19_champ', name: 'Thaw', desc: 'Beat The Rimeface.', test: (r, s) => !!(s.levels['19.10'] && s.levels['19.10'].cleared) },
+  { id: 'w20_champ', name: 'Cool Running', desc: 'Beat The Outrage Engine.', test: (r, s) => !!(s.levels['20.10'] && s.levels['20.10'].cleared) },
+  { id: 'w21_champ', name: 'Storm Chaser', desc: 'Beat Thunderhead.', test: (r, s) => !!(s.levels['21.10'] && s.levels['21.10'].cleared) },
+  { id: 'w22_champ', name: 'True Orbit', desc: 'Beat The Distorter.', test: (r, s) => !!(s.levels['22.10'] && s.levels['22.10'].cleared) },
+  { id: 'w23_champ', name: 'Clear Signal', desc: 'Beat Noise Nebula.', test: (r, s) => !!(s.levels['23.10'] && s.levels['23.10'].cleared) },
+  { id: 'w24_champ', name: 'On the Record Books', desc: 'Beat The Revisionist.', test: (r, s) => !!(s.levels['24.10'] && s.levels['24.10'].cleared) },
+  { id: 'w25_champ', name: 'Summit Reached', desc: 'Beat The Final Narrative.', test: (r, s) => !!(s.levels['25.10'] && s.levels['25.10'].cleared) },
+  { id: 'legend_250', name: '250 Level Legend', desc: 'Clear all 250 campaign levels.', test: (r, s) => Object.keys(s.levels).filter((k) => /^\d+\.\d+$/.test(k) && s.levels[k].cleared).length >= 250 },
   { id: 'boss_flawless', name: 'Myth Buster', desc: 'Beat a boss without a hit.', test: (r) => r.cleared && r.boss && r.hits === 0 },
   { id: 'near10', name: 'Close Call', desc: '10 near misses in one run.', test: (r) => r.nearMisses >= 10 },
   { id: 'near100', name: 'Nerves of Steel', desc: '100 near misses in total.', test: (r, s) => s.stats.nearMisses >= 100 },

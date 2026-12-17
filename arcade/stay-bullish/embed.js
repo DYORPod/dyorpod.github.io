@@ -15,6 +15,6 @@
   f.loading = 'lazy';
   f.setAttribute('allow', 'clipboard-write');
   f.setAttribute('referrerpolicy', 'no-referrer');
-  f.style.cssText = 'display:block;width:100%;max-width:400px;aspect-ratio:3/4;height:auto;border:0;border-radius:20px;background:#061821;margin:0 auto;color-scheme:dark';
+  f.style.cssText = 'display:block;width:100%;max-width:400px;aspect-ratio:3/4;height:auto;border:0;border-radius:20px;background:#061821;margin:0 auto;color-scheme:dark;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none';
   host.appendChild(f);
 })();

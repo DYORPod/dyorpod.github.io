@@ -167,18 +167,24 @@ function begin(lvl, loadout, ctx) {
   buildShields(); updateHUD(true); card.focus({ preventScroll: true });
   R.accent = ctx.accent || THEME.palette.bright;
 }
-function startLevel(id) {
+function startLevel(id, carry) {
   const lvl = buildLevel(id); const def = levelDef(id); curWorld = lvl.world;
-  begin(lvl, loadoutFrom(save), { mode: 'campaign', id, title: (lvl.world > 1 ? 'World ' + lvl.world + ', level ' : 'Level ') + lvl.num + ': ' + lvl.name, sub: def.boss ? 'Boss fight. Hold to launch' : 'New: ' + def.isNew, accent: WORLDS[lvl.world - 1].accent });
+  begin(lvl, loadoutFrom(save), { mode: 'campaign', id, carry: Math.max(0, Math.floor(+carry || 0)), title: (lvl.world > 1 ? 'World ' + lvl.world + ', level ' : 'Level ') + lvl.num + ': ' + lvl.name, sub: def.boss ? 'Boss fight. Hold to launch' : 'New: ' + def.isNew, accent: WORLDS[lvl.world - 1].accent });
 }
 async function startDaily() { const k = todayKey(); const t = await lb.startRun({ game: 'stay-bullish', mode: 'daily', levelId: k }); begin(buildDaily(k), STANDARD_LOADOUT, { mode: 'daily', key: k, ticket: t, title: 'Daily Challenge', sub: prettyDate(k) + '. Hold to launch', accent: THEME.palette.violet }); }
 async function startEndless() { const seed = (Date.now() ^ 0x5bd1e995) >>> 0; const t = await lb.startRun({ game: 'stay-bullish', mode: 'endless', levelId: 'endless' }); begin(buildEndless(seed), STANDARD_LOADOUT, { mode: 'endless', ticket: t, title: 'Endless', sub: 'Hold to launch', accent: THEME.palette.gold }); }
-function restart() { if (!runCtx) return; if (runCtx.mode === 'campaign') startLevel(runCtx.id); else if (runCtx.mode === 'daily') startDaily(); else startEndless(); }
+function restart() { if (!runCtx) return; if (runCtx.mode === 'campaign') startLevel(runCtx.id, runCtx.carry); else if (runCtx.mode === 'daily') startDaily(); else startEndless(); }
 
 function buildShields() { const b = $('#hud-shields'); b.innerHTML = ''; for (let i = 0; i < run.maxShields; i++) b.appendChild(el('img', '', '')).src = SPRITES.shield; }
 let lastHud = {};
+// Campaign running total (owner request, Dec 16): the HUD adds up across consecutive levels in one world run.
+// Starting a level from the map or level list starts at 0. Next level carries the cleared level's final score.
+// Retry keeps the carry in, so a level is never counted twice. Stars and per level bests stay per level.
+function carryIn() { return runCtx && runCtx.mode === 'campaign' ? (runCtx.carry || 0) : 0; }
+let lastLevelScore = 0, lastCleared = false;
+function runCarryAfter() { return carryIn() + (lastCleared ? lastLevelScore : 0); }
 function updateHUD(force) {
-  const sc = totalScore(run), m = run.mult;
+  const sc = carryIn() + totalScore(run), m = run.mult;
   if (force || sc !== lastHud.sc) { $('#hud-score').textContent = fmt(sc); lastHud.sc = sc; }
   if (force || m !== lastHud.m) { const e = $('#hud-mult'); e.textContent = 'x' + m; if (m > (lastHud.m || 1)) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } lastHud.m = m; }
   const lv = runCtx.mode === 'endless' ? fmt(run.d / 10) + ' m' : runCtx.mode === 'daily' ? Math.min(100, Math.floor(run.d / level.length * 100)) + '%' : level.num + ' / 10';
@@ -204,14 +210,14 @@ $('#btn-restart').addEventListener('click', restart);
 $('#btn-quit').addEventListener('click', quit);
 $('#btn-retry').addEventListener('click', restart);
 $('#btn-menu').addEventListener('click', quit);
-$('#btn-next').addEventListener('click', () => { const L = listOf(curWorld); const i = L.findIndex((l) => l.id === runCtx.id); if (runCtx.mode === 'campaign' && i >= 0 && i < L.length - 1) startLevel(L[i + 1].id); else quit(); });
+$('#btn-next').addEventListener('click', () => { const L = listOf(curWorld); const i = L.findIndex((l) => l.id === runCtx.id); if (runCtx.mode === 'campaign' && i >= 0 && i < L.length - 1) startLevel(L[i + 1].id, runCarryAfter()); else quit(); });
 $('#btn-copy').addEventListener('click', () => copy(lastShare, $('#btn-copy')));
 function copy(text, btn) { const done = () => { const o = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = o; }, 1400); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => { btn.textContent = 'Copy blocked'; }); else btn.textContent = 'Copy blocked'; }
 
 // Input: one button. Space, Up, W, or press and hold the playfield.
 const THRUST = new Set(['Space', 'ArrowUp', 'KeyW']);
-function press() { if (state === 'ready') { state = 'play'; $('#ready').hidden = true; sfx('start'); } if (state === 'play') input = true; }
+function press() { const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount && !notFieldSel(sel)) sel.removeAllRanges(); if (state === 'ready') { state = 'play'; $('#ready').hidden = true; sfx('start'); } if (state === 'play') input = true; }
 window.addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT') return;
   if (!e.repeat) held.add(e.code);
@@ -231,6 +237,13 @@ playLayer.addEventListener('pointerdown', (e) => { if (state !== 'ready' && stat
 const release = () => { input = false; };
 playLayer.addEventListener('pointerup', release); playLayer.addEventListener('pointercancel', release); playLayer.addEventListener('lostpointercapture', release);
 playLayer.addEventListener('contextmenu', (e) => e.preventDefault());
+// iOS Safari: a long press starts text selection and the Copy callout, which cancels the touch and drops thrust mid climb.
+// Block that on the game card only. Inputs (nickname) keep normal selection and typing.
+const notFieldSel = (s) => { const n = s.anchorNode; const e = n && (n.nodeType === 1 ? n : n.parentElement); return !!(e && e.closest && e.closest('input,textarea')); };
+const notField = (t) => !(t && t.closest && t.closest('input,textarea'));
+playLayer.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+card.addEventListener('selectstart', (e) => { if (notField(e.target)) e.preventDefault(); });
+card.addEventListener('contextmenu', (e) => { if (notField(e.target)) e.preventDefault(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause('Paused while you were away'); });
 window.addEventListener('blur', () => pause('Paused while you were away'));
 
@@ -240,6 +253,7 @@ function endRun() {
   state = 'over'; input = false; pilot = null; resultsAt = performance.now();
   // Stars only on a clear: a failed run always shows 0 (Plumb).
   const sc = totalScore(run), st = run.cleared ? stars(run) : 0, meters = Math.floor(run.d / 10);
+  lastLevelScore = sc; lastCleared = run.cleared;
   const sum = { mode: runCtx.mode, levelId: runCtx.id || null, cleared: run.cleared, hits: run.hits, stars: st, score: sc, sparks: run.sparks, nearMisses: run.nearMisses,
     chainsDone: run.chainsDone, goldSparks: run.goldSparks, bestMult: run.bestMult, shields: run.shields, boss: !!level.boss, meters, bonus: Object.assign({}, run.bonus) };
   save.stats.sparks += run.sparks; save.stats.nearMisses += run.nearMisses; save.stats.runs++; if (run.cleared) save.stats.clears++;
@@ -275,8 +289,11 @@ function showResults(sum, newBest) {
   const stBox = $('#res-stars'); stBox.innerHTML = ''; stBox.hidden = runCtx.mode === 'endless'; stBox.classList.toggle('fail', !sum.cleared);
   for (let i = 0; i < 3; i++) { const im = el('img'); im.src = i < sum.stars ? SPRITES.star : SPRITES.starEmpty; im.alt = ''; stBox.appendChild(im); setTimeout(() => im.classList.add('pop'), 150 + i * 150); }
   stBox.setAttribute('aria-label', sum.stars + ' of 3 stars');
-  $('#res-score').textContent = fmt(sum.score); $('#res-best').hidden = !newBest;
+  // Campaign: the big number is the run total, matching the HUD. A failed level adds nothing to the run.
+  const runTotal = carryIn() + (sum.cleared ? sum.score : 0);
+  $('#res-score').textContent = fmt(camp ? runTotal : sum.score); $('#res-best').hidden = !newBest; $('#res-best').textContent = camp ? 'NEW LEVEL BEST' : 'NEW BEST';
   const rows = [];
+  if (camp) rows.push(['Level score', fmt(sum.score)], ['Run total', fmt(runTotal)]);
   if (runCtx.mode === 'endless') rows.push(['Distance', fmt(sum.meters) + ' m']);
   if (!level.boss && runCtx.mode !== 'endless') rows.push(['Sparks', sum.sparks + ' / ' + level.sparkCount]); else rows.push(['Sparks', fmt(sum.sparks)]);
   rows.push(['Near misses', sum.nearMisses], ['Top streak', 'x' + sum.bestMult], ['Hits', sum.hits]);
@@ -330,7 +347,7 @@ if (TEST) {
     get state() { return state; }, get screen() { return screen; },
     run: () => run && { tick: run.tick, d: run.d, y: run.y, vy: run.vy, score: totalScore(run), shields: run.shields, done: run.done, cleared: run.cleared, dead: run.dead, boss: run.boss && { hp: run.boss.hp, active: run.boss.active, proj: run.boss.proj.length } },
     kinds: () => { if (!run) return []; const s = new Set(); for (let i = run.cursor; i < run.items.length; i++) { const it = run.items[i]; if (it.x0 > run.d + 480) break; s.add(it.t + (it.key !== undefined ? ':key' : it.lure ? ':lure' : '')); } return [...s]; },
-    startLevel, startDaily, startEndless, show, sanitize, cleanNickname, openWorld: (n) => { curWorld = n; show('levels'); },
+    startLevel, startDaily, startEndless, carry: () => carryIn(), runTotal: () => carryIn() + (run ? totalScore(run) : 0), show, sanitize, cleanNickname, openWorld: (n) => { curWorld = n; show('levels'); },
     tails: () => ALL_LEVELS.filter((d) => !d.boss).map((d) => { const l = buildLevel(d.id); const last = Math.max(...l.items.filter((i) => i.t !== 'gate' && i.t !== 'hint').map((i) => i.x1)); return { id: d.id, deadAirSec: +((l.length - last) / l.speed).toFixed(2) }; }),
     hudScore: () => document.querySelector('#hud-score').textContent,
     mem: () => ({ parts: R.parts.length, pops: R.pops.length, fxs: R.fxs.length, imgs: R.imgs.size, tints: Object.keys(R.tintCache).length, toasts: document.querySelectorAll('.toast').length }),

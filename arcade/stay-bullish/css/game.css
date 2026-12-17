@@ -168,3 +168,12 @@ html.embed .sb-card{width:100%;height:100%;max-height:none;aspect-ratio:auto}
 .rkt-msg.nudge{animation:bump .18s var(--ease-pop)}
 .rkt.shake{animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+/* iOS Safari: holding to climb must never select text or open the Copy callout (owner request, Dec 16). Inputs still accept typing. */
+html,body,.sb-card,.sb-card *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sb-card input,.sb-card textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.hud,.hud *{pointer-events:none}
+.hud .icon-btn,.hud .icon-btn *{pointer-events:auto}
+#sb-canvas,.sb-play{touch-action:none}
+
+/* Desktop landscape embed (wide iframe): the playfield is centered at 3:4, and the HUD and screens sit over that column. */
+html.embed.wide .hud,html.embed.wide .boss-bar,html.embed.wide .screen,html.embed.wide .overlay,html.embed.wide .toasts{left:calc((100% - var(--sb-col, 100%)) / 2);right:auto;width:var(--sb-col, 100%)}
