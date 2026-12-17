@@ -38,6 +38,16 @@
     return !kind || kind === "full";
   }
 
+  /* Drop a trailing " - date" (hyphen, en dash, or em dash) so the heading
+     does not repeat the date line. Any other dash suffix comes off too.
+     Titles without that suffix stay as they are in the feed. */
+  function displayTitle(title) {
+    var match = String(title).match(/^(.*?)\s+[\u002D\u2013\u2014]\s+\S.*$/);
+    if (!match) return title;
+    var head = match[1].trim();
+    return head ? head : title;
+  }
+
   function airDate(title, pub) {
     var match = title.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s+(\d{4})\b/);
     if (match) return match[1] + " " + String(Number(match[2])) + ", " + match[3];
@@ -178,7 +188,7 @@
     var status = root.querySelector(".sunplay-status");
     var audio = root.querySelector("audio");
     var spotify = root.querySelector(".sunplay-spotify");
-    if (title) title.textContent = episode.title;
+    if (title) title.textContent = displayTitle(episode.title);
     if (spotify) spotify.href = episode.spotify;
     if (when) {
       when.textContent = "";

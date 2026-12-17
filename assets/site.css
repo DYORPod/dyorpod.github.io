@@ -91,4 +91,10 @@ main .founder p:last-child{margin-bottom:0}
   .hero>div:first-child{order:1}
   .hero>.sunplay{order:2}
   .hero>.sunday:not(.sunplay){order:3}
+  /* Hero Sunday card stacks under the player. Keep its schedule and description, and drop the repeated logo, title, and platform row. */
+  .hero>.sunday:not(.sunplay){background:transparent;border:0;border-radius:0;padding:0 4px;margin-top:-12px}
+  .hero>.sunday:not(.sunplay)>.artlink,
+  .hero>.sunday:not(.sunplay) .kick,
+  .hero>.sunday:not(.sunplay) h2,
+  .hero>.sunday:not(.sunplay) .platbtns{display:none}
 }
