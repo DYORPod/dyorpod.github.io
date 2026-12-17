@@ -3,7 +3,7 @@
 import { THEME } from './theme.js';
 import { ART } from './art.js';
 import { W, H, ROCKET_X, TOP, BOT } from './levels.js';
-import { hazardY, spikeH, TICK, staticState, ventState, spinAngle, bubbleY, lureY, popupLive, POP_WARN } from './sim.js';
+import { hazardY, spikeH, TICK, staticState, ventState, spinAngle, bubbleY, lureY, popupLive, POP_WARN, ghostY, tunnelCol, schoolSpread, jellyY, wellShards, shockR, shockY, trainX, SCHOOL_OFF, envPos, crushState, gridState, ringFrame } from './sim.js';
 
 const C = THEME.palette;
 const DISPLAY = THEME.fonts.display;
@@ -21,7 +21,19 @@ export class Renderer {
   }
   resize(cssW, cssH, dpr) {
     this.cv.width = Math.round(cssW * dpr); this.cv.height = Math.round(cssH * dpr);
-    this.scale = (cssW * dpr) / W; this.ctx.setTransform(this.scale, 0, 0, this.scale, 0, 0);
+    // Desktop landscape embed: fit the 360 x 480 playfield to the height and center it, so nothing is stretched or cropped.
+    const root = document.documentElement;
+    this.ox = 0;
+    if (root.classList.contains('embed') && cssH > 0 && cssW / cssH > W / H + 0.01) {
+      this.scale = (cssH * dpr) / H;
+      this.ox = Math.round(((cssW * dpr) / this.scale - W) / 2);
+      root.classList.add('wide');
+      root.style.setProperty('--sb-col', (cssH * W / H).toFixed(2) + 'px');
+    } else {
+      this.scale = (cssW * dpr) / W;
+      root.classList.remove('wide');
+    }
+    this.ctx.setTransform(this.scale, 0, 0, this.scale, this.ox * this.scale, 0);
   }
   // Image cache. Every load is counted so tests can prove zero broken sprites.
   load(src) {
@@ -40,16 +52,28 @@ export class Renderer {
     for (const [k, a] of Object.entries(w.pickups || {})) this.hz[k] = a;
     // Shared World 1 kinds (clouds, orbs, spikes, tape, wind, fog, bots, finish gate) keep Reel's final World 1 art unless
     // the world has its own look: kelp, sign, mast and feed pole pairs replace the gantry; urchin, rock bomb, TV drone and icicle restyle the rest.
-    const own = (suffix) => Object.keys(w.hazards || {}).find((k) => k.endsWith(suffix));
+    // Only 40 x 240 pole pairs stand in for the gantry (World 11 canyon teeth are 64 x 96 tunnel tiles, not poles).
+    const own = (suffix) => Object.keys(w.hazards || {}).find((k) => k.endsWith(suffix) && w.hazards[k].size && w.hazards[k].size[1] === 240);
     const top = own('_top'), bottom = own('_bottom');
     if (n !== 1 && top && bottom) { this.hz.gantry_top = w.hazards[top]; this.hz.gantry_bottom = w.hazards[bottom]; }
     if (w.hazards && w.hazards.urchin) this.hz.cloud = w.hazards.urchin;
     if (w.hazards && w.hazards.rock_bomb) this.hz.orb = w.hazards.rock_bomb;
     if (w.hazards && w.hazards.tv_drone) this.hz.bot = w.hazards.tv_drone;
+    if (w.hazards && w.hazards.data_cube) this.hz.orb = w.hazards.data_cube;
+    if (w.hazards && w.hazards.cog) this.hz.orb = w.hazards.cog;
+    if (w.hazards && w.hazards.storm_node) this.hz.orb = w.hazards.storm_node;
+    if (w.hazards && w.hazards.debris) this.hz.cloud = w.hazards.debris;
+    if (w.hazards && w.hazards.static_cloud) this.hz.cloud = w.hazards.static_cloud;
+    if (w.hazards && w.hazards.falling_rock) this.hz.orb = w.hazards.falling_rock;
     this.hz.spikeTop = (w.hazards && w.hazards.icicle) || null;
     const base = ART.worlds[1];
     for (const k of ['cloud', 'orb', 'spike', 'tape', 'wind', 'fog', 'bot', 'gate', 'gantry_top', 'gantry_bottom']) if (!this.hz[k]) this.hz[k] = base.hazards[k] || this.hzBase(k);
+    // Remixed mechanics (seeded levels and the World 25 summit reuse earlier worlds' mechanics) draw with the art of the
+    // world that owns them, never a plain block.
+    for (let m = 2; m <= 25 && n >= 2; m++) { const ow = ART.worlds[m]; if (!ow || m === n) continue;
+      for (const src of [ow.hazards || {}, ow.pickups || {}]) for (const [k, a] of Object.entries(src)) { if (k.endsWith('_top') || k.endsWith('_bottom')) { if (k.startsWith('canyon') || k.startsWith('maze') || k.startsWith('crusher')) { if (!this.hz[k]) this.hz[k] = a; } continue; } const fk = a.forge_key && a.forge_key.split(' ')[0]; let used = false; if (!this.hz[k]) { this.hz[k] = a; used = true; } if (fk && !this.hz[fk]) { this.hz[fk] = a; used = true; } if (used) { this.xw = this.xw || []; this.xw.push(a); } } }
     const all = [];
+    for (const a of this.xw || []) all.push(...a.frames); this.xw = null;
     for (const a of Object.values(w.pickups || {})) all.push(...a.frames);
     for (const k of ['cloud', 'orb', 'spike', 'tape', 'wind', 'fog', 'bot', 'gate', 'gantry_top', 'gantry_bottom']) if (this.hz[k]) all.push(...this.hz[k].frames);
     for (const l of w.bg) all.push(l.file);
@@ -89,6 +113,10 @@ export class Renderer {
       else if (e.k === 'hit') { this.flash = 1; if (this.shakeOn && !this.reduced) this.shake = THEME.motion.shakeMs / 1000; this.burst(ROCKET_X, run.y, THEME.particles.hitBurst, C.coral, 160); this.fxs.push({ a: ART.common.fx.hit, x: ROCKET_X, y: run.y, t: 0 }); }
       else if (e.k === 'edge') this.pop(ROCKET_X + 10, e.top ? e.y + 30 : e.y - 26, e.top ? 'CEILING' : 'GROUND', C.coral);
       else if (e.k === 'unlock') this.pop(ROCKET_X + 30, run.y - 26, 'DOOR OPEN', C.bright);
+      else if (e.k === 'relay') this.pop(ROCKET_X + 24, e.y - 26, 'RELAY ' + e.ord, C.bright);
+      else if (e.k === 'ring') this.pop(ROCKET_X + 24, e.y - 26, 'RING +' + e.pts, C.gold);
+      else if (e.k === 'flipWarn') this.banner = { text: 'GRAVITY FLIP', t: 0 };
+      else if (e.k === 'flip' && e.on && !run.boss) this.pop(ROCKET_X + 20, run.y - 24, 'FLIP', C.violet);
       else if (e.k === 'lift') this.pop(ROCKET_X + 20, e.y - 24, 'LIFT', C.gold);
       else if (e.k === 'saved') this.pop(ROCKET_X + 10, run.y - 24, 'STREAK SAVED', C.gold);
       else if (e.k === 'phase') this.banner = { text: e.phase === 1 ? 'PHASE 2' : 'FINAL PHASE', t: 0 };
@@ -103,21 +131,31 @@ export class Renderer {
     x.save();
     if (this.shake > 0) { this.shake -= dt; const m = THEME.motion.shakePx; x.translate((Math.random() - 0.5) * m * 2, (Math.random() - 0.5) * m * 2); }
     this.bg(x, d);
+    if (this.ox) { x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip(); }
     if (run) this.world(x, run, view);
     else { this.near(x, d); this.attract(x, view); }
     this.fx(x, dt);
+    if (this.ox) {
+      x.restore();
+      // Side panels: carry the ground and ceiling lines across, then shade the panels so the playfield reads as its own lane.
+      const l = this.wa.bg[3]; if (run && l) this.layer(x, l, d);
+      x.save(); x.globalAlpha = 0.5; x.fillStyle = C.coral; x.fillRect(-this.ox, TOP, this.ox, 2); x.fillRect(W, TOP, this.ox + 1, 2); x.restore();
+      x.save(); x.fillStyle = 'rgba(4,15,20,.38)'; x.fillRect(-this.ox, 0, this.ox, H); x.fillRect(W, 0, this.ox + 1, H);
+      x.fillStyle = 'rgba(168,188,193,.18)'; x.fillRect(-1, 0, 1, H); x.fillRect(W, 0, 1, H); x.restore();
+    }
     this.overlay(x, d);
     x.restore();
-    if (this.flash > 0) { x.fillStyle = 'rgba(255,111,97,' + ((this.reduced ? 0.1 : 0.22) * this.flash).toFixed(3) + ')'; x.fillRect(0, 0, W, H); this.flash = Math.max(0, this.flash - dt * 4); }
+    if (this.flash > 0) { x.fillStyle = 'rgba(255,111,97,' + ((this.reduced ? 0.1 : 0.22) * this.flash).toFixed(3) + ')'; x.fillRect(-(this.ox || 0), 0, W + 2 * (this.ox || 0) + 1, H); this.flash = Math.max(0, this.flash - dt * 4); }
     if (this.banner) { const b = this.banner; b.t += dt; const a = b.t < 0.2 ? b.t / 0.2 : b.t > 1.3 ? Math.max(0, 1 - (b.t - 1.3) / 0.2) : 1; if (b.t > 1.5) this.banner = null; else { x.globalAlpha = a; x.fillStyle = C.bg2; rr(x, 60, 200, 240, 44, 22); x.fill(); x.strokeStyle = C.coral; x.lineWidth = 1.5; x.stroke(); x.fillStyle = C.t1; x.font = '700 16px ' + DISPLAY; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(b.text, 180, 223); x.globalAlpha = 1; } }
   }
   layer(x, l, d) {
     const i = this.ready(l.file); if (!i) return false;
     const [lw, lh] = l.size;
-    if (!l.loop) { x.drawImage(i, 0, l.y, lw, lh); return true; }
+    const ox = this.ox || 0;
+    if (!l.loop) { for (let k = -Math.ceil(ox / lw) * lw; k < W + ox; k += lw) x.drawImage(i, k, l.y, lw, lh); return true; }
     const par = this.reduced ? (l.parallax >= 1 ? l.parallax : 0) : l.parallax; // reduced motion: only the ground scrolls
     const off = ((d * par) % lw + lw) % lw;
-    for (let k = -off; k < W; k += lw) x.drawImage(i, k, l.y, lw, lh);
+    for (let k = -off - Math.ceil(ox / lw) * lw; k < W + ox; k += lw) x.drawImage(i, k, l.y, lw, lh);
     return true;
   }
   bg(x, d) {
@@ -133,7 +171,7 @@ export class Renderer {
   overlay(x, d) { const l = this.wa.bg[4]; if (l && !this.reduced) this.layer(x, l, d); }
   world(x, run, view) {
     const t = run.tick * TICK, d = run.d, items = run.items, ms = this.time * 1000;
-    const fogs = [], sparks = [], hints = [], hintItems = [];
+    const fogs = [], sparks = [], hints = [], hintItems = [], darks = [], lurks = [];
     for (let i = run.cursor; i < items.length; i++) {
       const it = items[i]; if (it.x0 > d + W + 120) break;
       const sx = it.x - d;
@@ -150,6 +188,30 @@ export class Renderer {
           if (!this.anim(f, ms + i * 70, sx - 24, by - 24, 48, 48)) { x.strokeStyle = C.gold; x.lineWidth = 2; x.beginPath(); x.arc(sx, by, it.r, 0, Math.PI * 2); x.stroke(); } break; }
         case 'vent': this.vent(x, it, sx, ventState(it, t), ms); break;
         case 'zone': this.zone(x, it, sx, ms); break;
+        case 'flip': this.flipZone(x, it, sx, ms, d + ROCKET_X); break;
+        case 'ghost': { const a = this.hz.mirror_ghost; const gy = ghostY(run, it); x.save(); x.translate(sx, gy); x.scale(-1, 1); if (!this.anim(a, ms + i * 30, -37, -18.5, 66, 37)) { x.fillStyle = C.pink; x.fillRect(-20, -7, 40, 14); } x.restore(); break; }
+        case 'tunnel': this.tunnel(x, it, sx, ms); break;
+        case 'school': { const a = this.hz.fish; const sp = schoolSpread(it, d + ROCKET_X); for (let k = 0; k < SCHOOL_OFF.length; k++) { const [ox, oy] = SCHOOL_OFF[k]; const fx = sx + ox, fy = run.botY[i] + oy * sp; if (!this.anim(a, ms + k * 70, fx - 13, fy - 8, 24, 16)) circ(x, fx, fy, 6, C.pink); } break; }
+        case 'jelly': { const a = this.hz.router_jelly; const jy = jellyY(it, t); if (!this.anim(a, ms + i * 50, sx - 16, jy - 21, 32, 40)) { x.fillStyle = C.pink; x.fillRect(sx - 12, jy - 15, 24, 30); } break; }
+        case 'dark': darks.push([it, sx]); break;
+        case 'lurker': { const a = this.hz.lurker; const ly = run.botY[i]; lurks.push([sx, ly, i]); if (!this.anim(a, ms + i * 60, sx - 20, ly - 12, 40, 24)) circ(x, sx, ly, 9, C.violet); break; }
+        case 'well': { const a = this.hz.gravity_well; if (!this.anim(a, ms + i * 40, sx - 48, it.y - 48, 96, 96)) circ(x, sx, it.y, 12, C.gold); const s = this.hz.viral_shard;
+          for (const [px, py] of wellShards(it, t)) if (!this.anim(s, ms, px - d - 12, py - 13, 24, 24)) circ(x, px - d, py, 6, C.coral); break; }
+        case 'shock': this.shock(x, it, sx, shockY(it), shockR(it, t), ms); break;
+        case 'env': { const [ex, ey] = envPos(run, i, it); const a = this.hz.spam_envelope; if (!this.anim(a, ms + i * 30, ex - d - 12, ey - 8.5, 24, 17)) { x.fillStyle = C.pink; x.fillRect(ex - d - 10, ey - 6, 20, 12); } break; }
+        case 'mine': { const a = this.hz.popup_mine; if (!this.anim(a, ms + i * 90, sx - 16, it.y - 13, 32, 26)) { x.fillStyle = C.pink; x.fillRect(sx - 13, it.y - 10, 26, 20); } break; }
+        case 'mgate': this.mgate(x, run, it, sx, ms); break;
+        case 'ice': this.tiles(x, this.hz.ice_patch, it, sx, ms, C.blue); break;
+        case 'crush': this.crusher(x, it, sx, t); break;
+        case 'grid': { const st = gridState(it, t); const a = this.hz.lightning_grid; const f = a && { frames: [a.frames[st === 2 ? 2 + (Math.floor(ms / 90) % 2) : st]], ms: [1] };
+          if (!this.anim(f, 0, sx, it.y - it.h / 2, 48, it.h)) { x.globalAlpha = st === 2 ? 0.9 : 0.3; x.fillStyle = C.gold; x.fillRect(sx + 10, it.y - it.h / 2, 28, it.h); x.globalAlpha = 1; } break; }
+        case 'sling': { const a = this.hz.slingshot; if (!this.anim(a, ms + i * 40, sx - 48, it.y - 48, 96, 96)) circ(x, sx, it.y, 14, C.gold); break; }
+        case 'relay': { const a = this.hz.relay_gate; const g = it.grp & 63; const st = run.passed[i] ? 2 : run.rel[g] + 1 === it.ord ? 0 : 1;
+          if (!this.anim(a && { frames: [a.frames[st]], ms: [1] }, 0, sx - 24, it.y - 60, 48, 120)) { x.strokeStyle = C.bright; x.strokeRect(sx - 20, it.y - 56, 40, 112); }
+          x.fillStyle = C.t1; x.font = '700 12px ' + DISPLAY; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(it.ord), sx, it.y - 68); break; }
+        case 'tring': { const a = this.hz.timing_ring; if (!this.anim(a && { frames: [a.frames[ringFrame(it, t)]], ms: [1] }, 0, sx - 32, it.y - 32, 64, 64)) { x.strokeStyle = C.gold; x.beginPath(); x.arc(sx, it.y, 26, 0, Math.PI * 2); x.stroke(); } break; }
+        case 'block': { const a = this.hz.archive_block; if (!this.anim(a && { frames: [a.frames[i % 5 === 0 ? 1 : 0]], ms: [1] }, 0, sx - 32, it.y - 12, 64, 24)) { x.fillStyle = C.el; x.fillRect(sx - 30, it.y - 11, 60, 22); } break; }
+        case 'train': { if (!run.popT[i]) break; const tx = trainX(run, i); this.train(x, it.y, tx, it.cars, ms, tx === null || tx > W - 40); break; }
         case 'cloud': this.cloud(x, sx, hazardY(it, t), it.r, ms + i * 97); break;
         case 'orb': this.orb(x, sx, hazardY(it, t), it.r, ms + i * 53); break;
         case 'tape': { const g = hazardY(it, t); this.barrier(x, it, sx, g - it.gapH / 2, g + it.gapH / 2, ms); break; }
@@ -164,8 +226,14 @@ export class Renderer {
     }
     for (const [it, sx] of fogs) this.fog(x, it, sx, ms);
     if (fogs.length) this.fogReveal(x, run, t, ms);
+    // World 13 darkness: Reel's mask centered on the rocket, clipped to each dark stretch; lurker eyes glow above it.
+    for (const [it, sx] of darks) this.darkMask(x, this.hz.darkness_mask, sx, it.w, ROCKET_X, run.y);
+    if (darks.length || (run.boss && run.level.boss.dark)) for (const [lx, ly, i] of lurks) this.anim(this.hz.lurker_eyes, ms + i * 60, lx - 20, ly - 12, 40, 24);
     for (const [it, sx] of sparks) { if (it.key !== undefined || it.lure) this.special(x, it, sx, it.lure ? lureY(it, d + ROCKET_X) : it.y, ms); else this.spark(x, sx, it.y, it.gold, it.chain !== undefined, ms + it.x); }
+    if (run.boss && run.boss.flipFrom && run.boss.t >= run.boss.flipFrom - 50 && run.boss.t < run.boss.flipTo) { const a = ART.worlds[10].hazards.gravity_flip; const on = run.boss.t >= run.boss.flipFrom;
+      x.save(); x.globalAlpha = on ? 0.35 : 0.25; for (let zx = 0; zx < W; zx += 64) for (let zy = TOP; zy < BOT; zy += 96) this.anim({ frames: [a.frames[on ? 2 : 1]], ms: [1] }, 0, zx, zy, 64, 96); x.restore(); }
     if (run.boss) this.boss(x, run, ms);
+    if (run.boss && run.level.boss.dark && run.boss.active) this.darkMask(x, this.hz.darkness_mask_boss, 0, W, W / 2, MIDY);
     this.near(x, d);
     this.rocket(x, run, view);
     // Hints draw last on their own dark pill so wind streaks and hazards never overlap the text (Plumb, 1.4).
@@ -175,7 +243,7 @@ export class Renderer {
   }
   // Key sparks (World 3) and lure sparks (World 5) use Reel's own pickup art.
   special(x, it, sx, y, ms) {
-    const a = it.lure ? this.hz.lure_spark : this.hz.key_spark;
+    const a = it.sw ? this.hz.switch : it.lure ? this.hz.lure_spark : this.hz.key_spark;
     x.globalAlpha = 0.3; circ(x, sx, y, 16, it.lure ? C.coral : C.gold); x.globalAlpha = 1;
     if (!this.anim(a, ms + it.x, sx - 16, y - 16, 32, 32)) this.spark(x, sx, y, true, false, ms);
   }
@@ -206,6 +274,60 @@ export class Renderer {
     for (let zx = sx; zx < sx + it.w; zx += 64) for (let zy = TOP; zy < BOT; zy += 96) ok = this.anim(a, ms + zy, zx, zy, 64, 96) || ok;
     if (!ok) { x.fillStyle = it.kind === 'surge' ? C.bright : C.violet; x.globalAlpha = 0.12; x.fillRect(sx, TOP, it.w, BOT - TOP); }
     x.restore();
+  }
+  tiles(x, a, it, sx, ms, color) {
+    let ok = false; x.save(); x.beginPath(); x.rect(sx, TOP, it.w, BOT - TOP); x.clip(); x.globalAlpha = 0.5;
+    for (let zx = sx; zx < sx + it.w; zx += 64) for (let zy = TOP; zy < BOT; zy += 96) ok = this.anim(a, ms + zy, zx, zy, 64, 96) || ok;
+    if (!ok) { x.fillStyle = color; x.globalAlpha = 0.12; x.fillRect(sx, TOP, it.w, BOT - TOP); }
+    x.restore();
+  }
+  mgate(x, run, it, sx, ms) {
+    const open = run.open[it.g & 63]; const at = this.hz.maze_gate_top, ab = this.hz.maze_gate_bottom;
+    const tb = open ? it.gy - it.gh / 2 : MIDY, bt = open ? it.gy + it.gh / 2 : MIDY; const fi = open ? 2 : 0;
+    for (let y = tb - 240; y > -240; y -= 236) if (!this.anim(at && { frames: [at.frames[fi]], ms: [1] }, 0, sx, y, 40, 240)) { x.fillStyle = C.violet; x.fillRect(sx + 7, Math.max(0, y), 26, tb - Math.max(0, y)); break; }
+    for (let y = bt; y < H; y += 236) if (!this.anim(ab && { frames: [ab.frames[fi]], ms: [1] }, 0, sx, y, 40, 240)) { x.fillStyle = C.violet; x.fillRect(sx + 7, bt, 26, H - bt); break; }
+  }
+  crusher(x, it, sx, t) {
+    const [st, ext] = crushState(it, t); const a = it.side === 1 ? this.hz.crusher_bottom : this.hz.crusher_top; const h = Math.max(14, it.h * ext);
+    const f = a && { frames: [a.frames[st]], ms: [1] };
+    if (it.side === 1) { if (!this.anim(f, 0, sx, BOT - h, 40, 240)) { x.fillStyle = st >= 2 ? C.coral : C.el; x.fillRect(sx + 7, BOT - h, 26, h); } }
+    else if (!this.anim(f, 0, sx, TOP + h - 240, 40, 240)) { x.fillStyle = st >= 2 ? C.coral : C.el; x.fillRect(sx + 7, TOP, 26, h); }
+  }
+  flipZone(x, it, sx, ms, rx) {
+    const a = this.hz.gravity_flip; const inside = rx >= it.x && rx <= it.x + it.w; const fi = inside ? 2 : rx > it.x - 140 && rx < it.x ? 1 : 0; let ok = false;
+    x.save(); x.beginPath(); x.rect(sx, TOP, it.w, BOT - TOP); x.clip(); x.globalAlpha = 0.5;
+    for (let zx = sx; zx < sx + it.w; zx += 64) for (let zy = TOP; zy < BOT; zy += 96) ok = this.anim(a && { frames: [a.frames[fi]], ms: [1] }, 0, zx, zy, 64, 96) || ok;
+    if (!ok) { x.fillStyle = C.violet; x.globalAlpha = 0.14; x.fillRect(sx, TOP, it.w, BOT - TOP); }
+    x.restore();
+  }
+  tunnel(x, it, sx, ms) {
+    const at = this.hz.canyon_teeth_top, ab = this.hz.canyon_teeth_bottom;
+    for (let k = 0; k < it.n; k++) { const [tp, bt] = tunnelCol(it, k); const cx = sx + k * 64; if (cx > W + 70 || cx < -70) continue;
+      // One teeth tile at the gap edge; above (or below) it only the tile's solid body repeats, so no stray teeth rows show.
+      const ti = at && this.ready(this.frameSrc(at, ms + k * 50)), bi = ab && this.ready(this.frameSrc(ab, ms + k * 50));
+      if (ti) { x.drawImage(ti, cx, tp - 66, 64, 96); for (let y = tp - 66; y > -40; y -= 36) x.drawImage(ti, 0, 0, ti.naturalWidth, ti.naturalHeight * 0.375, cx, y - 36, 64, 36); }
+      else { x.fillStyle = C.el; x.fillRect(cx, 0, 64, tp); }
+      if (bi) { x.drawImage(bi, cx, bt - 30, 64, 96); for (let y = bt + 66; y < H; y += 36) x.drawImage(bi, 0, bi.naturalHeight * 0.625, bi.naturalWidth, bi.naturalHeight * 0.375, cx, y, 64, 36); }
+      else { x.fillStyle = C.el; x.fillRect(cx, bt, 64, H - bt); } }
+  }
+  darkMask(x, a, sx, w, cx, cy) {
+    const img = a && this.ready(a.frames[0]); if (!img) return;
+    x.save(); x.beginPath(); x.rect(sx, 0, w, H); x.clip(); x.drawImage(img, cx - 360, cy - 480, 720, 960); x.restore();
+  }
+  shock(x, it, sx, sy, r, ms) {
+    const tw = it.side === 1 ? this.hz.speaker_tower_bottom : this.hz.speaker_tower_top;
+    if (tw) this.anim(tw, ms, sx - 20, it.side === 1 ? BOT - 70 : TOP + 70 - 240, 40, 240);
+    if (!r) return; this.ring(x, sx, sy, r);
+  }
+  ring(x, cx, cy, r) {
+    const a = this.hz.shockwave || ART.worlds[15].hazards.shockwave; const rf = [16, 32, 48, 60]; const k = r < 24 ? 0 : r < 40 ? 1 : r < 54 ? 2 : 3; const s = 128 * r / rf[k];
+    if (!this.anim(a && { frames: [a.frames[k]], ms: [1] }, 0, cx - s / 2, cy - s / 2, s, s)) { x.strokeStyle = C.coral; x.lineWidth = 3; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke(); }
+  }
+  train(x, y, tx, cars, ms, warn) {
+    const sig = this.hz.crossing_signal || ART.worlds[16].hazards.crossing_signal; const car = this.hz.train_car || ART.worlds[16].hazards.train_car;
+    if (warn) { if (!this.anim(sig, ms, W - 34, y - 24, 32, 48)) { x.fillStyle = C.coral; x.fillRect(W - 26, y - 12, 16, 24); } }
+    if (tx === null) return;
+    for (let c = 0; c < cars; c++) if (!this.anim(car, ms + c * 45, tx + c * 160, y - 24, 160, 48)) { x.fillStyle = C.coral; x.fillRect(tx + c * 160 + 4, y - 19, 150, 38); }
   }
   spark(x, sx, y, gold, chain, ms) {
     const pulse = 1 + 0.08 * Math.sin(this.time * 6 + sx * 0.05); const s = (gold ? 30 : 22) * pulse;
@@ -309,6 +431,12 @@ export class Renderer {
       else if (p.k === 'truth') this.spark(x, p.x, p.y, true, false, ms + p.y);
       else if (p.k === 'shot') { const sa = Object.values(P)[0]; const sz = sa ? sa.size : [28, 28]; if (!this.anim(sa, ms + p.y * 7, p.x - sz[0] / 2, p.y - sz[1] / 2, sz[0], sz[1])) circ(x, p.x, p.y, p.r, C.coral); }
       else if (p.k === 'field') { const a = ART.worlds[2].hazards.static_field; const st = p.warn > 0 ? 1 : 2; if (!this.anim({ frames: [a.frames[st === 2 ? 2 + (Math.floor(ms / 90) % 2) : 1]], ms: [1] }, 0, p.x, p.y - p.s / 2, p.s, p.s)) { x.fillStyle = C.violet; x.fillRect(p.x, p.y - p.s / 2, p.s, p.s); } }
+      else if (p.k === 'squeeze') { const at = ART.worlds[11].hazards.canyon_teeth_top, ab = ART.worlds[11].hazards.canyon_teeth_bottom;
+        if (p.warn > 0) { x.strokeStyle = C.coral; x.globalAlpha = 0.5; x.setLineDash([6, 6]); x.lineWidth = 2; x.beginPath(); x.moveTo(0, TOP + 56); x.lineTo(W, TOP + 56); x.moveTo(0, BOT - 56); x.lineTo(W, BOT - 56); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; }
+        else if (this.wa === ART.worlds[11]) { for (let cx = 0; cx < W; cx += 64) { this.anim(at, ms, cx, TOP + p.h - 66, 64, 96); this.anim(ab, ms, cx, BOT - p.h - 30, 64, 96); } }
+        else for (let cx = 0; cx < W; cx += 40) { this.anim(this.hz.gantry_top, ms, cx, TOP + p.h - 240, 40, 240); this.anim(this.hz.gantry_bottom, ms, cx, BOT - p.h, 40, 240); } }
+      else if (p.k === 'quake') this.ring(x, p.x, p.side ? BOT : TOP, p.r || 16);
+      else if (p.k === 'train') this.train(x, p.y, p.warn > 0 ? null : p.x, p.cars, ms, p.warn > 0 || p.x > W - 40);
       else if (p.k === 'bar') { const a = ART.worlds[4].hazards.spin_bar; const img = this.ready(a.frames[0]); x.save(); x.translate(p.x, p.y); x.rotate(p.a); const k = p.len / 74; if (img) x.drawImage(img, -80 * k, -80 * k, 160 * k, 160 * k); else { x.fillStyle = C.pink; x.fillRect(-p.len, -7, p.len * 2, 14); } x.restore(); }
     }
   }

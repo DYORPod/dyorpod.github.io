@@ -20,6 +20,15 @@ function mapItem(it) {
     // Worlds 2 to 8. Sizes of these kinds are authored in band units to match Reel's sprites 1:1; only centers are mapped.
     case 'static': case 'spin': it.y = mapY(it.y); break;
     case 'popup': it.y = mapY(it.y); break;
+    // Worlds 9 to 16.
+    case 'ghost': it.ax = mapY(it.ax); break;
+    case 'tunnel': it.g0 = mapY(it.g0); it.g1 = mapY(it.g1); it.h0 = it.h0 * K + 14; it.h1 = it.h1 * K + 14; break;
+    case 'school': case 'jelly': case 'lurker': case 'well': case 'train': it.y = mapY(it.y); if (it.speed) it.speed *= K; break;
+    // Worlds 17 to 25.
+    case 'env': it.y = mapY(it.y); it.vy *= K; break;
+    case 'mine': case 'relay': case 'tring': case 'block': case 'sling': it.y = mapY(it.y); break;
+    case 'grid': it.y = mapY(it.y); it.h *= K; break;
+    case 'mgate': it.gy = mapY(it.gy); it.gh = it.gh * K + 14; break;
   }
   if (it.t === 'spark' && it.dy) it.dy *= K;
 }
@@ -33,6 +42,17 @@ function finalize(items) {
       case 'spin': it.x0 = it.x - it.len - 10; it.x1 = it.x + it.len + 10; break;
       case 'bubble': it.x0 = it.x - it.r - 6; it.x1 = it.x + it.r + 6; break;
       case 'static': it.x0 = it.x; it.x1 = it.x + it.s; break;
+      case 'ghost': it.x0 = it.x - 36; it.x1 = it.x + 36; break;
+      case 'school': it.x0 = it.x - 20; it.x1 = it.x + 80; break;
+      case 'jelly': case 'lurker': it.x0 = it.x - 22; it.x1 = it.x + 22; break;
+      case 'well': it.x0 = it.x - 150; it.x1 = it.x + 150; break;
+      case 'shock': it.x0 = it.x - it.rmax - 12; it.x1 = it.x + it.rmax + 12; break;
+      case 'train': it.x0 = it.x; it.x1 = it.x + 1400; break;
+      case 'env': it.x0 = it.x - 420; it.x1 = it.x + 16; break;
+      case 'mine': it.x0 = it.x - 16; it.x1 = it.x + 16; break;
+      case 'sling': case 'tring': it.x0 = it.x - 50; it.x1 = it.x + 50; break;
+      case 'block': it.x0 = it.x - 32; it.x1 = it.x + 32; break;
+      case 'relay': it.x0 = it.x - 24; it.x1 = it.x + 24; break;
       default: it.x0 = it.x; it.x1 = it.x + (it.w || 0);
     }
   }
@@ -71,6 +91,30 @@ function builder(seed) {
   b.vent = (x, side, h, per, ph) => b.add({ t: 'vent', x, w: 24, side, h, per, ph });
   b.zone = (x, w, kind) => b.add({ t: 'zone', x, w, kind, m: kind === 'surge' ? 1.45 : 0.62 });
   b.nKey = 0;
+  // Worlds 9 to 16 (Reel keys: ghost, flip, tunnel, school and jelly, darkness and lurker, gravity_well, shockwave, train).
+  b.ghost = (x, ax) => b.add({ t: 'ghost', x, ax });
+  b.flip = (x, w) => b.add({ t: 'flip', x, w });
+  b.tunnel = (x, n, g0, g1, h0, h1) => b.add({ t: 'tunnel', x, w: 64 * n, n, g0, g1, h0, h1 });
+  b.school = (x, y) => b.add({ t: 'school', x, y });
+  b.jelly = (x, y) => b.add({ t: 'jelly', x, y });
+  b.dark = (x, w) => b.add({ t: 'dark', x, w });
+  b.lurker = (x, y, speed) => b.add({ t: 'lurker', x, y, speed: speed || 40 });
+  b.well = (x, y, n, w, ph) => b.add({ t: 'well', x, y, n, w, ph });
+  b.shock = (x, side, per, ph, rmax) => b.add({ t: 'shock', x, side, per, ph, rmax });
+  b.train = (x, y, cars) => b.add({ t: 'train', x, y, cars: cars || 1 });
+  // Worlds 17 to 25 (Reel keys: bullets and popup mine, gate and switch, slippery ice, crusher, lightning grid, slingshot, relay gates, timing ring and low gravity, remix).
+  b.env = (x, y, vy) => b.add({ t: 'env', x, y, vy: vy || 0 });
+  b.mine = (x, y) => b.add({ t: 'mine', x, y });
+  b.mgate = (x, g, gy, gh) => b.add({ t: 'mgate', x, w: 40, g, gy, gh });
+  b.sw = (x, y, g) => b.spark(x, y, { key: g, sw: 1 });
+  b.ice = (x, w) => b.add({ t: 'ice', x, w });
+  b.crush = (x, side, h, per, ph) => b.add({ t: 'crush', x, w: 40, side, h, per, ph });
+  b.grid = (x, y, h, per, ph) => b.add({ t: 'grid', x, w: 48, y, h, per, ph });
+  b.sling = (x, y) => b.add({ t: 'sling', x, y });
+  b.relay = (x, y, grp, ord) => b.add({ t: 'relay', x, y, grp, ord });
+  b.tring = (x, y, per, ph) => b.add({ t: 'tring', x, y, per, ph });
+  b.block = (x, y) => b.add({ t: 'block', x, y });
+  b.nGrp = 0;
   // Next gap center that stays reachable from the last one.
   b.nextGap = (maxMove, lo, hi) => { const g = Math.max(lo, Math.min(hi, b.lastGap + R.range(-maxMove, maxMove))); b.lastGap = g; return g; };
   return b;
@@ -208,6 +252,205 @@ export const PATTERNS = {
     b.sparkLine(b.x + 40, 240, 7, 44, 0);
     b.gap(w + 140);
   },
+  // World 9: mirror ghosts copy your height mirrored around their own line. Stay off the line as you pass.
+  ghosts(b, d) {
+    const n = 2 + (d > 0.5 ? 1 : 0);
+    for (let i = 0; i < n; i++) { const ax = b.R.range(180, 300); b.ghost(b.x + i * 170, ax); b.sparkLine(b.x + i * 170 - 50, ax + (i % 2 ? 120 : -120), 3, 34, 0); }
+    b.gap(n * 170 + 150);
+  },
+  ghostGate(b, d) {
+    const g = b.nextGap(110, 150, 330); b.tape(b.x, g, 180 - 30 * d, 0, 3, 0); b.sparkLine(b.x - 30, g, 3, 36, 0);
+    const ax = g < 240 ? g + 140 : g - 140; b.ghost(b.x + 200, ax); b.sparkArc(b.x + 160, g, 4, 40, 0);
+    b.gap(380 - 30 * d);
+  },
+  // World 10: inside a flip zone gravity points up and holding pushes you down.
+  flips(b, d) {
+    const w = 300 + 60 * d; b.flip(b.x, w); const y = b.R.range(170, 310);
+    b.sparkArc(b.x + 40, y, 6, (w - 80) / 5, b.R.pick([-50, 50]));
+    b.orb(b.x + w + 90, 40, 440, b.R.range(2.8, 3.6), b.R.next(), 13);
+    b.gap(w + 220);
+  },
+  flipGate(b, d) {
+    const w = 380; b.flip(b.x, w); const g = b.nextGap(90, 160, 320);
+    b.sparkLine(b.x + 40, g, 4, 34, 0); b.tape(b.x + 220, g, 185 - 30 * d, 0, 3, 0);
+    b.gap(w + 170);
+  },
+  // World 11: canyon teeth line the ceiling and floor and the gap narrows as you go.
+  tunnel(b, d) {
+    const n = 6 + Math.round(3 * d); const g0 = b.lastGap; const g1 = b.nextGap(90, 150, 330);
+    b.tunnel(b.x, n, g0, g1, 230 - 30 * d, 165 - 30 * d);
+    for (let i = 0; i < n; i++) b.spark(b.x + 32 + i * 64, g0 + (g1 - g0) * (i + 0.5) / n);
+    b.gap(n * 64 + 150);
+  },
+  tunnelZig(b, d) {
+    for (let k = 0; k < 3; k++) { const g0 = b.lastGap, g1 = b.nextGap(110, 140, 340); b.tunnel(b.x, 3, g0, g1, 210 - 30 * d, 180 - 30 * d); b.spark(b.x + 96, (g0 + g1) / 2); b.gap(3 * 64 + 90); }
+    b.gap(60);
+  },
+  // World 12: fish schools follow your height, then scatter as they reach you; router jellies bob in place.
+  schools(b, d) {
+    const n = 1 + (d > 0.35 ? 1 : 0) + (d > 0.7 ? 1 : 0);
+    for (let i = 0; i < n; i++) { b.school(b.x + i * 260, b.R.range(150, 330)); b.sparkLine(b.x + i * 260 + 120, b.R.range(140, 340), 3, 34, 0); }
+    b.gap(n * 260 + 120);
+  },
+  jellies(b, d) {
+    const n = 3 + (d > 0.5 ? 1 : 0); const ys = [130, 350, 240, 170];
+    for (let i = 0; i < n; i++) b.jelly(b.x + i * 120, ys[(i + b.nKey) % 4] + b.R.range(-30, 30));
+    b.nKey++;
+    b.sparkArc(b.x + 50, 240, n * 3, 40, b.R.pick([-70, 70]));
+    b.gap(n * 120 + 150);
+  },
+  // World 13: darkness hides the hazards outside a light radius; lurkers drift toward you, eyes glowing.
+  darkness(b, d) {
+    const w = 560; b.dark(b.x - 40, w + 80);
+    b.lurker(b.x + 120, b.R.range(130, 350), 35 + 20 * d); const g = b.nextGap(100, 150, 330); b.tape(b.x + 320, g, 175 - 25 * d, 0, 3, 0);
+    b.sparkLine(b.x + 290, g, 3, 34, 0); b.lurker(b.x + 470, b.R.range(130, 350), 35 + 20 * d);
+    b.gap(w + 120);
+  },
+  lurkers(b, d) {
+    const n = 2 + (d > 0.5 ? 1 : 0);
+    for (let i = 0; i < n; i++) b.lurker(b.x + i * 140, b.R.range(100, 380), 40 + 25 * d);
+    b.sparkArc(b.x + 30, b.R.range(170, 310), 5, 44, b.R.pick([-40, 40]));
+    b.gap(n * 140 + 170);
+  },
+  // World 14: gravity wells pull you toward the core; only the core and its orbiting shards hurt.
+  wells(b, d) {
+    const y = b.R.range(170, 310); const n = 2 + (d > 0.55 ? 1 : 0);
+    b.well(b.x + 150, y, n, (b.R.next() < 0.5 ? -1 : 1) * (1.2 + 0.8 * d), b.R.next() * 6.28);
+    const up = y > 240; b.sparkArc(b.x + 60, up ? 100 : 380, 6, 36, up ? 20 : -20);
+    b.gap(420 - 30 * d);
+  },
+  wellPair(b, d) {
+    b.well(b.x + 120, 150, 2, 1.3 + 0.6 * d, b.R.next() * 6.28); b.well(b.x + 420, 330, 2, -(1.3 + 0.6 * d), b.R.next() * 6.28);
+    b.sparkLine(b.x + 90, 330, 3, 34, 0); b.sparkLine(b.x + 390, 150, 3, 34, 0);
+    b.gap(680 - 40 * d);
+  },
+  // World 15: speaker towers send out shockwave rings; only the thin ring line hurts.
+  shocks(b, d) {
+    const per = 2.6 - 0.4 * d; const rmax = 170 + 30 * d;
+    b.shock(b.x + 100, 1, per, b.R.next(), rmax); b.shock(b.x + 400, 0, per, b.R.next(), rmax);
+    b.sparkLine(b.x + 60, 140, 4, 34, 0); b.sparkLine(b.x + 360, 340, 4, 34, 0);
+    b.gap(400 + rmax);
+  },
+  shockGate(b, d) {
+    const per = 2.4 - 0.4 * d; const side = b.R.next() < 0.5 ? 0 : 1;
+    b.shock(b.x + 80, side, per, b.R.next(), 180 + 20 * d);
+    const g = b.nextGap(100, 150, 330); b.tape(b.x + 360, g, 180 - 30 * d, 0, 3, 0); b.sparkLine(b.x + 330, g, 3, 34, 0);
+    b.gap(560);
+  },
+  // World 16: a crossing signal flashes at the right edge, then a train crosses that lane fast.
+  trains(b, d) {
+    const n = 2 + (d > 0.5 ? 1 : 0);
+    for (let i = 0; i < n; i++) { const y = b.R.range(110, 370); b.train(b.x + i * 300, y, 1 + (d > 0.6 && i % 2 ? 1 : 0)); b.sparkLine(b.x + i * 300 + 120, y < 240 ? y + 150 : y - 150, 3, 34, 0); }
+    b.gap(n * 300 + 200);
+  },
+  trainGate(b, d) {
+    const g = b.nextGap(100, 150, 330); b.tape(b.x, g, 180 - 30 * d, 0, 3, 0); b.sparkLine(b.x - 30, g, 3, 36, 0);
+    b.train(b.x + 260, g < 240 ? g + 120 : g - 120, 1);
+    b.gap(560);
+  },
+  // World 17: spam envelopes fly in fans and lines once you get close; popup mines blink but always hurt.
+  spamFan(b, d) {
+    const y = b.R.range(150, 330); const n = 4 + (d > 0.5 ? 1 : 0);
+    for (let i = 0; i < n; i++) b.env(b.x + 120, y, (i - (n - 1) / 2) * (70 + 30 * d));
+    b.mine(b.x + 300, y < 240 ? y + 140 : y - 140); b.sparkLine(b.x + 20, y < 240 ? 400 : 80, 4, 34, 0);
+    b.gap(460 - 30 * d);
+  },
+  spamLine(b, d) {
+    const g = b.nextGap(110, 130, 350); const gh = 150 - 30 * d;
+    for (let y = 40; y <= 440; y += 44) if (Math.abs(y - g) > gh / 2) b.env(b.x + 100, y, 0);
+    b.sparkLine(b.x + 60, g, 3, 34, 0); b.mine(b.x + 330, b.R.range(110, 370));
+    b.gap(470 - 30 * d);
+  },
+  // World 18: grab the switch to slide the next maze gate open, then thread its gap.
+  mazeGates(b, d) {
+    const g = b.nKey++ % 64; const gy = b.nextGap(110, 140, 340); const sy = Math.max(120, Math.min(360, gy + b.R.range(-70, 70)));
+    b.sw(b.x, sy, g); b.sparkLine(b.x + 40, sy, 2, 34, 0);
+    b.mgate(b.x + 260 - 40 * d, g, gy, 190 - 35 * d); b.sparkLine(b.x + 230 - 40 * d, gy, 3, 34, 0);
+    b.gap(460 - 50 * d);
+  },
+  mazeRow(b, d) {
+    const g = b.nKey++ % 64; const y1 = b.nextGap(90, 150, 330), y2 = b.nextGap(120, 150, 330);
+    b.sw(b.x, 240, g); b.mgate(b.x + 200, g, y1, 190 - 30 * d); b.mgate(b.x + 400, g, y2, 190 - 30 * d);
+    b.sparkLine(b.x + 260, (y1 + y2) / 2, 3, 40, 0);
+    b.gap(560);
+  },
+  // World 19: ice patches keep your momentum; you change direction slowly inside.
+  icePatch(b, d) {
+    const w = 360 + 60 * d; b.ice(b.x, w); const y = b.R.range(170, 310);
+    b.sparkArc(b.x + 40, y, 6, (w - 80) / 5, b.R.pick([-30, 30]));
+    b.cloud(b.x + w / 2, y < 240 ? 380 : 100, 24, 30, 4, b.R.next());
+    b.gap(w + 150);
+  },
+  iceGate(b, d) {
+    const w = 420; b.ice(b.x, w); const g = b.nextGap(90, 160, 320);
+    b.sparkLine(b.x + 40, g, 4, 34, 0); b.tape(b.x + 250, g, 190 - 30 * d, 0, 3, 0);
+    b.gap(w + 150);
+  },
+  // World 20: crushers rest, light up (telegraph), slam and hold; cogs roll loose.
+  crushers(b, d) {
+    const n = 3; const per = 2.8 - 0.4 * d;
+    for (let i = 0; i < n; i++) { b.crush(b.x + i * 130, i % 2, 150 + 25 * d, per, (i * 0.3 + b.R.next() * 0.1) % 1); b.spark(b.x + i * 130 + 85, 240); }
+    b.gap(n * 130 + 160);
+  },
+  crushPair(b, d) {
+    const per = 2.6 - 0.3 * d; const ph = b.R.next();
+    b.crush(b.x, 0, 120 + 15 * d, per, ph); b.crush(b.x, 1, 120 + 15 * d, per, ph);
+    b.orb(b.x + 220, 40, 440, b.R.range(2.6, 3.4), b.R.next(), 13);
+    b.sparkArc(b.x - 30, 240, 4, 34, 0);
+    b.gap(400);
+  },
+  // World 21: lightning grids idle, telegraph, then go live; pass while they are dark.
+  grids(b, d) {
+    const n = 2 + (d > 0.45 ? 1 : 0); const per = 2.8 - 0.4 * d;
+    for (let i = 0; i < n; i++) b.grid(b.x + i * 140, b.R.pick([150, 330, 240]), 220, per, (i * 0.35 + b.R.next() * 0.1) % 1);
+    b.sparkLine(b.x - 170, b.R.pick([200, 280]), 4, 34, 0);
+    b.gap(n * 140 + 160);
+  },
+  gridWall(b, d) {
+    const per = 3 - 0.4 * d; const ph = b.R.next();
+    b.grid(b.x, 140, 250, per, ph); b.grid(b.x, 340, 250, per, (ph + 0.5) % 1);
+    b.sparkArc(b.x + 110, 240, 5, 40, b.R.pick([-50, 50]));
+    b.gap(380);
+  },
+  // World 22: slingshot rings float you through; only the planet core is solid. Debris drifts.
+  slings(b, d) {
+    const y = b.R.range(170, 310); b.sling(b.x + 80, y);
+    for (let i = 0; i < 4; i++) b.spark(b.x + 10 + i * 30, y - 30);
+    b.cloud(b.x + 280, b.R.range(110, 370), 22, 40, 3.6, b.R.next());
+    b.gap(420 - 30 * d);
+  },
+  slingChain(b, d) {
+    const ys = [170, 310, 200]; for (let i = 0; i < 3; i++) { b.sling(b.x + i * 190, ys[i]); b.spark(b.x + i * 190 + 20, ys[i] - 44); }
+    b.cloud(b.x + 290, 240, 22, 60, 3.4, b.R.next());
+    b.gap(3 * 190 + 120);
+  },
+  // World 23: relay gates count 1, 2, 3; fly through them in order for a chain bonus. Static clouds drift.
+  relays(b, d) {
+    const grp = b.nGrp++ % 64; for (let i = 0; i < 3; i++) { const y = b.R.range(130, 350); b.relay(b.x + i * 160, y, grp, i + 1); b.spark(b.x + i * 160, y); }
+    b.cloud(b.x + 80, b.R.range(110, 370), 24, 40, 3.8, b.R.next()); b.cloud(b.x + 240, b.R.range(110, 370), 24, 40, 3.8, b.R.next());
+    b.gap(3 * 160 + 130);
+  },
+  relayGate(b, d) {
+    const grp = b.nGrp++ % 64; const g = b.nextGap(100, 150, 330);
+    b.relay(b.x, g, grp, 1); b.tape(b.x + 150, g, 180 - 30 * d, 0, 3, 0); b.relay(b.x + 300, g, grp, 2); b.relay(b.x + 460, b.nextGap(120, 150, 330), grp, 3);
+    b.sparkLine(b.x + 20, g, 3, 34, 0);
+    b.gap(580);
+  },
+  // World 24: low gravity; archive blocks float in the lane; timing rings pay a bonus when the lit arc faces you.
+  archive(b, d) {
+    const n = 3 + (d > 0.5 ? 1 : 0);
+    for (let i = 0; i < n; i++) b.block(b.x + i * 120, b.R.pick([130, 200, 280, 350]));
+    b.sparkArc(b.x + 40, 240, n * 3, 40, b.R.pick([-60, 60]));
+    b.gap(n * 120 + 140);
+  },
+  rings(b, d) {
+    const y = b.R.range(160, 320); b.tring(b.x + 60, y, 1.6, b.R.next()); b.sparkLine(b.x, y, 2, 30, 0);
+    b.block(b.x + 220, y < 240 ? y + 90 : y - 90); b.tring(b.x + 340, b.R.range(160, 320), 1.6, b.R.next());
+    b.gap(500);
+  },
+  // World 25: a remix of everything before it.
+  remixA(b, d) { PATTERNS[b.R.pick(['static', 'doors', 'spin', 'popups', 'bubbles', 'vents', 'ghosts', 'flips', 'tunnel', 'schools', 'wells', 'shocks'])](b, d); const g = b.nextGap(100, 150, 330); b.tape(b.x, g, 180 - 30 * d, 0, 3, 0); b.sparkLine(b.x - 30, g, 3, 34, 0); b.gap(260); },
+  remixB(b, d) { PATTERNS[b.R.pick(['spamFan', 'mazeGates', 'icePatch', 'crushers', 'grids', 'slings', 'relays', 'trains', 'darkness', 'surge'])](b, d); },
   fog(b, d) {
     const w = 520; b.fog(b.x - 60, w + 120);
     b.cloud(b.x + 80, b.R.range(120, 360), 26, 40, 4, b.R.next());
@@ -333,6 +576,80 @@ const OPENERS = {
     b.hint(240, 'Surge zones speed you up'); b.hint(1300, 'Slow zones give you time');
     let k = 0; while (b.x < L - 500) { PATTERNS[k % 2 ? 'slow' : 'surge'](b, 0.05); k++; }
   },
+  // Phase 2 Wave 2 openers (Worlds 9 to 16).
+  9: (b, L) => {
+    b.hint(240, 'Mirror ghosts copy you upside down'); b.hint(900, 'Stay off their mirror line');
+    let k = 0; while (b.x < L - 400) { const ax = [240, 200, 280][k % 3]; b.ghost(b.x + 80, ax); b.sparkLine(b.x, ax + (k % 2 ? 110 : -110), 4, 34, 0); b.gap(400); k++; }
+  },
+  10: (b, L) => {
+    b.hint(240, 'Inside the glow gravity flips'); b.hint(900, 'Hold to go down, let go to rise');
+    while (b.x < L - 500) { b.flip(b.x + 60, 300); b.sparkArc(b.x + 100, 240, 5, 50, 40); b.gap(520); }
+  },
+  11: (b, L) => {
+    b.hint(240, 'The canyon narrows'); b.hint(1000, 'Follow the gap');
+    b.lastGap = 240; while (b.x < L - 700) PATTERNS.tunnel(b, 0);
+  },
+  12: (b, L) => {
+    b.hint(240, 'Schools follow you, then scatter'); b.hint(900, 'Hold steady as they split');
+    while (b.x < L * 0.6) { b.school(b.x + 60, 240); b.sparkLine(b.x + 200, 240, 3, 34, 0); b.gap(400); }
+    b.hint(b.x - 60, 'Router jellies bob in place');
+    while (b.x < L - 500) PATTERNS.jellies(b, 0.1);
+  },
+  13: (b, L) => {
+    b.hint(240, 'Lurkers drift toward you'); b.hint(1000, 'In the dark only their eyes show');
+    b.lurker(b.x + 150, 160, 30); b.sparkLine(b.x + 80, 320, 4, 34, 0); b.gap(420);
+    while (b.x < L - 700) PATTERNS.darkness(b, 0.05);
+  },
+  14: (b, L) => {
+    b.hint(240, 'Gravity wells pull you in'); b.hint(900, 'Only the core and shards hurt');
+    let k = 0; while (b.x < L - 500) { const y = k % 2 ? 300 : 180; b.well(b.x + 150, y, 2, k % 2 ? -1.1 : 1.1, k); b.sparkArc(b.x + 60, k % 2 ? 110 : 370, 6, 36, k % 2 ? 20 : -20); b.gap(440); k++; }
+  },
+  15: (b, L) => {
+    b.hint(240, 'Speakers send out shockwaves'); b.hint(900, 'Only the ring line hurts');
+    let k = 0; while (b.x < L - 600) { b.shock(b.x + 100, k % 2, 2.6, 0.1 * k, 170); b.sparkLine(b.x + 60, k % 2 ? 140 : 340, 4, 34, 0); b.gap(470); k++; }
+  },
+  16: (b, L) => {
+    b.hint(240, 'Watch the crossing signal'); b.hint(900, 'A train follows on that lane');
+    let k = 0; while (b.x < L - 600) { const y = [240, 160, 320][k % 3]; b.train(b.x + 60, y, 1); b.sparkLine(b.x + 160, y < 240 ? y + 150 : y - 150, 3, 34, 0); b.gap(420); k++; }
+  },
+  // Phase 2 Wave 3 openers (Worlds 17 to 25).
+  17: (b, L) => {
+    b.hint(240, 'Spam flies in when you get close'); b.hint(900, 'Slip between the envelopes');
+    let k = 0; while (b.x < L - 500) { const y = [240, 180, 300][k % 3]; for (let i = 0; i < 4; i++) b.env(b.x + 140, y, (i - 1.5) * 60); b.sparkLine(b.x + 20, y < 240 ? 400 : 80, 3, 34, 0); b.gap(440); k++; }
+  },
+  18: (b, L) => {
+    b.hint(240, 'Grab the switch'); b.hint(800, 'It slides its gates open');
+    while (b.x < L - 500) { const g = b.nKey++ % 64; const gy = b.nextGap(80, 170, 310); b.sw(b.x, gy, g); b.mgate(b.x + 280, g, gy, 200); b.sparkLine(b.x + 250, gy, 3, 34, 0); b.gap(480); }
+  },
+  19: (b, L) => {
+    b.hint(240, 'Ice keeps your momentum'); b.hint(900, 'Turn early on the ice');
+    while (b.x < L - 600) PATTERNS.icePatch(b, 0);
+  },
+  20: (b, L) => {
+    b.hint(240, 'Crushers light up, then slam'); b.hint(900, 'Pass while they rest');
+    let k = 0; while (b.x < L - 500) { b.crush(b.x, k % 2, 170, 3, 0.15 * k); b.sparkLine(b.x + 80, 240, 3, 34, 0); b.gap(380); k++; }
+  },
+  21: (b, L) => {
+    b.hint(240, 'Grids glow before they go live'); b.hint(900, 'Cross while they are dark');
+    let k = 0; while (b.x < L - 500) { b.grid(b.x, [150, 330, 240][k % 3], 220, 3, 0.2 * k); b.sparkLine(b.x + 90, [330, 150, 120][k % 3], 3, 34, 0); b.gap(380); k++; }
+  },
+  22: (b, L) => {
+    b.hint(240, 'Slingshot rings float you through'); b.hint(900, 'Avoid the planet core');
+    while (b.x < L - 500) PATTERNS.slings(b, 0);
+  },
+  23: (b, L) => {
+    b.hint(240, 'Fly through relay gates 1, 2, 3'); b.hint(1000, 'In order for a chain bonus');
+    while (b.x < L - 700) PATTERNS.relays(b, 0);
+  },
+  24: (b, L) => {
+    b.hint(240, 'Low gravity on the Moon'); b.hint(900, 'Timing rings pay when the light faces you');
+    let k = 0; while (b.x < L - 500) { (k % 2 ? PATTERNS.archive : PATTERNS.rings)(b, 0); k++; }
+  },
+  25: (b, L) => {
+    b.hint(240, 'Clear Sky Summit'); b.hint(900, 'Everything you have learned');
+    const seq = ['static', 'doors', 'spin', 'bubbles', 'ghosts', 'flips', 'wells', 'spamFan', 'mazeGates', 'crushers', 'grids', 'slings'];
+    let k = 0; while (b.x < L - 600) { PATTERNS[seq[k % seq.length]](b, 0.15); k++; }
+  },
 };
 const MIX = {
   2: { mech: ['static', 'staticRow'], old: ['tape', 'cloud', 'sparks', 'bots', 'wind'] },
@@ -342,6 +659,23 @@ const MIX = {
   6: { mech: ['bubbles', 'urchins'], old: ['popups', 'spin', 'tape', 'orbs', 'static'] },
   7: { mech: ['vents', 'ventField'], old: ['bubbles', 'lures', 'tape', 'spin', 'cloud'] },
   8: { mech: ['surge', 'slow'], old: ['vents', 'popups', 'doors', 'tape', 'static', 'bots'] },
+  9: { mech: ['ghosts', 'ghostGate'], old: ['surge', 'vents', 'bubbles', 'tape', 'spin', 'cloud'] },
+  10: { mech: ['flips', 'flipGate'], old: ['ghosts', 'slow', 'popups', 'tape', 'orbs', 'static'] },
+  11: { mech: ['tunnel', 'tunnelZig'], old: ['flips', 'ghosts', 'orbs', 'vents', 'doors', 'cloud'] },
+  12: { mech: ['schools', 'jellies'], old: ['tunnel', 'flips', 'bubbles', 'tape', 'spin', 'bots'] },
+  13: { mech: ['darkness', 'lurkers'], old: ['schools', 'tunnelZig', 'ghosts', 'tape', 'static', 'orbs'] },
+  14: { mech: ['wells', 'wellPair'], old: ['lurkers', 'jellies', 'flips', 'tape', 'vents', 'cloud'] },
+  15: { mech: ['shocks', 'shockGate'], old: ['wells', 'darkness', 'tunnel', 'tape', 'popups', 'bots'] },
+  16: { mech: ['trains', 'trainGate'], old: ['shocks', 'wells', 'schools', 'tape', 'surge', 'ghosts'] },
+  17: { mech: ['spamFan', 'spamLine'], old: ['trains', 'shocks', 'tunnel', 'tape', 'flips', 'cloud'] },
+  18: { mech: ['mazeGates', 'mazeRow'], old: ['spamFan', 'wells', 'ghosts', 'tape', 'vents', 'orbs'] },
+  19: { mech: ['icePatch', 'iceGate'], old: ['mazeGates', 'spamLine', 'schools', 'tape', 'spin', 'cloud'] },
+  20: { mech: ['crushers', 'crushPair'], old: ['icePatch', 'spamFan', 'trains', 'tape', 'static', 'orbs'] },
+  21: { mech: ['grids', 'gridWall'], old: ['crushers', 'mazeGates', 'wells', 'tape', 'darkness', 'cloud'] },
+  22: { mech: ['slings', 'slingChain'], old: ['grids', 'icePatch', 'shocks', 'tape', 'ghosts', 'orbs'] },
+  23: { mech: ['relays', 'relayGate'], old: ['slings', 'crushers', 'spamLine', 'tape', 'tunnel', 'cloud'] },
+  24: { mech: ['archive', 'rings'], old: ['relays', 'grids', 'mazeGates', 'tape', 'bubbles', 'orbs'] },
+  25: { mech: ['remixA', 'remixB'], old: ['relays', 'archive', 'crushers', 'tape', 'icePatch', 'trains'] },
 };
 const NAMES = {
   2: ['Off Air', 'Blink Rate', 'Channel Surf', 'Dead Pixels', 'Late Night Loop', 'Signal Lost', 'Rabbit Ears', 'Snow Screen', 'Prime Time'],
@@ -351,8 +685,27 @@ const NAMES = {
   6: ['Float On', 'Rising Tide', 'Kelp Forest', 'Urchin Bay', 'Echo Pool', 'Deep Current', 'Lift Lane', 'Closed Loop', 'Basin Floor'],
   7: ['First Vent', 'Hot Rocks', 'Ash Cloud', 'Lava Lanes', 'Eruption Rhythm', 'Magma Steps', 'Pressure Rise', 'Crater Rim', 'Hot Seat'],
   8: ['Fast Feed', 'Slow Scroll', 'Speed Read', 'Infinite Panel', 'Refresh Rate', 'Autoplay', 'Scroll Trap', 'Late Night Feed', 'Last Post'],
+  9: ['Mirror Line', 'Double Take', 'Look Again', 'Copy Paste', 'Reflection Pool', 'Face Swap', 'Second Look', 'Shadow Lane', 'Glass Trench'],
+  10: ['Flip Side', 'Upside Down', 'Ranked Feed', 'Signal Boost', 'Sorted', 'Recommended', 'Inverted', 'Trending Up', 'Server Row'],
+  11: ['Narrow Path', 'Tight Squeeze', 'Ridge Line', 'Rockfall', 'Canyon Run', 'Pinch Point', 'Steep Drop', 'Close Call', 'Summit Pass'],
+  12: ['Schooling', 'Bait Ball', 'Reef Run', 'Jelly Field', 'Cable Coral', 'Router Glow', 'Current Lines', 'Deep Reef', 'Shoal Break'],
+  13: ['Lights Out', 'Night Shift', 'Eyes Open', 'Dim Lane', 'No Name', 'Shadow Play', 'Blind Spot', 'Deep Abyss', 'Unknown Source'],
+  14: ['Pull In', 'Orbit Lane', 'Spin Out', 'Event Horizon', 'Slingshot', 'Core Run', 'Shard Field', 'Twin Wells', 'Storm Eye'],
+  15: ['Feedback', 'Sound Check', 'Loud Mesa', 'Echo Ring', 'Amped Up', 'Turn It Down', 'Bass Drop', 'Mic Check', 'Full Volume'],
+  16: ['All Aboard', 'Crossing', 'Express Lane', 'Signal Flash', 'Night Rail', 'Switchyard', 'Overpass', 'Last Call', 'End of Line'],
+  17: ['Inbox Zero', 'Reply All', 'Junk Folder', 'Mass Mail', 'Bulk Send', 'Unsubscribe', 'Spam Filter', 'Flood Gate', 'Full Inbox'],
+  18: ['First Switch', 'Out of Context', 'Wrong Turn', 'Quote Unquote', 'Dead End', 'Corner Cut', 'Paraphrase', 'Long Way Round', 'Maze Heart'],
+  19: ['First Frost', 'Thin Ice', 'Cold Snap', 'Slide Zone', 'Frozen Lake', 'Whiteout', 'Black Ice', 'Deep Freeze', 'Frost Line'],
+  20: ['Steam Up', 'Pressure Plate', 'Gear Shift', 'Hot Line', 'Piston Row', 'Boiling Point', 'Overdrive', 'Full Throttle', 'Red Line'],
+  21: ['First Flash', 'Charged Air', 'Static Line', 'Storm Front', 'High Voltage', 'Grid Lock', 'Thunder Road', 'Eye of Storm', 'Peak Charge'],
+  22: ['Low Orbit', 'Gravity Assist', 'Debris Field', 'Moon Shot', 'Swing By', 'Orbit Chain', 'Far Side', 'Escape Burn', 'Deep Orbit'],
+  23: ['Relay One', 'Signal Path', 'In Order', 'Noise Floor', 'Clear Channel', 'Pulse Train', 'Long Relay', 'Static Bloom', 'Nebula Core'],
+  24: ['Light Step', 'Moon Walk', 'Archive Row', 'Ring Timing', 'Erased Lines', 'Dust Drift', 'Quiet Craters', 'Record Keeper', 'Far Archive'],
+  25: ['Clear Skies', 'Old Friends', 'Full Circle', 'All Together', 'Remix', 'Long Climb', 'Last Light', 'High Summit', 'Top of the World'],
 };
-const MECH_LABEL = { 2: 'Static fields', 3: 'Doors and key sparks', 4: 'Spin bars', 5: 'Pop ups and lure sparks', 6: 'Lift bubbles', 7: 'Erupting vents', 8: 'Surge and slow zones' };
+const MECH_LABEL = { 2: 'Static fields', 3: 'Doors and key sparks', 4: 'Spin bars', 5: 'Pop ups and lure sparks', 6: 'Lift bubbles', 7: 'Erupting vents', 8: 'Surge and slow zones',
+  9: 'Mirror ghosts', 10: 'Gravity flip zones', 11: 'Narrowing tunnels', 12: 'Fish schools and router jellies', 13: 'Darkness and lurkers', 14: 'Gravity wells', 15: 'Shockwave rings', 16: 'Crossing trains',
+  17: 'Spam envelope volleys and popup mines', 18: 'Maze gates and switches', 19: 'Slippery ice', 20: 'Crushers and cogs', 21: 'Lightning grids', 22: 'Slingshot orbits and debris', 23: 'Relay gates in order', 24: 'Low gravity and timing rings', 25: 'A remix of everything' };
 // Boss attack sets per world: three phases, each a list of [attack, every N ticks]. The sim runs them from the run's seeded state.
 export const BOSSES = {
   2: { kind: 'staticKing', name: 'The Static King', title: 'King unplugged', move: 0.8, phases: [[['aim', 95]], [['field', 120], ['aim', 150]], [['field', 95], ['fan', 170]]] },
@@ -362,12 +715,31 @@ export const BOSSES = {
   6: { kind: 'enclave', name: 'The Enclave', title: 'Enclave popped', move: 0.7, phases: [[['sine', 85]], [['sine', 75], ['wall', 175]], [['sine', 65], ['fan', 160]]] },
   7: { kind: 'titan', name: 'Hot Take Titan', title: 'Titan cooled', move: 0.5, phases: [[['lob', 75]], [['lob', 65], ['bolt', 170]], [['lob', 55], ['rain', 100]]] },
   8: { kind: 'feed', name: 'The Endless Feed', title: 'Feed ended', move: 1.0, phases: [[['bolt', 75]], [['bolt', 65], ['wall', 170]], [['bolt', 50], ['aim', 120]]] },
+  // Phase 2 Wave 2 bosses (Reel's trademark safe names; World 14 is The Whirlcore).
+  9: { kind: 'doppel', name: 'The Doppel', title: 'Copy deleted', move: 0.9, phases: [[['mirror', 90]], [['mirror', 80], ['aim', 150]], [['mirror', 70], ['fan', 165]]] },
+  10: { kind: 'algorithm', name: 'The Algorithm', title: 'Feed reset', move: 0.7, phases: [[['rain', 90]], [['flipg', 420], ['rain', 115]], [['flipg', 380], ['aim', 125]]] },
+  11: { kind: 'ratio', name: 'The Ratio', title: 'Ratio settled', move: 0.6, phases: [[['aim', 100]], [['squeeze', 260], ['aim', 135]], [['squeeze', 230], ['rain', 115]]] },
+  12: { kind: 'leviathan', name: 'Rumor Leviathan', title: 'Rumor sunk', move: 0.8, phases: [[['sine', 85]], [['school', 170], ['sine', 105]], [['school', 150], ['aim', 125]]] },
+  13: { kind: 'anon', name: 'The Anon', title: 'Source revealed', move: 0.7, dark: 1, phases: [[['aim', 95]], [['aim', 85], ['rain', 140]], [['sine', 90], ['aim', 115]]] },
+  14: { kind: 'whirlcore', name: 'The Whirlcore', title: 'Storm calmed', move: 0.6, phases: [[['spiral', 60]], [['pull', 0], ['spiral', 58]], [['pull', 0], ['spiral', 50], ['aim', 160]]] },
+  15: { kind: 'amplifier', name: 'The Amplifier', title: 'Volume down', move: 0.5, phases: [[['quake', 200]], [['quake', 175], ['aim', 135]], [['quake', 155], ['fan', 175]]] },
+  16: { kind: 'hypeTrain', name: 'The Hype Train', title: 'Hype derailed', move: 0.8, phases: [[['train', 170]], [['train', 150], ['lob', 125]], [['train', 135], ['lob', 100]]] },
+  // Phase 2 Wave 3 bosses (Reel's trademark safe names; World 19 is The Rimeface). World 25 is the grand finale.
+  17: { kind: 'spamCannon', name: 'The Spam Cannon', title: 'Spam blocked', move: 0.7, phases: [[['school', 120]], [['line', 170], ['aim', 140]], [['school', 110], ['line', 180]]] },
+  18: { kind: 'misquoter', name: 'The Misquoter', title: 'Quote corrected', move: 0.8, phases: [[['lob', 80]], [['lob', 70], ['wall', 180]], [['lob', 60], ['aim', 120]]] },
+  19: { kind: 'rimeface', name: 'The Rimeface', title: 'Thaw reached', move: 0.5, phases: [[['rain', 85]], [['squeeze', 250], ['aim', 135]], [['squeeze', 220], ['fan', 165]]] },
+  20: { kind: 'outrageEngine', name: 'The Outrage Engine', title: 'Engine stalled', move: 0.6, phases: [[['lob', 80]], [['lob', 70], ['squeeze', 260]], [['bolt', 95], ['squeeze', 230]]] },
+  21: { kind: 'thunderhead', name: 'Thunderhead', title: 'Storm passed', move: 0.8, phases: [[['bolt', 70]], [['bolt', 60], ['aim', 140]], [['bolt', 52], ['rain', 115]]] },
+  22: { kind: 'distorter', name: 'The Distorter', title: 'Signal straight', move: 0.7, phases: [[['sine', 80]], [['sine', 70], ['mirror', 140]], [['pull', 0], ['sine', 68], ['aim', 155]]] },
+  23: { kind: 'noiseNebula', name: 'Noise Nebula', title: 'Noise cleared', move: 0.7, phases: [[['rain', 85]], [['spiral', 62], ['rain', 120]], [['spiral', 52], ['fan', 170]]] },
+  24: { kind: 'revisionist', name: 'The Revisionist', title: 'Record restored', move: 0.6, phases: [[['aim', 95]], [['wall', 170], ['lob', 110]], [['wall', 155], ['aim', 110]]] },
+  25: { kind: 'finalNarrative', name: 'The Final Narrative', title: 'Clear skies', move: 0.8, phases: [[['aim', 100], ['wall', 200]], [['spiral', 64], ['quake', 210]], [['train', 170], ['sine', 92], ['mirror', 160]]] },
 };
 function defsFor(w) {
   const out = [];
   NAMES[w].forEach((name, i) => {
     const n = i + 1, id = w + '.' + n;
-    if (n === 1) { out.push({ id, name, isNew: MECH_LABEL[w], speed: 150 + 3 * w, seconds: 45, compose: OPENERS[w] }); return; }
+    if (n === 1) { out.push({ id, name, isNew: MECH_LABEL[w], speed: Math.min(190, 150 + 3 * w), seconds: 45, compose: OPENERS[w] }); return; }
     const mx = MIX[w], k = n - 2;
     const list = [mx.mech[k % 2], mx.old[k % mx.old.length], mx.mech[(k + 1) % 2], 'sparks', mx.old[(k + 2) % mx.old.length], mx.mech[k % 2]];
     const d0 = Math.min(0.5, 0.1 + 0.03 * (w - 2) + 0.03 * k), d1 = Math.min(0.85, d0 + 0.35);
@@ -377,10 +749,10 @@ function defsFor(w) {
   out.push({ id: w + '.10', name: BOSSES[w].name, isNew: 'Boss fight', speed: 170, seconds: 0, boss: true });
   return out;
 }
-const LABEL = { tape: 'barriers', cloud: 'clouds', sparks: 'sparks', bots: 'bots', wind: 'headwinds', orbs: 'echo orbs', static: 'static', doors: 'doors', spin: 'spin bars', popups: 'pop ups', bubbles: 'bubbles', lures: 'lure sparks', vents: 'vents' };
+const LABEL = { tape: 'barriers', cloud: 'clouds', sparks: 'sparks', bots: 'bots', wind: 'headwinds', orbs: 'echo orbs', static: 'static', doors: 'doors', spin: 'spin bars', popups: 'pop ups', bubbles: 'bubbles', lures: 'lure sparks', vents: 'vents', ghosts: 'mirror ghosts', flips: 'flip zones', tunnel: 'tunnels', tunnelZig: 'tunnels', schools: 'fish schools', jellies: 'jellies', darkness: 'darkness', lurkers: 'lurkers', wells: 'gravity wells', shocks: 'shockwaves', surge: 'surge zones', slow: 'slow zones', spamFan: 'spam volleys', spamLine: 'spam volleys', mazeGates: 'maze gates', icePatch: 'ice', crushers: 'crushers', grids: 'lightning grids', slings: 'slingshots', relays: 'relay gates', archive: 'archive blocks', trains: 'trains' };
 export const WORLD_LEVELS = { 1: WORLD1 };
-for (let w = 2; w <= 8; w++) WORLD_LEVELS[w] = defsFor(w);
-export const PLAYABLE_WORLDS = 8;
+for (let w = 2; w <= 25; w++) WORLD_LEVELS[w] = defsFor(w);
+export const PLAYABLE_WORLDS = 25;
 export const ALL_LEVELS = Object.values(WORLD_LEVELS).flat();
 export const levelDef = (id) => ALL_LEVELS.find((l) => l.id === id);
 
@@ -402,9 +774,9 @@ export function buildLevel(id) {
     b.sparkArc(420, 240, 6, 34, 50);
     const items = finalize(b.items);
     return { id, world, num: 10, name: def.name, mode: 'campaign', speed: def.speed, length: Infinity, seed: hashString('boss:' + id),
-      items, sparkCount: 0, chainSizes: [], boss: Object.assign({ hp: 100, introTicks: 240 }, BOSSES[world]), isNew: def.isNew };
+      items, sparkCount: 0, chainSizes: [], boss: Object.assign({ hp: 100, introTicks: 240 }, BOSSES[world]), isNew: def.isNew, lowg: world === 24 ? 1 : 0 };
   }
-  return makeLevel(def.id, def.name, def.speed, def.seconds, def.compose, { isNew: def.isNew });
+  return makeLevel(def.id, def.name, def.speed, def.seconds, def.compose, world === 24 ? { isNew: def.isNew, lowg: 1 } : { isNew: def.isNew });
 }
 
 export const ENDLESS_POOL = [['sparks', 'cloud', 'tape'], ['wind'], ['spikes'], ['orbs'], ['fog'], ['bots']];
