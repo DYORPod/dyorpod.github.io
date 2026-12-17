@@ -130,7 +130,7 @@ export const PATTERNS = {
     b.gap(n * 120 + 170);
   },
   tape(b, d) {
-    const gapH = 175 - 40 * d; const g = b.nextGap(140, 120, 360);
+    const gapH = 187 - 40 * d; const g = b.nextGap(140, 120, 360);
     b.tape(b.x, g, gapH, d > 0.6 ? 20 : 0, 3.4, b.R.next());
     b.sparkLine(b.x - 30, g, 3, 40, 0);
     b.gap(320 - 60 * d);
@@ -187,13 +187,13 @@ export const PATTERNS = {
   },
   // World 4: spin bars rotate around a hub; fly past the arms.
   spin(b, d) {
-    const y = b.R.range(170, 310); const w = (b.R.next() < 0.5 ? -1 : 1) * (1.4 + 1.2 * d);
+    const y = b.R.range(170, 310); const w = (b.R.next() < 0.5 ? -1 : 1) * (1.25 + 1.05 * d);
     b.spin(b.x + 74, y, w, b.R.next() * 6.28);
     const up = y > 240; b.sparkArc(b.x + 10, up ? 90 : 390, 5, 34, up ? 30 : -30);
     b.gap(330 - 40 * d);
   },
   spinPair(b, d) {
-    const w = 1.5 + 1.1 * d; b.spin(b.x + 74, 150, w, b.R.next() * 6.28); b.spin(b.x + 74 + 210, 330, -w, b.R.next() * 6.28);
+    const w = 1.35 + 0.95 * d; b.spin(b.x + 74, 150, w, b.R.next() * 6.28); b.spin(b.x + 74 + 210, 330, -w, b.R.next() * 6.28);
     b.sparkLine(b.x + 40, 240, 7, 40, 0);
     b.gap(520 - 40 * d);
   },
@@ -215,7 +215,7 @@ export const PATTERNS = {
   bubbles(b, d) {
     b.bubble(b.x, 2.6, b.R.next()); b.bubble(b.x + 70, 2.6, b.R.next());
     for (let i = 0; i < 5; i++) b.spark(b.x + 130 + i * 34, 90 + i * 6, {});
-    const g = b.nextGap(100, 110, 260); b.tape(b.x + 330, g, 170 - 30 * d, 0, 3, 0);
+    const g = b.nextGap(100, 110, 260); b.tape(b.x + 330, g, 182 - 30 * d, 0, 3, 0);
     b.gap(470 - 40 * d);
   },
   urchins(b, d) {
@@ -243,7 +243,7 @@ export const PATTERNS = {
   surge(b, d) {
     const w = 380; b.zone(b.x, w, 'surge');
     b.sparkArc(b.x + 40, b.R.range(150, 330), 7, 46, b.R.pick([-50, 50]));
-    const g = b.nextGap(110, 140, 340); b.tape(b.x + w - 30, g, 175 - 30 * d, 0, 3, 0);
+    const g = b.nextGap(110, 140, 340); b.tape(b.x + w - 30, g, 187 - 30 * d, 0, 3, 0);
     b.gap(w + 160);
   },
   slow(b, d) {
@@ -259,7 +259,7 @@ export const PATTERNS = {
     b.gap(n * 170 + 150);
   },
   ghostGate(b, d) {
-    const g = b.nextGap(110, 150, 330); b.tape(b.x, g, 180 - 30 * d, 0, 3, 0); b.sparkLine(b.x - 30, g, 3, 36, 0);
+    const g = b.nextGap(110, 150, 330); b.tape(b.x, g, 192 - 30 * d, 0, 3, 0); b.sparkLine(b.x - 30, g, 3, 36, 0);
     const ax = g < 240 ? g + 140 : g - 140; b.ghost(b.x + 200, ax); b.sparkArc(b.x + 160, g, 4, 40, 0);
     b.gap(380 - 30 * d);
   },
@@ -272,7 +272,7 @@ export const PATTERNS = {
   },
   flipGate(b, d) {
     const w = 380; b.flip(b.x, w); const g = b.nextGap(90, 160, 320);
-    b.sparkLine(b.x + 40, g, 4, 34, 0); b.tape(b.x + 220, g, 185 - 30 * d, 0, 3, 0);
+    b.sparkLine(b.x + 40, g, 4, 34, 0); b.tape(b.x + 220, g, 197 - 30 * d, 0, 3, 0);
     b.gap(w + 170);
   },
   // World 11: canyon teeth line the ceiling and floor and the gap narrows as you go.
@@ -302,13 +302,13 @@ export const PATTERNS = {
   // World 13: darkness hides the hazards outside a light radius; lurkers drift toward you, eyes glowing.
   darkness(b, d) {
     const w = 560; b.dark(b.x - 40, w + 80);
-    b.lurker(b.x + 120, b.R.range(130, 350), 35 + 20 * d); const g = b.nextGap(100, 150, 330); b.tape(b.x + 320, g, 175 - 25 * d, 0, 3, 0);
-    b.sparkLine(b.x + 290, g, 3, 34, 0); b.lurker(b.x + 470, b.R.range(130, 350), 35 + 20 * d);
+    b.lurker(b.x + 120, b.R.range(130, 350), 30 + 17 * d); const g = b.nextGap(100, 150, 330); b.tape(b.x + 320, g, 187 - 25 * d, 0, 3, 0);
+    b.sparkLine(b.x + 290, g, 3, 34, 0); b.lurker(b.x + 470, b.R.range(130, 350), 30 + 17 * d);
     b.gap(w + 120);
   },
   lurkers(b, d) {
     const n = 2 + (d > 0.5 ? 1 : 0);
-    for (let i = 0; i < n; i++) b.lurker(b.x + i * 140, b.R.range(100, 380), 40 + 25 * d);
+    for (let i = 0; i < n; i++) b.lurker(b.x + i * 140, b.R.range(100, 380), 34 + 21 * d);
     b.sparkArc(b.x + 30, b.R.range(170, 310), 5, 44, b.R.pick([-40, 40]));
     b.gap(n * 140 + 170);
   },
@@ -334,7 +334,7 @@ export const PATTERNS = {
   shockGate(b, d) {
     const per = 2.4 - 0.4 * d; const side = b.R.next() < 0.5 ? 0 : 1;
     b.shock(b.x + 80, side, per, b.R.next(), 180 + 20 * d);
-    const g = b.nextGap(100, 150, 330); b.tape(b.x + 360, g, 180 - 30 * d, 0, 3, 0); b.sparkLine(b.x + 330, g, 3, 34, 0);
+    const g = b.nextGap(100, 150, 330); b.tape(b.x + 360, g, 192 - 30 * d, 0, 3, 0); b.sparkLine(b.x + 330, g, 3, 34, 0);
     b.gap(560);
   },
   // World 16: a crossing signal flashes at the right edge, then a train crosses that lane fast.
@@ -344,7 +344,7 @@ export const PATTERNS = {
     b.gap(n * 300 + 200);
   },
   trainGate(b, d) {
-    const g = b.nextGap(100, 150, 330); b.tape(b.x, g, 180 - 30 * d, 0, 3, 0); b.sparkLine(b.x - 30, g, 3, 36, 0);
+    const g = b.nextGap(100, 150, 330); b.tape(b.x, g, 192 - 30 * d, 0, 3, 0); b.sparkLine(b.x - 30, g, 3, 36, 0);
     b.train(b.x + 260, g < 240 ? g + 120 : g - 120, 1);
     b.gap(560);
   },
@@ -383,7 +383,7 @@ export const PATTERNS = {
   },
   iceGate(b, d) {
     const w = 420; b.ice(b.x, w); const g = b.nextGap(90, 160, 320);
-    b.sparkLine(b.x + 40, g, 4, 34, 0); b.tape(b.x + 250, g, 190 - 30 * d, 0, 3, 0);
+    b.sparkLine(b.x + 40, g, 4, 34, 0); b.tape(b.x + 250, g, 202 - 30 * d, 0, 3, 0);
     b.gap(w + 150);
   },
   // World 20: crushers rest, light up (telegraph), slam and hold; cogs roll loose.
@@ -401,13 +401,13 @@ export const PATTERNS = {
   },
   // World 21: lightning grids idle, telegraph, then go live; pass while they are dark.
   grids(b, d) {
-    const n = 2 + (d > 0.45 ? 1 : 0); const per = 2.8 - 0.4 * d;
+    const n = 2 + (d > 0.45 ? 1 : 0); const per = 3.2 - 0.45 * d;
     for (let i = 0; i < n; i++) b.grid(b.x + i * 140, b.R.pick([150, 330, 240]), 220, per, (i * 0.35 + b.R.next() * 0.1) % 1);
     b.sparkLine(b.x - 170, b.R.pick([200, 280]), 4, 34, 0);
     b.gap(n * 140 + 160);
   },
   gridWall(b, d) {
-    const per = 3 - 0.4 * d; const ph = b.R.next();
+    const per = 3.4 - 0.45 * d; const ph = b.R.next();
     b.grid(b.x, 140, 250, per, ph); b.grid(b.x, 340, 250, per, (ph + 0.5) % 1);
     b.sparkArc(b.x + 110, 240, 5, 40, b.R.pick([-50, 50]));
     b.gap(380);
@@ -432,7 +432,7 @@ export const PATTERNS = {
   },
   relayGate(b, d) {
     const grp = b.nGrp++ % 64; const g = b.nextGap(100, 150, 330);
-    b.relay(b.x, g, grp, 1); b.tape(b.x + 150, g, 180 - 30 * d, 0, 3, 0); b.relay(b.x + 300, g, grp, 2); b.relay(b.x + 460, b.nextGap(120, 150, 330), grp, 3);
+    b.relay(b.x, g, grp, 1); b.tape(b.x + 150, g, 192 - 30 * d, 0, 3, 0); b.relay(b.x + 300, g, grp, 2); b.relay(b.x + 460, b.nextGap(120, 150, 330), grp, 3);
     b.sparkLine(b.x + 20, g, 3, 34, 0);
     b.gap(580);
   },
@@ -449,12 +449,12 @@ export const PATTERNS = {
     b.gap(500);
   },
   // World 25: a remix of everything before it.
-  remixA(b, d) { PATTERNS[b.R.pick(['static', 'doors', 'spin', 'popups', 'bubbles', 'vents', 'ghosts', 'flips', 'tunnel', 'schools', 'wells', 'shocks'])](b, d); const g = b.nextGap(100, 150, 330); b.tape(b.x, g, 180 - 30 * d, 0, 3, 0); b.sparkLine(b.x - 30, g, 3, 34, 0); b.gap(260); },
+  remixA(b, d) { PATTERNS[b.R.pick(['static', 'doors', 'spin', 'popups', 'bubbles', 'vents', 'ghosts', 'flips', 'tunnel', 'schools', 'wells', 'shocks'])](b, d); const g = b.nextGap(100, 150, 330); b.tape(b.x, g, 192 - 30 * d, 0, 3, 0); b.sparkLine(b.x - 30, g, 3, 34, 0); b.gap(260); },
   remixB(b, d) { PATTERNS[b.R.pick(['spamFan', 'mazeGates', 'icePatch', 'crushers', 'grids', 'slings', 'relays', 'trains', 'darkness', 'surge'])](b, d); },
   fog(b, d) {
     const w = 520; b.fog(b.x - 60, w + 120);
     b.cloud(b.x + 80, b.R.range(120, 360), 26, 40, 4, b.R.next());
-    const g = b.nextGap(110, 140, 340); b.tape(b.x + 300, g, 165, 0, 3, 0);
+    const g = b.nextGap(110, 140, 340); b.tape(b.x + 300, g, 177, 0, 3, 0);
     b.sparkLine(b.x + 270, g, 3, 30, 0);
     b.gap(w + 120);
   },
@@ -556,7 +556,7 @@ const OPENERS = {
   },
   4: (b, L) => {
     b.hint(240, 'Spin bars turn around a hub'); b.hint(800, 'Pass above or below the arm');
-    let k = 0; while (b.x < L - 400) { b.spin(b.x + 74, [240, 200, 280][k % 3], k % 2 ? -1.3 : 1.3, k * 1.1); b.sparkArc(b.x + 10, k % 2 ? 390 : 90, 5, 34, k % 2 ? -30 : 30); b.gap(380); k++; }
+    let k = 0; while (b.x < L - 400) { b.spin(b.x + 74, [240, 200, 280][k % 3], k % 2 ? -1.15 : 1.15, k * 1.1); b.sparkArc(b.x + 10, k % 2 ? 390 : 90, 5, 34, k % 2 ? -30 : 30); b.gap(380); k++; }
   },
   5: (b, L) => {
     b.hint(240, 'Pop ups appear where you fly'); b.hint(700, 'Move when you see the outline');
@@ -597,7 +597,7 @@ const OPENERS = {
   },
   13: (b, L) => {
     b.hint(240, 'Lurkers drift toward you'); b.hint(1000, 'In the dark only their eyes show');
-    b.lurker(b.x + 150, 160, 30); b.sparkLine(b.x + 80, 320, 4, 34, 0); b.gap(420);
+    b.lurker(b.x + 150, 160, 26); b.sparkLine(b.x + 80, 320, 4, 34, 0); b.gap(420);
     while (b.x < L - 700) PATTERNS.darkness(b, 0.05);
   },
   14: (b, L) => {
@@ -631,7 +631,7 @@ const OPENERS = {
   },
   21: (b, L) => {
     b.hint(240, 'Grids glow before they go live'); b.hint(900, 'Cross while they are dark');
-    let k = 0; while (b.x < L - 500) { b.grid(b.x, [150, 330, 240][k % 3], 220, 3, 0.2 * k); b.sparkLine(b.x + 90, [330, 150, 120][k % 3], 3, 34, 0); b.gap(380); k++; }
+    let k = 0; while (b.x < L - 500) { b.grid(b.x, [150, 330, 240][k % 3], 220, 3.4, 0.2 * k); b.sparkLine(b.x + 90, [330, 150, 120][k % 3], 3, 34, 0); b.gap(380); k++; }
   },
   22: (b, L) => {
     b.hint(240, 'Slingshot rings float you through'); b.hint(900, 'Avoid the planet core');
@@ -766,7 +766,7 @@ export function buildLevel(id) {
     b.sparkArc(420, 240, 6, 34, 50);
     const items = finalize(b.items);
     return { id, world: 1, num: 10, name: def.name, mode: 'campaign', speed: def.speed, length: Infinity, seed: hashString('boss:' + id),
-      items, sparkCount: 0, chainSizes: [], boss: { kind: 'rumorMill', hp: 100, introTicks: 240 }, isNew: def.isNew };
+      items, sparkCount: 0, chainSizes: [], boss: { kind: 'rumorMill', hp: 85, introTicks: 240 }, isNew: def.isNew };
   }
   if (def.boss) {
     const b = builder(hashString('stay-bullish:' + id));
@@ -774,7 +774,7 @@ export function buildLevel(id) {
     b.sparkArc(420, 240, 6, 34, 50);
     const items = finalize(b.items);
     return { id, world, num: 10, name: def.name, mode: 'campaign', speed: def.speed, length: Infinity, seed: hashString('boss:' + id),
-      items, sparkCount: 0, chainSizes: [], boss: Object.assign({ hp: 100, introTicks: 240 }, BOSSES[world]), isNew: def.isNew, lowg: world === 24 ? 1 : 0 };
+      items, sparkCount: 0, chainSizes: [], boss: Object.assign({ hp: 85, introTicks: 240 }, BOSSES[world]), isNew: def.isNew, lowg: world === 24 ? 1 : 0 };
   }
   return makeLevel(def.id, def.name, def.speed, def.seconds, def.compose, world === 24 ? { isNew: def.isNew, lowg: 1 } : { isNew: def.isNew });
 }
