@@ -7,12 +7,12 @@ import { ART } from './art.js';
 import { load, persist, wipe, defaults, sanitize } from './save.js';
 import { createLeaderboard, cleanNickname } from './leaderboard.js';
 import { WORLDS, ROCKETS, UPGRADES, ACHIEVEMENTS, loadoutFrom, totalStars, worldStars } from './content.js';
-import { setSound, soundOn, soundDebug, play as sfx, playEvents, resetRunSound } from './sfx.js?v=071';
-import { createBoardApi, cleanInitials, statusText } from './board-api.js?v=071';
+import { setSound, soundOn, soundDebug, play as sfx, playEvents, resetRunSound } from './sfx.js?v=072';
+import { createBoardApi, cleanInitials, statusText } from './board-api.js?v=072';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
-const TEST = /[?&]test=1/.test(location.search);
+const TEST = /[?&]test=1/.test(location.search) && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname); // debug hooks for local tests only
 if (/[?&]embed=1/.test(location.search) || window.self !== window.top) document.documentElement.classList.add('embed');
 const card = $('#sb'), cv = $('#sb-canvas'), playLayer = $('#sb-play');
 let save = load();
