@@ -75,10 +75,10 @@ export function lureY(it, rx) { if (!it.lure) return it.y; const p = Math.max(0,
 export function popupLive(run, i) { return run.popT[i] > 0 && run.tick - run.popT[i] >= POP_WARN; }
 function segDist(px, py, x1, y1, x2, y2) { const dx = x2 - x1, dy = y2 - y1; const u = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy))); return Math.hypot(px - x1 - u * dx, py - y1 - u * dy); }
 // Worlds 9 to 16 helpers, shared by sim and renderer.
-export const GHOST_DELAY = 18, TRAIN_WARN = 60, SCHOOL_OFF = [[0, -12], [16, 13], [32, -22], [48, 11], [64, -13], [24, 26]];
+export const GHOST_DELAY = 18, TRAIN_WARN = 60, SCHOOL_OFF = [[0, -10], [20, 11], [40, -12], [56, 10]];
 export function ghostY(run, it) { const v = 2 * it.ax - run.yh[(run.tick - GHOST_DELAY) & 31]; return Math.max(TOP + 12, Math.min(BOT - 12, v)); }
 export function tunnelCol(it, k) { const f = (k + 0.5) / it.n; const g = it.g0 + (it.g1 - it.g0) * f, h = it.h0 + (it.h1 - it.h0) * f; return [g - h / 2, g + h / 2]; }
-export function schoolSpread(it, rx) { return 1 + 1.5 * Math.max(0, Math.min(1, (150 - (it.x - rx)) / 150)); }
+export function schoolSpread(it, rx) { return 1 + 0.85 * Math.max(0, Math.min(1, (150 - (it.x - rx)) / 150)); }
 export function jellyY(it, t) { return it.y + 8 * Math.sin(2 * Math.PI * t / 1.6 + it.x * 0.01); }
 export function wellShards(it, t) { const out = []; for (let s = 0; s < it.n; s++) { const a = it.ph + it.w * t + s * 2 * Math.PI / it.n; out.push([it.x + 46 * Math.cos(a), it.y + 46 * Math.sin(a)]); } return out; }
 export function shockR(it, t) { const p = frac(t / it.per + it.ph); return p < 0.75 ? 16 + (it.rmax - 16) * p / 0.75 : 0; }
@@ -127,13 +127,21 @@ export function step(run, input) {
   if (run.done) return;
   input = !!input;
   // Snappier controls (Dec 17): a small kick in the new direction on each press or release, so climb and glide start sooner.
-  if (input !== run.thrust) { run.thrust = input; if (run.log) run.log.push(run.tick); run.vy += (input ? -1 : 1) * 10 * K * (run.flipped ? -1 : 1); }
+  // Crisper turnaround (controls v2, Dec 17, local only): on a press or release that fights the current direction,
+  // keep 75% (press) or 65% (release) of the old vertical speed, then add a 12 unit kick in the new direction.
+  if (input !== run.thrust) {
+    run.thrust = input; if (run.log) run.log.push(run.tick);
+    const dir = (input ? -1 : 1) * (run.flipped ? -1 : 1);
+    const td = input ? 0.75 : 0.65;
+    if (run.vy * dir < 0) run.vy *= td;
+    run.vy += dir * 12 * K;
+  }
   run.tick++;
   const t = run.tick * TICK;
   const lo = run.lo, rr = PHYS.rocketR;
   if (run.level.endless) {
     run.speed = run.level.speed + Math.min(130, run.d / 150);
-    while (run.genX < run.d + W + 500) { const add = endlessChunk(run); for (const it of add) { if (run.items.length >= CAP) break; if (it.t === 'bot') run.botY[run.items.length] = it.y; if (it.chain !== undefined && it.chain > run.chainTop) { run.chainTop = it.chain; run.chainGot[it.chain & 63] = 0; run.chainMiss[it.chain & 63] = 0; } run.items.push(it); } }
+    while (run.genX < run.d + W + 500) { const add = endlessChunk(run); for (const it of add) { if (run.items.length >= CAP) break; if (it.t === 'bot' || it.t === 'school' || it.t === 'lurker') run.botY[run.items.length] = it.y; if (it.chain !== undefined && it.chain > run.chainTop) { run.chainTop = it.chain; run.chainGot[it.chain & 63] = 0; run.chainMiss[it.chain & 63] = 0; } run.items.push(it); } }
   }
   // Physics
   const lowg = run.level.lowg ? 1 : 0;
@@ -205,7 +213,7 @@ export function step(run, input) {
       }
       case 'school': {
         const ahead = it.x - rx2;
-        if (ahead < 300 && ahead > 150) { const dy = cy - run.botY[i]; const mv = 95 * K * TICK; run.botY[i] += Math.max(-mv, Math.min(mv, dy)); }
+        if (ahead < 300 && ahead > 150) { const dy = cy - run.botY[i]; const mv = 62 * K * TICK; run.botY[i] += Math.max(-mv, Math.min(mv, dy)); }
         const sp = schoolSpread(it, rx2);
         for (const [ox, oy] of SCHOOL_OFF) { const fx = it.x + ox, fy = run.botY[i] + oy * sp; sd = Math.min(sd, Math.hypot((fx - rx2) * 0.7, fy - cy) - 5 - hr); }
         break;
@@ -347,7 +355,7 @@ function fire(run, b, a) {
     case 'squeeze': b.proj.push({ k: 'squeeze', x: 0, warn: 50, life: 110, h: 0, vx: 0 }); break;
     case 'quake': b.proj.push({ k: 'quake', x: W + 40, side: R() < 0.5 ? 0 : 1, vx: -150, t0: b.t, rmax: 150 }); break;
     case 'train': b.proj.push({ k: 'train', x: W + 10, y: mapY(70 + R() * 340), warn: 60, cars: R() < 0.35 ? 2 : 1, vx: -510 }); break;
-    case 'bar': b.proj.push({ k: 'bar', x: BOSS_X + 40, y: MID + (R() - 0.5) * 120 * K, len: 56, w: (R() < 0.5 ? -1 : 1) * 2.2, a: R() * 6.28, vx: -150 }); break;
+    case 'bar': b.proj.push({ k: 'bar', x: BOSS_X + 40, y: MID + (R() - 0.5) * 100 * K, len: 32, w: (R() < 0.5 ? -1 : 1) * 1.25, a: R() * 6.28, vx: -200 }); break;
   }
 }
 function stepBossW(run, t) {

@@ -4,9 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src https://dyor-stay-bullish-leaderboard.dyorpod.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Stay Bullish | DYOR</title>
-<link rel="icon" href="data:,">
+<meta name="description" content="Play Stay Bullish, a free arcade mini-game from DYOR. Dodge obstacles across 25 worlds, try the Daily Run, or climb the Endless leaderboard.">
+<link rel="canonical" href="https://dyorpod.com/arcade/stay-bullish/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Stay Bullish | DYOR">
+<meta property="og:description" content="Play Stay Bullish, a free arcade mini-game from DYOR. Dodge obstacles across 25 worlds, try the Daily Run, or climb the Endless leaderboard.">
+<meta property="og:url" content="https://dyorpod.com/arcade/stay-bullish/">
+<meta property="og:site_name" content="DYOR">
+<meta property="og:image" content="https://dyorpod.com/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="DYOR logo. Do your own research, about any topic, anytime.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@DYORPod">
+<meta name="twitter:title" content="Stay Bullish | DYOR">
+<meta name="twitter:description" content="Play Stay Bullish, a free arcade mini-game from DYOR.">
+<meta name="twitter:image" content="https://dyorpod.com/assets/og-image.png">
+<meta name="twitter:image:alt" content="DYOR logo. Do your own research, about any topic, anytime.">
+<meta name="theme-color" content="#061821">
+<meta name="sb-board-api" content="https://dyor-stay-bullish-leaderboard.dyorpod.workers.dev">
+<link rel="icon" href="/favicon.ico?v=2" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2">
 <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
@@ -104,8 +125,16 @@
   <section class="screen" data-screen="boards" hidden>
     <div class="bar"><button class="back" data-go="title" aria-label="Back">Back</button><h2>High Scores</h2></div>
     <div class="tabs" role="tablist"><button class="tab on" data-btab="endless" role="tab">Endless</button><button class="tab" data-btab="daily" role="tab">Today</button></div>
+    <div class="gboard" id="gboard" hidden>
+      <h3 class="mini" id="gboard-head">Global, all time</h3>
+      <ol class="board" id="gboard-list" aria-live="polite"></ol>
+      <p class="note gstatus" id="gboard-status" role="status"></p>
+    </div>
+    <h3 class="mini" id="local-head" hidden>On this device</h3>
     <ol class="board" id="board-list"></ol>
-    <p class="note">Scores on this device for now. A public board comes later.</p>
+    <p class="note" id="board-note">Scores on this device for now. A public board comes later.</p>
+    <!-- Privacy note by the board: follows Docket's Dec 17 review; needs the owner's OK before launch. -->
+    <p class="note gpriv" id="gboard-priv" hidden>Submitting is optional. Your initials and score will be shown publicly. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></p>
   </section>
 
   <section class="screen" data-screen="settings" hidden>
@@ -116,7 +145,7 @@
       <label class="tog"><span>Reduced motion<small>Follows your device setting</small></span><input type="checkbox" id="set-reduced"></label>
       <label class="nick"><span>Name on scores<small>Up to 12 letters or numbers</small></span><input id="set-nick" maxlength="12" autocomplete="off" spellcheck="false"></label>
     </div>
-    <p class="note">Progress is saved in this browser only. No account, no cookies, no tracking.</p>
+    <p class="note">Progress is saved in this browser only. No account, no cookies, no tracking.<span id="set-board-note" hidden> Scores you choose to submit go to the global leaderboard. See dyorpod.com/privacy.</span></p>
     <button class="btn sec sm danger" id="btn-reset">Reset progress</button>
   </section>
 
@@ -136,13 +165,17 @@
       <span class="newbest" id="res-best" hidden>NEW BEST</span>
       <div class="breakdown" id="res-rows"></div>
       <button class="btn pri" id="btn-next">Next level</button>
+      <div class="gsub" id="gsub" hidden>
+        <div class="gsub-row" id="gsub-row"><label for="gsub-ini">Initials</label><input id="gsub-ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="gsub-msg"><button class="btn pri sm" id="btn-gsub" type="button">Submit score</button></div>
+        <p class="gsub-msg" id="gsub-msg" role="status" aria-live="polite"></p>
+      </div>
       <div class="row2"><button class="btn sec" id="btn-retry">Retry</button><button class="btn sec" id="btn-menu">Levels</button></div>
       <button class="btn sec sm" id="btn-copy" hidden>Copy result</button>
       <small class="keys">Space to retry</small>
     </div>
   </div>
 
-  <button class="home-btn" id="btn-home" type="button" hidden>Home</button>
+  <button class="home-btn" id="btn-home" type="button" hidden><svg class="home-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.2 2.6 11.1a1 1 0 0 0 .65 1.77H5v7.1a1 1 0 0 0 1 1h3.9v-5.6h4.2v5.6H18a1 1 0 0 0 1-1v-7.1h1.75a1 1 0 0 0 .65-1.77L12 3.2Z"/></svg><span class="home-label">Home</span></button>
 
   <div class="overlay leave" id="leave" hidden role="dialog" aria-modal="true" aria-labelledby="leave-title">
     <div class="dialog"><h2 id="leave-title">Leave this run?</h2><p class="sub">Progress on this level is lost.</p>

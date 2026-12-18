@@ -1,11 +1,11 @@
-// Device only save. One localStorage key, no cookies, no network.
+// Device only save. One localStorage key, no cookies, no network. initials: last 3 character initials used on the global board.
 // load() type checks every field so a corrupt or tampered save falls back to defaults instead of breaking a screen.
 import { cleanNickname } from './leaderboard.js';
 const KEY = 'dyor-stay-bullish-v1';
 export function defaults() {
   return { v: 1, levels: {}, endless: { best: 0, meters: 0 }, daily: {}, bank: 0,
     stats: { sparks: 0, nearMisses: 0, runs: 0, clears: 0 }, rockets: ['o'], rocket: 'o', upgrades: {}, achievements: {},
-    settings: { shake: true, reduced: null }, nickname: 'YOU', boards: { endless: [], daily: {} } };
+    settings: { shake: true, reduced: null }, nickname: 'YOU', initials: '', boards: { endless: [], daily: {} } };
 }
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : d);
@@ -43,6 +43,7 @@ export function sanitize(s) {
     upgrades: flags(s.upgrades), achievements: flags(s.achievements),
     settings: { shake: typeof se.shake === 'boolean' ? se.shake : true, reduced: typeof se.reduced === 'boolean' ? se.reduced : null },
     nickname: s.nickname === 'YOU' ? 'YOU' : (cleanNickname(s.nickname) || 'YOU'),
+    initials: typeof s.initials === 'string' && /^[A-Z0-9]{3}$/.test(s.initials) ? s.initials : '',
     boards: { endless: cleanRows(bd.endless), daily: bdaily },
   };
 }

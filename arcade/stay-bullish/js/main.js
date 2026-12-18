@@ -1,6 +1,6 @@
 // Stay Bullish game shell: screens, input, loop, progression.
 import { THEME, loadSprites, SPRITES } from './theme.js';
-import { WORLD1, WORLD_LEVELS, ALL_LEVELS, BOSSES, levelDef, buildLevel, buildDaily, buildEndless, dateKey } from './levels.js';
+import { WORLD1, WORLD_LEVELS, ALL_LEVELS, PLAYABLE_WORLDS, BOSSES, levelDef, buildLevel, buildDaily, buildEndless, dateKey } from './levels.js';
 import { createRun, step, stars, totalScore, TICK, STANDARD_LOADOUT } from './sim.js';
 import { Renderer } from './render.js';
 import { ART } from './art.js';
@@ -8,6 +8,7 @@ import { load, persist, wipe, defaults, sanitize } from './save.js';
 import { createLeaderboard, cleanNickname } from './leaderboard.js';
 import { WORLDS, ROCKETS, UPGRADES, ACHIEVEMENTS, loadoutFrom, totalStars, worldStars } from './content.js';
 import { setSound, play as sfx } from './sfx.js';
+import { createBoardApi, cleanInitials, statusText } from './board-api.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -17,6 +18,7 @@ const card = $('#sb'), cv = $('#sb-canvas'), playLayer = $('#sb-play');
 let save = load();
 const saveNow = () => persist(save);
 const lb = createLeaderboard(() => save, saveNow);
+const api = createBoardApi(); // Global board: off unless index.html names the leaderboard origin.
 const R = new Renderer(cv, {});
 const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
@@ -50,9 +52,10 @@ function show(name) {
   $$('.screen').forEach((s) => { s.hidden = s.dataset.screen !== name; });
   const fill = { howto: null, title: fillTitle, map: fillMap, levels: fillLevels, hangar: fillHangar, achievements: fillAch, daily: fillDaily, endless: fillEndless, boards: fillBoards, settings: fillSettings }[name];
   if (fill) fill();
+  if (name === 'boards') startBoardPoll(); else stopBoardPoll();
   syncHome();
 }
-function hideScreens() { $$('.screen').forEach((s) => { s.hidden = true; }); }
+function hideScreens() { stopBoardPoll(); $$('.screen').forEach((s) => { s.hidden = true; }); }
 
 // Home button (owner request, Dec 17): always visible except on the title screen. Menus and results go straight to the
 // title screen. A run in progress (ready, playing or paused) asks first, because progress on that level is lost.
@@ -63,6 +66,7 @@ function syncHome() {
   b.hidden = state === 'menu' && screen === 'title';
 }
 function goHome() {
+  startSeq++; // a run still waiting on its ticket does not start after Home
   $('#leave').hidden = true; leaveFrom = null;
   state = 'menu'; run = null; pilot = null; input = false;
   $('#pause').hidden = true; $('#results').hidden = true; $('#hud').hidden = true; $('#boss-bar').hidden = true; $('#ready').hidden = true; card.classList.remove('playing');
@@ -180,9 +184,53 @@ function fillEndless() {
   fillBoardList($('#endless-board'), 'endless', null, 5);
 }
 let boardTab = 'endless';
-function fillBoards() { $$('.tab[data-btab]').forEach((x) => x.classList.toggle('on', x.dataset.btab === boardTab)); fillBoardList($('#board-list'), boardTab, todayKey(), 10); }
-$$('.tab[data-btab]').forEach((b) => b.addEventListener('click', () => { boardTab = b.dataset.btab; fillBoards(); }));
-function fillSettings() { $('#set-sound').checked = false; $('#set-shake').checked = !!save.settings.shake; $('#set-reduced').checked = reduced(); $('#set-nick').value = save.nickname; }
+function fillBoards() {
+  $$('.tab[data-btab]').forEach((x) => x.classList.toggle('on', x.dataset.btab === boardTab)); fillBoardList($('#board-list'), boardTab, todayKey(), 10);
+  const on = api.enabled;
+  $('#gboard').hidden = !on; $('#local-head').hidden = !on; $('#gboard-priv').hidden = !on; $('#board-note').hidden = on;
+  if (!on) return;
+  $('#gboard-head').textContent = boardTab === 'daily' ? 'Global, today' : 'Global, all time';
+  const c = gCache[boardTab];
+  if (c) renderGlobal(boardTab, c); else { const ol = $('#gboard-list'); ol.textContent = ''; ol.appendChild(el('li', 'empty', 'LOADING')); $('#gboard-status').textContent = ''; }
+}
+$$('.tab[data-btab]').forEach((b) => b.addEventListener('click', () => { boardTab = b.dataset.btab; fillBoards(); refreshGlobal(true); }));
+
+// Global board (Phase 2, local build): live global scores next to this device's scores. Refreshes every 5 s, only while
+// the High Scores screen is open and the page is visible. Rows are built with textContent only.
+const BOARD_POLL_MS = 5000;
+let boardTimer = 0, boardSeq = 0, boardBusy = false, boardLastAt = 0, boardLastTab = '';
+const gCache = { daily: null, endless: null };
+function renderGlobal(mode, r) {
+  const ol = $('#gboard-list'), st = $('#gboard-status');
+  if (r && r.ok) {
+    gCache[mode] = r; ol.textContent = '';
+    if (!r.entries.length) ol.appendChild(el('li', 'empty', 'NO GLOBAL SCORES YET'));
+    for (const e of r.entries) {
+      const d = new Date(e.at);
+      const when = mode === 'daily' ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase();
+      const li = el('li'); for (const [cls, txt] of [['rk', String(e.rank)], ['', String(e.initials)], ['sc', fmt(e.score)], ['dt', when]]) { const sp = el('span', cls); sp.textContent = txt; li.appendChild(sp); } ol.appendChild(li);
+    }
+    st.textContent = mode === 'daily' ? 'Today in Pacific time. Resets at midnight Pacific. For fun.' : 'Best Endless runs of all time. For fun.';
+    st.classList.remove('err');
+  } else {
+    if (!gCache[mode]) { ol.textContent = ''; ol.appendChild(el('li', 'empty', 'GLOBAL BOARD OFFLINE')); }
+    st.textContent = 'Global board is offline right now. Scores on this device are below.'; st.classList.add('err');
+  }
+}
+async function refreshGlobal(force) {
+  if (!api.enabled || screen !== 'boards' || document.hidden) return;
+  const mode = boardTab, now = Date.now();
+  if (!force && (boardBusy || (mode === boardLastTab && now - boardLastAt < 1000))) return;
+  boardBusy = true; boardLastAt = now; boardLastTab = mode; const seq = ++boardSeq;
+  const r = await api.board(mode, 10);
+  if (seq === boardSeq) boardBusy = false;
+  if (seq !== boardSeq || screen !== 'boards' || mode !== boardTab) return;
+  renderGlobal(mode, r);
+}
+function startBoardPoll() { stopBoardPoll(); if (!api.enabled) return; refreshGlobal(true); boardTimer = setInterval(() => refreshGlobal(false), BOARD_POLL_MS); }
+function stopBoardPoll() { if (boardTimer) clearInterval(boardTimer); boardTimer = 0; boardSeq++; boardBusy = false; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && screen === 'boards' && state === 'menu') refreshGlobal(true); });
+function fillSettings() { $('#set-board-note').hidden = !api.enabled; $('#set-sound').checked = false; $('#set-shake').checked = !!save.settings.shake; $('#set-reduced').checked = reduced(); $('#set-nick').value = save.nickname; }
 $('#set-sound').addEventListener('change', (e) => { setSound(e.target.checked); sfx('click'); });
 $('#set-shake').addEventListener('change', (e) => { save.settings.shake = e.target.checked; saveNow(); applySettings(); });
 $('#set-reduced').addEventListener('change', (e) => { save.settings.reduced = e.target.checked; saveNow(); applySettings(); });
@@ -195,7 +243,7 @@ $('#btn-daily-copy').addEventListener('click', () => { const r = save.daily[toda
 
 // Runs
 function begin(lvl, loadout, ctx) {
-  R.setWorld(lvl.world || 1); R.preloadSkin(rocketDef().id);
+  R.setWorld(lvl.world === 0 ? 0 : (lvl.world || 1)); R.preloadSkin(rocketDef().id);
   level = lvl; run = createRun(lvl, loadout); runCtx = ctx; input = false; acc = 0;
   hideScreens(); $('#results').hidden = true; $('#pause').hidden = true; $('#leave').hidden = true;
   $('#hud').hidden = false; $('#boss-bar').hidden = !lvl.boss; if (lvl.boss) $('#boss-name').textContent = WORLDS[(lvl.world || 1) - 1].boss.toUpperCase();
@@ -207,11 +255,24 @@ function begin(lvl, loadout, ctx) {
   syncHome();
 }
 function startLevel(id, carry) {
+  startSeq++;
   const lvl = buildLevel(id); const def = levelDef(id); curWorld = lvl.world;
   begin(lvl, loadoutFrom(save), { mode: 'campaign', id, carry: Math.max(0, Math.floor(+carry || 0)), title: (lvl.world > 1 ? 'World ' + lvl.world + ', level ' : 'Level ') + lvl.num + ': ' + lvl.name, sub: def.boss ? 'Boss fight. Hold to launch' : 'New: ' + def.isNew, accent: WORLDS[lvl.world - 1].accent });
 }
-async function startDaily() { const k = todayKey(); const t = await lb.startRun({ game: 'stay-bullish', mode: 'daily', levelId: k }); begin(buildDaily(k), STANDARD_LOADOUT, { mode: 'daily', key: k, ticket: t, title: 'Daily Challenge', sub: prettyDate(k) + '. Hold to launch', accent: THEME.palette.violet }); }
-async function startEndless() { const seed = (Date.now() ^ 0x5bd1e995) >>> 0; const t = await lb.startRun({ game: 'stay-bullish', mode: 'endless', levelId: 'endless' }); begin(buildEndless(seed), STANDARD_LOADOUT, { mode: 'endless', ticket: t, title: 'Endless', sub: 'Hold to launch', accent: THEME.palette.gold }); }
+// Global board ticket first (Phase 2): at most about 1.5 s, then the run starts either way. Daily uses the server's
+// Pacific day when it answers, so everyone flies the same course; Endless uses the server's seed so the run can be replayed.
+// With no ticket (board off or unreachable) the run is device only, exactly as before.
+let startSeq = 0;
+async function startDaily() {
+  const my = ++startSeq; const t = api.enabled ? await api.start('daily') : null; if (my !== startSeq) return;
+  const k = t ? t.dayKey : todayKey(); await lb.startRun({ game: 'stay-bullish', mode: 'daily', levelId: k }); if (my !== startSeq) return;
+  begin(buildDaily(k), STANDARD_LOADOUT, { mode: 'daily', key: k, ticket: t, title: 'Daily Challenge', sub: prettyDate(k) + '. Hold to launch', accent: THEME.palette.violet });
+}
+async function startEndless() {
+  const my = ++startSeq; const t = api.enabled ? await api.start('endless') : null; if (my !== startSeq) return;
+  const seed = t ? t.seed : (Date.now() ^ 0x5bd1e995) >>> 0; await lb.startRun({ game: 'stay-bullish', mode: 'endless', levelId: 'endless' }); if (my !== startSeq) return;
+  begin(buildEndless(seed), STANDARD_LOADOUT, { mode: 'endless', ticket: t, title: 'Endless', sub: 'Hold to launch', accent: THEME.palette.gold });
+}
 function restart() { if (!runCtx) return; if (runCtx.mode === 'campaign') startLevel(runCtx.id, runCtx.carry); else if (runCtx.mode === 'daily') startDaily(); else startEndless(); }
 
 function buildShields() { const b = $('#hud-shields'); b.innerHTML = ''; for (let i = 0; i < run.maxShields; i++) b.appendChild(el('img', '', '')).src = SPRITES.shield; }
@@ -249,7 +310,7 @@ $('#btn-restart').addEventListener('click', restart);
 $('#btn-quit').addEventListener('click', quit);
 $('#btn-retry').addEventListener('click', restart);
 $('#btn-menu').addEventListener('click', quit);
-$('#btn-next').addEventListener('click', () => { const L = listOf(curWorld); const i = L.findIndex((l) => l.id === runCtx.id); if (runCtx.mode === 'campaign' && i >= 0 && i < L.length - 1) startLevel(L[i + 1].id, runCarryAfter()); else quit(); });
+$('#btn-next').addEventListener('click', () => { const L = listOf(curWorld); const i = L.findIndex((l) => l.id === runCtx.id); if (runCtx.mode === 'campaign' && i >= 0 && i < L.length - 1) startLevel(L[i + 1].id, runCarryAfter()); else if (runCtx.mode === 'campaign' && i === L.length - 1 && curWorld < PLAYABLE_WORLDS) startLevel((curWorld + 1) + '.1', runCarryAfter()); else quit(); });
 $('#btn-copy').addEventListener('click', () => copy(lastShare, $('#btn-copy')));
 function copy(text, btn) { const done = () => { const o = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = o; }, 1400); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => { btn.textContent = 'Copy blocked'; }); else btn.textContent = 'Copy blocked'; }
@@ -311,12 +372,13 @@ function endRun() {
   } else {
     if (sc > save.endless.best) { save.endless.best = sc; newBest = true; } save.endless.meters = Math.max(save.endless.meters, meters);
   }
-  if (runCtx.mode !== 'campaign') lb.finishRun({ runId: runCtx.ticket && runCtx.ticket.runId, mode: runCtx.mode, key: runCtx.key, nickname: save.nickname, score: sc, elapsedMs: Math.round(run.tick * TICK * 1000), summary: sum, log: run.log });
+  if (runCtx.mode !== 'campaign') lb.finishRun({ runId: null, mode: runCtx.mode, key: runCtx.key, nickname: save.nickname, score: sc, elapsedMs: Math.round(run.tick * TICK * 1000), summary: sum, log: run.log });
   const ts = totalStars(save);
   for (const r of ROCKETS) { if (save.rockets.includes(r.id)) continue; const ok = r.unlock.stars !== undefined ? ts >= r.unlock.stars : !!(save.levels[(r.unlock.world - 1) + '.10'] && save.levels[(r.unlock.world - 1) + '.10'].cleared); if (ok) { save.rockets.push(r.id); toast('NEW ROCKET', r.name); } }
   checkAch(sum); saveNow();
   sfx(run.cleared ? 'milestone' : 'gameover');
   showResults(sum, newBest);
+  setupGlobalSubmit(sc);
   syncHome();
 }
 function shareCard(key, st, sc, r) {
@@ -345,12 +407,50 @@ function showResults(sum, newBest) {
   const box = $('#res-rows'); box.textContent = '';
   for (const r of rows) { const d = el('div'), a = el('span'), b = el('b'); a.textContent = r[0]; b.textContent = String(r[1]); d.append(a, b); box.appendChild(d); }
   const LL = listOf(level.world || 1); const i = LL.findIndex((l) => l.id === runCtx.id);
-  const hasNext = camp && sum.cleared && i >= 0 && i < LL.length - 1;
-  $('#btn-next').hidden = !hasNext; $('#btn-next').textContent = 'Next level';
+  const hasNextLevel = camp && sum.cleared && i >= 0 && i < LL.length - 1;
+  const hasNextWorld = camp && sum.cleared && i === LL.length - 1 && level.world < PLAYABLE_WORLDS;
+  $('#btn-next').hidden = !(hasNextLevel || hasNextWorld); $('#btn-next').textContent = hasNextWorld ? 'Next world' : 'Next level';
   $('#btn-menu').textContent = camp ? 'Levels' : 'Menu';
   $('#btn-copy').hidden = runCtx.mode !== 'daily';
   $('#results').hidden = false;
 }
+
+// Global submit (Phase 2, local build): optional. A Daily or Endless run with a server ticket can be sent with 3 character
+// initials (A to Z, 0 to 9). The server replays the run and computes the score itself. Nothing is sent unless the player taps Submit.
+function setupGlobalSubmit(sc) {
+  const box = $('#gsub'), msg = $('#gsub-msg'), row = $('#gsub-row');
+  const eligible = api.enabled && runCtx.mode !== 'campaign';
+  box.hidden = !eligible; if (!eligible) return;
+  msg.className = 'gsub-msg';
+  if (!runCtx.ticket) { row.hidden = true; msg.textContent = statusText('offline', runCtx.mode); return; }
+  runCtx.gLog = run.log.slice(); runCtx.gScore = sc; runCtx.gSent = false; runCtx.gBusy = false;
+  row.hidden = false; $('#btn-gsub').disabled = false; $('#gsub-ini').value = save.initials || '';
+  // In game notice (Docket, Dec 17, shorter option): shown beside the initials box before anything is submitted.
+  msg.textContent = 'Submitting is optional. Your initials and score will be shown publicly. See dyorpod.com/privacy.';
+}
+async function submitGlobal() {
+  const ctx = runCtx; if (state !== 'over' || !ctx || !ctx.ticket || ctx.gSent || ctx.gBusy) return;
+  const msg = $('#gsub-msg'), inp = $('#gsub-ini'), btn = $('#btn-gsub');
+  const ini = cleanInitials(inp.value);
+  if (!ini) { msg.className = 'gsub-msg err'; msg.textContent = 'Use 3 letters or numbers, like ACE.'; inp.focus({ preventScroll: true }); return; }
+  ctx.gBusy = true; btn.disabled = true; msg.className = 'gsub-msg'; msg.textContent = 'Sending score';
+  const r = await api.finish(ctx.ticket, ini, ctx.gLog, ctx.gScore);
+  ctx.gBusy = false;
+  if (ctx !== runCtx) return; // a new run started meanwhile
+  if (r.ok) {
+    ctx.gSent = true; save.initials = ini; saveNow(); gCache[ctx.mode] = null;
+    $('#gsub-row').hidden = true; msg.className = 'gsub-msg ok';
+    msg.textContent = 'Placed #' + r.rank + (ctx.mode === 'daily' ? ' on today\'s global board as ' : ' on the Endless global board as ') + r.initials + '.';
+    return;
+  }
+  msg.className = 'gsub-msg err'; msg.textContent = statusText(r.error, ctx.mode);
+  if (r.error === 'initials') { btn.disabled = false; inp.focus({ preventScroll: true }); inp.select(); }
+  else if (r.error === 'offline' || r.error === 'rate_limited') btn.disabled = false; // can try again
+  else { ctx.gSent = true; $('#gsub-row').hidden = true; } // this run cannot be sent
+}
+$('#gsub-ini').addEventListener('input', (e) => { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3); if (v !== e.target.value) e.target.value = v; });
+$('#gsub-ini').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitGlobal(); } });
+$('#btn-gsub').addEventListener('click', submitGlobal);
 
 // Achievements
 const toastQ = []; let toasting = false;
@@ -393,7 +493,7 @@ if (TEST) {
     get state() { return state; }, get screen() { return screen; },
     run: () => run && { tick: run.tick, d: run.d, y: run.y, vy: run.vy, score: totalScore(run), shields: run.shields, done: run.done, cleared: run.cleared, dead: run.dead, boss: run.boss && { hp: run.boss.hp, active: run.boss.active, proj: run.boss.proj.length } },
     kinds: () => { if (!run) return []; const s = new Set(); for (let i = run.cursor; i < run.items.length; i++) { const it = run.items[i]; if (it.x0 > run.d + 480) break; s.add(it.t + (it.key !== undefined ? ':key' : it.lure ? ':lure' : '')); } return [...s]; },
-    startLevel, startDaily, startEndless, carry: () => carryIn(), runTotal: () => carryIn() + (run ? totalScore(run) : 0), show, sanitize, cleanNickname, openWorld: (n) => { curWorld = n; show('levels'); },
+    startLevel, startDaily, startEndless, boardOn: () => api.enabled, ticket: () => (runCtx && runCtx.ticket ? { mode: runCtx.ticket.mode, seed: runCtx.ticket.seed, dayKey: runCtx.ticket.dayKey } : null), carry: () => carryIn(), runTotal: () => carryIn() + (run ? totalScore(run) : 0), show, sanitize, cleanNickname, openWorld: (n) => { curWorld = n; show('levels'); },
     tails: () => ALL_LEVELS.filter((d) => !d.boss).map((d) => { const l = buildLevel(d.id); const last = Math.max(...l.items.filter((i) => i.t !== 'gate' && i.t !== 'hint').map((i) => i.x1)); return { id: d.id, deadAirSec: +((l.length - last) / l.speed).toFixed(2) }; }),
     hudScore: () => document.querySelector('#hud-score').textContent,
     mem: () => ({ parts: R.parts.length, pops: R.pops.length, fxs: R.fxs.length, imgs: R.imgs.size, tints: Object.keys(R.tintCache).length, toasts: document.querySelectorAll('.toast').length }),
