@@ -4,7 +4,7 @@ import { cleanNickname } from './leaderboard.js';
 const KEY = 'dyor-stay-bullish-v1';
 export function defaults() {
   return { v: 1, levels: {}, endless: { best: 0, meters: 0 }, daily: {}, bank: 0,
-    stats: { sparks: 0, nearMisses: 0, runs: 0, clears: 0 }, rockets: ['o'], rocket: 'o', upgrades: {}, achievements: {},
+    stats: { sparks: 0, nearMisses: 0, runs: 0, clears: 0 }, rockets: ['o'], rocket: 'o', upgrades: {}, achievements: {}, bestScore: 0,
     settings: { shake: true, reduced: null }, nickname: 'YOU', initials: '', boards: { endless: [], daily: {} } };
 }
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -45,7 +45,19 @@ export function sanitize(s) {
     nickname: s.nickname === 'YOU' ? 'YOU' : (cleanNickname(s.nickname) || 'YOU'),
     initials: typeof s.initials === 'string' && /^[A-Z0-9]{3}$/.test(s.initials) ? s.initials : '',
     boards: { endless: cleanRows(bd.endless), daily: bdaily },
+    // Personal best (owner approved, Dec 18): highest single run score across Campaign, Daily and Endless, kept on this device.
+    // Returning players start from the best already in their save: Endless best, every Daily best, every level best, and the
+    // local device board rows. A stored bestScore keeps carried Campaign run totals, which are not saved anywhere else.
+    bestScore: bestOf(s, levels, daily, en, bd, bdaily),
   };
+}
+function bestOf(s, levels, daily, en, bd, bdaily) {
+  let m = Math.max(num(s.bestScore, 0), num(en.best, 0));
+  for (const v of Object.values(levels)) m = Math.max(m, v.best);
+  for (const v of Object.values(daily)) m = Math.max(m, v.best);
+  for (const r of cleanRows(bd.endless)) m = Math.max(m, r.score);
+  for (const rows of Object.values(bdaily)) for (const r of rows) m = Math.max(m, r.score);
+  return m;
 }
 export function load() {
   try { const raw = localStorage.getItem(KEY); if (!raw) return defaults(); return sanitize(JSON.parse(raw)); }

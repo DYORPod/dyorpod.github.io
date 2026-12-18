@@ -7,7 +7,7 @@ import { ART } from './art.js';
 import { load, persist, wipe, defaults, sanitize } from './save.js';
 import { createLeaderboard, cleanNickname } from './leaderboard.js';
 import { WORLDS, ROCKETS, UPGRADES, ACHIEVEMENTS, loadoutFrom, totalStars, worldStars } from './content.js';
-import { setSound, play as sfx } from './sfx.js';
+import { setSound, soundOn, soundDebug, play as sfx, playEvents, resetRunSound } from './sfx.js';
 import { createBoardApi, cleanInitials, statusText } from './board-api.js';
 
 const $ = (s) => document.querySelector(s);
@@ -96,7 +96,9 @@ $('#btn-keep').addEventListener('click', keepPlaying);
 
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { sfx('click'); show(b.dataset.go); } });
 
-function fillTitle() { $('#title-stats').textContent = totalStars(save) + ' stars  ·  ' + fmt(save.bank) + ' sparks'; }
+function fillTitle() {
+  $('#title-stars').textContent = fmt(totalStars(save)); $('#title-sparks').textContent = fmt(save.bank); $('#title-best').textContent = fmt(save.bestScore || 0);
+}
 function fillMap() {
   $('#map-stars').textContent = totalStars(save) + ' / 750';
   const box = $('#worlds'); box.innerHTML = '';
@@ -142,8 +144,8 @@ function fillHangar() {
     const how = r.unlock.stars !== undefined ? 'Earn ' + r.unlock.stars + ' stars. You have ' + Math.min(ts, r.unlock.stars) + '.' : 'Beat the World ' + (r.unlock.world - 1) + ' boss';
     t.innerHTML = '<img class="pv" src="' + pv + '" alt=""><span>' + r.name + '</span><small>' + (sel ? 'Selected' : owned ? 'Tap to fly' : how) + '</small>';
     t.dataset.rocket = r.id;
-    if (owned) t.addEventListener('click', () => { save.rocket = r.id; saveNow(); sfx('click'); fillHangar(); });
-    else { t.setAttribute('aria-disabled', 'true'); t.addEventListener('click', () => { const m = $('#rkt-msg'); m.textContent = r.name + ' is locked. ' + how; m.classList.remove('nudge'); void m.offsetWidth; m.classList.add('nudge'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); sfx('click'); }); }
+    if (owned) t.addEventListener('click', () => { save.rocket = r.id; saveNow(); sfx(sel ? 'click' : 'rocket'); fillHangar(); });
+    else { t.setAttribute('aria-disabled', 'true'); t.addEventListener('click', () => { const m = $('#rkt-msg'); m.textContent = r.name + ' is locked. ' + how; m.classList.remove('nudge'); void m.offsetWidth; m.classList.add('nudge'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); sfx('locked'); }); }
     rb.appendChild(t);
   }
   const ub = $('#upgrades'); ub.innerHTML = '';
@@ -153,7 +155,7 @@ function fillHangar() {
     t.innerHTML = '<b>' + u.name + '</b><p>' + u.desc + '</p><div class="pips">' + u.steps.map((s, i) => '<i class="' + (i < lv ? 'on' : '') + '"></i>').join('') + '</div>';
     const b = el('button', 'btn ' + (max ? 'sec' : 'pri'), max ? 'Maxed' : 'Upgrade for ' + fmt(cost) + ' sparks');
     b.disabled = max || save.bank < cost; b.dataset.upg = u.id;
-    b.addEventListener('click', () => { if (save.bank < cost || max) return; save.bank -= cost; save.upgrades[u.id] = lv + 1; sfx('milestone'); checkAch(null); saveNow(); fillHangar(); });
+    b.addEventListener('click', () => { if (save.bank < cost || max) return; save.bank -= cost; save.upgrades[u.id] = lv + 1; sfx('power'); checkAch(null); saveNow(); fillHangar(); });
     t.appendChild(b); ub.appendChild(t);
   }
 }
@@ -196,7 +198,7 @@ function fillBoards() {
 $$('.tab[data-btab]').forEach((b) => b.addEventListener('click', () => { boardTab = b.dataset.btab; fillBoards(); refreshGlobal(true); }));
 
 // Global board (Phase 2, local build): live global scores next to this device's scores. Refreshes every 5 s, only while
-// the High Scores screen is open and the page is visible. Rows are built with textContent only.
+// the Leaderboard screen is open and the page is visible. Rows are built with textContent only.
 const BOARD_POLL_MS = 5000;
 let boardTimer = 0, boardSeq = 0, boardBusy = false, boardLastAt = 0, boardLastTab = '';
 const gCache = { daily: null, endless: null };
@@ -230,10 +232,10 @@ async function refreshGlobal(force) {
 function startBoardPoll() { stopBoardPoll(); if (!api.enabled) return; refreshGlobal(true); boardTimer = setInterval(() => refreshGlobal(false), BOARD_POLL_MS); }
 function stopBoardPoll() { if (boardTimer) clearInterval(boardTimer); boardTimer = 0; boardSeq++; boardBusy = false; }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && screen === 'boards' && state === 'menu') refreshGlobal(true); });
-function fillSettings() { $('#set-board-note').hidden = !api.enabled; $('#set-sound').checked = false; $('#set-shake').checked = !!save.settings.shake; $('#set-reduced').checked = reduced(); $('#set-nick').value = save.nickname; }
-$('#set-sound').addEventListener('change', (e) => { setSound(e.target.checked); sfx('click'); });
-$('#set-shake').addEventListener('change', (e) => { save.settings.shake = e.target.checked; saveNow(); applySettings(); });
-$('#set-reduced').addEventListener('change', (e) => { save.settings.reduced = e.target.checked; saveNow(); applySettings(); });
+function fillSettings() { $('#set-board-note').hidden = !api.enabled; $('#set-sound').checked = soundOn(); $('#set-shake').checked = !!save.settings.shake; $('#set-reduced').checked = reduced(); $('#set-nick').value = save.nickname; }
+$('#set-sound').addEventListener('change', (e) => { if (e.target.checked) { setSound(true); sfx('toggleOn'); } else { sfx('toggleOff'); setSound(false); } });
+$('#set-shake').addEventListener('change', (e) => { sfx(e.target.checked ? 'toggleOn' : 'toggleOff'); save.settings.shake = e.target.checked; saveNow(); applySettings(); });
+$('#set-reduced').addEventListener('change', (e) => { sfx(e.target.checked ? 'toggleOn' : 'toggleOff'); save.settings.reduced = e.target.checked; saveNow(); applySettings(); });
 $('#set-nick').addEventListener('change', (e) => { const n = cleanNickname(e.target.value); if (n) { save.nickname = n; saveNow(); } e.target.value = save.nickname; });
 let resetArm = 0;
 $('#btn-reset').addEventListener('click', (e) => { if (Date.now() - resetArm < 3000) { wipe(); save = defaults(); saveNow(); e.target.textContent = 'Progress reset'; applySettings(); return; } resetArm = Date.now(); e.target.textContent = 'Tap again to confirm'; });
@@ -244,7 +246,7 @@ $('#btn-daily-copy').addEventListener('click', () => { const r = save.daily[toda
 // Runs
 function begin(lvl, loadout, ctx) {
   R.setWorld(lvl.world === 0 ? 0 : (lvl.world || 1)); R.preloadSkin(rocketDef().id);
-  level = lvl; run = createRun(lvl, loadout); runCtx = ctx; input = false; acc = 0;
+  level = lvl; run = createRun(lvl, loadout); runCtx = ctx; input = false; acc = 0; resetRunSound();
   hideScreens(); $('#results').hidden = true; $('#pause').hidden = true; $('#leave').hidden = true;
   $('#hud').hidden = false; $('#boss-bar').hidden = !lvl.boss; if (lvl.boss) $('#boss-name').textContent = WORLDS[(lvl.world || 1) - 1].boss.toUpperCase();
   $('#hud-lvl-l').textContent = ctx.mode === 'endless' ? 'DISTANCE' : ctx.mode === 'daily' ? 'DAILY' : 'LEVEL';
@@ -317,7 +319,7 @@ function copy(text, btn) { const done = () => { const o = btn.textContent; btn.t
 
 // Input: one button. Space, Up, W, or press and hold the playfield.
 const THRUST = new Set(['Space', 'ArrowUp', 'KeyW']);
-function press() { const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount && !notFieldSel(sel)) sel.removeAllRanges(); if (state === 'ready') { state = 'play'; $('#ready').hidden = true; sfx('start'); } if (state === 'play') input = true; }
+function press() { const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount && !notFieldSel(sel)) sel.removeAllRanges(); if (state === 'ready') { state = 'play'; $('#ready').hidden = true; sfx('start'); } else if (state === 'play' && !input) sfx('thrust'); if (state === 'play') input = true; }
 window.addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT') return;
   if (!e.repeat) held.add(e.code);
@@ -325,7 +327,7 @@ window.addEventListener('keydown', (e) => {
     if (state === 'ready' || state === 'play') { e.preventDefault(); if (!e.repeat) press(); return; }
     if (state === 'over') { e.preventDefault(); if (e.code === 'Space' && resultsReady(e)) restart(); return; }
   }
-  if (e.code === 'KeyP') { if (state === 'paused') resume(); else if (state === 'play' || state === 'ready') pause(); }
+  if (e.code === 'KeyP') { if (state === 'paused') { resume(); sfx('resume'); } else if (state === 'play' || state === 'ready') { pause(); sfx('pause'); } }
   // Escape (desktop): closes the leave confirm, otherwise acts like the Home button.
   if (e.code === 'Escape') { e.preventDefault(); if (state === 'leaving') keepPlaying(); else if (!(state === 'menu' && screen === 'title')) homePressed(); }
   if (e.code === 'Enter' && state === 'over') { e.preventDefault(); if (!resultsReady(e)) return; }
@@ -346,6 +348,18 @@ const notField = (t) => !(t && t.closest && t.closest('input,textarea'));
 playLayer.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 card.addEventListener('selectstart', (e) => { if (notField(e.target)) e.preventDefault(); });
 card.addEventListener('contextmenu', (e) => { if (notField(e.target)) e.preventDefault(); });
+// Whisper soft tap on buttons and toggles that do not already play their own cue (capture phase, because Pause stops
+// propagation). Only heard when sound is on. Back, Home and leave confirm buttons get the lower back tap.
+const OWN_CUE = '[data-go]:not(.back), .world, .lvl, .rkt, [data-upg], #set-sound, #set-shake, #set-reduced';
+const BACK_CUE = '.back, #btn-home, #btn-leave, #btn-keep';
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('button, label.tog');
+  if (!b || b.disabled || b.matches(OWN_CUE) || b.closest(OWN_CUE)) return;
+  if (b.querySelector && b.querySelector('#set-sound, #set-shake, #set-reduced')) return; // the toggle itself plays its blip
+  if (b.id === 'btn-pause') { sfx(state === 'paused' ? 'resume' : 'pause'); return; }
+  if (b.id === 'btn-resume') { sfx('resume'); return; }
+  sfx(b.matches(BACK_CUE) ? 'back' : 'click');
+}, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause('Paused while you were away'); });
 window.addEventListener('blur', () => pause('Paused while you were away'));
 
@@ -372,11 +386,15 @@ function endRun() {
   } else {
     if (sc > save.endless.best) { save.endless.best = sc; newBest = true; } save.endless.meters = Math.max(save.endless.meters, meters);
   }
+  // Personal best across all modes: Daily and Endless count the run score. Campaign counts the level score and, on a clear,
+  // the carried run total, which is the big number on the results card.
+  const runBest = runCtx.mode === 'campaign' ? Math.max(sc, carryIn() + (run.cleared ? sc : 0)) : sc;
+  if (runBest > (save.bestScore || 0)) save.bestScore = runBest;
   if (runCtx.mode !== 'campaign') lb.finishRun({ runId: null, mode: runCtx.mode, key: runCtx.key, nickname: save.nickname, score: sc, elapsedMs: Math.round(run.tick * TICK * 1000), summary: sum, log: run.log });
   const ts = totalStars(save);
   for (const r of ROCKETS) { if (save.rockets.includes(r.id)) continue; const ok = r.unlock.stars !== undefined ? ts >= r.unlock.stars : !!(save.levels[(r.unlock.world - 1) + '.10'] && save.levels[(r.unlock.world - 1) + '.10'].cleared); if (ok) { save.rockets.push(r.id); toast('NEW ROCKET', r.name); } }
   checkAch(sum); saveNow();
-  sfx(run.cleared ? 'milestone' : 'gameover');
+  sfx(run.cleared ? (level.boss ? 'bossClear' : 'clear') : 'gameover');
   showResults(sum, newBest);
   setupGlobalSubmit(sc);
   syncHome();
@@ -391,7 +409,8 @@ function showResults(sum, newBest) {
   $('#res-kicker').textContent = camp ? 'WORLD ' + level.world + '  ·  LEVEL ' + level.num : runCtx.mode === 'daily' ? 'DAILY CHALLENGE' : 'ENDLESS';
   $('#res-title').textContent = runCtx.mode === 'endless' ? 'Run over' : sum.cleared ? (level.boss ? (level.world === 1 ? 'Mill busted' : BOSSES[level.world].title) : 'Level clear') : 'Out of shields';
   const stBox = $('#res-stars'); stBox.innerHTML = ''; stBox.hidden = runCtx.mode === 'endless'; stBox.classList.toggle('fail', !sum.cleared);
-  for (let i = 0; i < 3; i++) { const im = el('img'); im.src = i < sum.stars ? SPRITES.star : SPRITES.starEmpty; im.alt = ''; stBox.appendChild(im); setTimeout(() => im.classList.add('pop'), 150 + i * 150); }
+  for (let i = 0; i < 3; i++) { const im = el('img'); im.src = i < sum.stars ? SPRITES.star : SPRITES.starEmpty; im.alt = ''; stBox.appendChild(im); setTimeout(() => { im.classList.add('pop'); if (i < sum.stars && runCtx && runCtx.mode !== 'endless' && state === 'over') sfx('star', i); }, 150 + i * 150); }
+  if (newBest) setTimeout(() => { if (state === 'over') sfx('newBest'); }, 150 + Math.max(1, sum.stars) * 150 + 120);
   stBox.setAttribute('aria-label', sum.stars + ' of 3 stars');
   // Campaign: the big number is the run total, matching the HUD. A failed level adds nothing to the run.
   const runTotal = carryIn() + (sum.cleared ? sum.score : 0);
@@ -441,6 +460,7 @@ async function submitGlobal() {
     ctx.gSent = true; save.initials = ini; saveNow(); gCache[ctx.mode] = null;
     $('#gsub-row').hidden = true; msg.className = 'gsub-msg ok';
     msg.textContent = 'Placed #' + r.rank + (ctx.mode === 'daily' ? ' on today\'s global board as ' : ' on the Endless global board as ') + r.initials + '.';
+    sfx('submit');
     return;
   }
   msg.className = 'gsub-msg err'; msg.textContent = statusText(r.error, ctx.mode);
@@ -454,7 +474,7 @@ $('#btn-gsub').addEventListener('click', submitGlobal);
 
 // Achievements
 const toastQ = []; let toasting = false;
-function toast(kind, text) { toastQ.push([kind, text]); if (!toasting) nextToast(); }
+function toast(kind, text) { sfx('badge'); toastQ.push([kind, text]); if (!toasting) nextToast(); }
 function nextToast() { const t = toastQ.shift(); if (!t) { toasting = false; return; } toasting = true; const n = el('div', 'toast', '<img src="' + SPRITES.star + '" alt=""><em>' + t[0] + '</em>' + t[1]); $('#toasts').appendChild(n); setTimeout(() => { n.remove(); nextToast(); }, 2900); }
 function checkAch(sum) {
   const r = sum || { mode: 'none' };
@@ -474,6 +494,7 @@ function loop(ts) {
     while (acc >= TICK && n < 6) { if (pilot) { while (pilot.i < pilot.log.length && pilot.log[pilot.i] === run.tick) { pilot.v = !pilot.v; pilot.i++; } input = pilot.v; } step(run, input); acc -= TICK; n++; if (run.done) break; }
     if (n >= 6) acc = 0;
     haptic(run);
+    playEvents(run.events); // sound only: reads the event list, never changes the simulation
     R.events(run);
     updateHUD(false);
     if (run.done) endRun();
@@ -498,6 +519,6 @@ if (TEST) {
     hudScore: () => document.querySelector('#hud-score').textContent,
     mem: () => ({ parts: R.parts.length, pops: R.pops.length, fxs: R.fxs.length, imgs: R.imgs.size, tints: Object.keys(R.tintCache).length, toasts: document.querySelectorAll('.toast').length }),
     art: () => ({ requested: R.stats.requested, ok: R.stats.ok, failed: R.stats.failed.slice(), world: R.wa && R.wa.name, hudStreak: document.querySelector('#hud .hud-cell:nth-child(2) .hud-l').textContent }),
-    autopilot: (log) => { pilot = { log, i: 0, v: false }; if (state === 'ready') { state = 'play'; $('#ready').hidden = true; } }, save: () => save, frames: () => frameLog.slice(), frameCount: () => frameCount,
+    autopilot: (log) => { pilot = { log, i: 0, v: false }; if (state === 'ready') { state = 'play'; $('#ready').hidden = true; } }, sound: () => soundDebug(), save: () => save, frames: () => frameLog.slice(), frameCount: () => frameCount,
   };
 }
