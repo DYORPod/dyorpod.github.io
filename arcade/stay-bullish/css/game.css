@@ -233,3 +233,49 @@ html.embed.wide .home-btn{left:calc((100% - var(--sb-col, 100%)) / 2 + 10px)}
 .sb-card.results-open #results .breakdown{font-size:11px;line-height:1.25}
 .sb-card.results-open #results .btn{min-height:36px;padding:6px 16px}
 }
+/* Global leaderboard (Phase 2, local build): optional submit row on Daily and Endless results, and the global board on High Scores. */
+.gsub{display:grid;gap:4px}
+.gsub-row{display:flex;align-items:center;justify-content:center;gap:8px}
+.gsub-row label{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--t2)}
+#gsub-ini{width:68px;min-height:40px;box-sizing:border-box;border-radius:10px;border:1px solid var(--bd);background:var(--deep);color:var(--t1);padding:0 8px;font:700 16px var(--font-display);letter-spacing:.18em;text-align:center;text-transform:uppercase}
+#gsub-ini:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.gsub-row .btn{min-height:40px;padding:6px 14px}
+.gsub-msg{margin:0;font-size:12px;line-height:1.3;color:var(--t2)}
+.gsub-msg.ok{color:var(--gold);font-weight:700}
+.gsub-msg.err{color:var(--dyor-coral)}
+.gboard{margin-bottom:4px}
+.gboard .mini,#local-head{margin-top:4px}
+.gstatus{margin:6px 0 4px}
+.gstatus.err{color:var(--dyor-coral)}
+.gpriv{font-size:11px;line-height:1.4}
+.gpriv a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+#results .gsub-row .btn,.sb-card.results-open #results .gsub-row .btn{min-height:38px;padding:6px 14px}
+.sb-card.results-open #results #gsub-ini{min-height:36px}
+.sb-card.results-open #results .gsub-msg{font-size:11px}
+
+/* Polish 5 (owner approved Dec 17): the boss results card now carries a third button (Next world).
+   On results, badge and unlock toasts sit over the HUD strip at every card size, clear of the results card and its buttons. */
+.sb-card.results-open .toasts{top:7px;bottom:auto}
+/* Desktop landscape homepage embed: tighten the results card so Next world, Retry and Levels all stay inside the card. */
+@container (min-height:561px){
+html.embed.wide .sb-card.results-open #results .dialog{gap:4px;padding:10px 16px}
+html.embed.wide .sb-card.results-open #results .dialog h2{font-size:22px}
+html.embed.wide .sb-card.results-open #results .res .stars,html.embed.wide .sb-card.results-open #results .res .stars img{min-height:26px}
+html.embed.wide .sb-card.results-open #results .res .stars img{width:26px;height:26px}
+html.embed.wide .sb-card.results-open #results .big{font-size:28px}
+html.embed.wide .sb-card.results-open #results .breakdown{font-size:12px;line-height:1.3}
+html.embed.wide .sb-card.results-open #results .btn{min-height:40px;padding:7px 16px}
+}
+
+/* Mobile Home cleanup (bundle, Dec 18): on phone sized cards the Home button becomes a smaller, sharper house icon in its own
+   bottom strip, so it never sits over the lower leaderboard rows or the privacy note. The tap area stays 44 px, and the
+   "Home" label stays in the button for screen readers. Desktop keeps the labeled pill. */
+.home-ico{display:none}
+@media (max-width:600px){
+.home-btn{width:44px;min-width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;left:12px;bottom:8px;border:1.5px solid var(--gold);background:rgba(8,30,40,.98);color:var(--gold);box-shadow:0 0 0 1px rgba(0,0,0,.35),0 2px 10px rgba(0,0,0,.45)}
+.home-btn .home-ico{display:block;width:21px;height:21px;fill:currentColor;shape-rendering:geometricPrecision}
+.home-btn .home-label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.screen:not(.title){bottom:62px}
+/* Boards: end the scroll area above the Home strip with a clear gap, and fade the last 14 px so a cut line reads as "scroll for more", not as text under the Home icon. */
+.screen[data-screen="boards"]{bottom:74px;padding-bottom:22px;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 14px),transparent)}
+}

@@ -187,15 +187,15 @@ export const PATTERNS = {
   },
   // World 4: spin bars rotate around a hub; fly past the arms.
   spin(b, d) {
-    const y = b.R.range(170, 310); const w = (b.R.next() < 0.5 ? -1 : 1) * (1.25 + 1.05 * d);
+    const y = b.R.range(175, 305); const w = (b.R.next() < 0.5 ? -1 : 1) * (0.72 + 0.52 * d);
     b.spin(b.x + 74, y, w, b.R.next() * 6.28);
-    const up = y > 240; b.sparkArc(b.x + 10, up ? 90 : 390, 5, 34, up ? 30 : -30);
-    b.gap(330 - 40 * d);
+    const up = y > 240; b.sparkArc(b.x + 10, up ? 95 : 385, 5, 34, up ? 30 : -30);
+    b.gap(430 - 35 * d);
   },
   spinPair(b, d) {
-    const w = 1.35 + 0.95 * d; b.spin(b.x + 74, 150, w, b.R.next() * 6.28); b.spin(b.x + 74 + 210, 330, -w, b.R.next() * 6.28);
-    b.sparkLine(b.x + 40, 240, 7, 40, 0);
-    b.gap(520 - 40 * d);
+    const w = 0.78 + 0.52 * d; b.spin(b.x + 74, 140, w, b.R.next() * 6.28); b.spin(b.x + 74 + 290, 340, -w, b.R.next() * 6.28);
+    b.sparkLine(b.x + 40, 240, 7, 42, 0);
+    b.gap(660 - 40 * d);
   },
   // World 5: pop ups appear where you are after a short telegraph; lure sparks drift toward danger.
   popups(b, d) {
@@ -230,7 +230,7 @@ export const PATTERNS = {
     const n = 2 + (d > 0.4 ? 1 : 0); const per = 2.8 - 0.6 * d;
     for (let i = 0; i < n; i++) b.vent(b.x + i * 120, i % 2, 150 + 40 * d, per, (i * 0.33 + b.R.next() * 0.1) % 1);
     b.sparkLine(b.x + 30, 240, Math.round(n * 120 / 40), 40, 0);
-    b.gap(n * 120 + 150);
+    b.gap(n * 185 + 170);
   },
   ventField(b, d) {
     const per = 2.6 - 0.5 * d;
@@ -278,39 +278,39 @@ export const PATTERNS = {
   // World 11: canyon teeth line the ceiling and floor and the gap narrows as you go.
   tunnel(b, d) {
     const n = 6 + Math.round(3 * d); const g0 = b.lastGap; const g1 = b.nextGap(90, 150, 330);
-    b.tunnel(b.x, n, g0, g1, 230 - 30 * d, 165 - 30 * d);
+    b.tunnel(b.x, n, g0, g1, 242 - 28 * d, 178 - 28 * d);
     for (let i = 0; i < n; i++) b.spark(b.x + 32 + i * 64, g0 + (g1 - g0) * (i + 0.5) / n);
-    b.gap(n * 64 + 150);
+    b.gap(n * 64 + 170);
   },
   tunnelZig(b, d) {
-    for (let k = 0; k < 3; k++) { const g0 = b.lastGap, g1 = b.nextGap(110, 140, 340); b.tunnel(b.x, 3, g0, g1, 210 - 30 * d, 180 - 30 * d); b.spark(b.x + 96, (g0 + g1) / 2); b.gap(3 * 64 + 90); }
-    b.gap(60);
+    for (let k = 0; k < 3; k++) { const g0 = b.lastGap, g1 = b.nextGap(100, 145, 335); b.tunnel(b.x, 3, g0, g1, 222 - 28 * d, 192 - 28 * d); b.spark(b.x + 96, (g0 + g1) / 2); b.gap(3 * 64 + 110); }
+    b.gap(70);
   },
   // World 12: fish schools follow your height, then scatter as they reach you; router jellies bob in place.
   schools(b, d) {
-    const n = 1 + (d > 0.35 ? 1 : 0) + (d > 0.7 ? 1 : 0);
-    for (let i = 0; i < n; i++) { b.school(b.x + i * 260, b.R.range(150, 330)); b.sparkLine(b.x + i * 260 + 120, b.R.range(140, 340), 3, 34, 0); }
-    b.gap(n * 260 + 120);
+    const n = 1 + (d > 0.45 ? 1 : 0);
+    for (let i = 0; i < n; i++) { b.school(b.x + i * 320, b.R.range(150, 330)); b.sparkLine(b.x + i * 320 + 130, b.R.range(140, 340), 4, 34, 0); }
+    b.gap(n * 320 + 150);
   },
   jellies(b, d) {
-    const n = 3 + (d > 0.5 ? 1 : 0); const ys = [130, 350, 240, 170];
-    for (let i = 0; i < n; i++) b.jelly(b.x + i * 120, ys[(i + b.nKey) % 4] + b.R.range(-30, 30));
+    const n = 2 + (d > 0.6 ? 1 : 0); const ys = [130, 350, 240, 170];
+    for (let i = 0; i < n; i++) b.jelly(b.x + i * 185, ys[(i + b.nKey) % 4] + b.R.range(-25, 25));
     b.nKey++;
     b.sparkArc(b.x + 50, 240, n * 3, 40, b.R.pick([-70, 70]));
     b.gap(n * 120 + 150);
   },
   // World 13: darkness hides the hazards outside a light radius; lurkers drift toward you, eyes glowing.
   darkness(b, d) {
-    const w = 560; b.dark(b.x - 40, w + 80);
-    b.lurker(b.x + 120, b.R.range(130, 350), 30 + 17 * d); const g = b.nextGap(100, 150, 330); b.tape(b.x + 320, g, 187 - 25 * d, 0, 3, 0);
-    b.sparkLine(b.x + 290, g, 3, 34, 0); b.lurker(b.x + 470, b.R.range(130, 350), 30 + 17 * d);
-    b.gap(w + 120);
+    const w = 540; b.dark(b.x - 40, w + 80);
+    b.lurker(b.x + 140, b.R.range(130, 350), 22 + 12 * d); const g = b.nextGap(90, 150, 330); b.tape(b.x + 340, g, 204 - 22 * d, 0, 3, 0);
+    b.sparkLine(b.x + 295, g, 5, 34, 0);
+    b.gap(w + 180);
   },
   lurkers(b, d) {
-    const n = 2 + (d > 0.5 ? 1 : 0);
-    for (let i = 0; i < n; i++) b.lurker(b.x + i * 140, b.R.range(100, 380), 34 + 21 * d);
+    const n = 2 + (d > 0.75 ? 1 : 0);
+    for (let i = 0; i < n; i++) b.lurker(b.x + i * 190, b.R.range(100, 380), 24 + 14 * d);
     b.sparkArc(b.x + 30, b.R.range(170, 310), 5, 44, b.R.pick([-40, 40]));
-    b.gap(n * 140 + 170);
+    b.gap(n * 190 + 190);
   },
   // World 14: gravity wells pull you toward the core; only the core and its orbiting shards hurt.
   wells(b, d) {
@@ -517,26 +517,27 @@ export const WORLD1 = [
       b.hint(300, 'Collect a full chain for a bonus');
       fill(b, L, ['orbs', 'tape', 'orbs', 'spikes', 'cloud'], 0.2, 0.7);
     } },
-  { id: '1.7', name: 'High Road', isNew: 'Shortcut high lane', speed: 172, seconds: 55, compose(b, L) {
+  { id: '1.7', name: 'High Road', isNew: 'Shortcut high lane', speed: 168, seconds: 50, compose(b, L) {
       b.hint(300, 'Take the high road for Gold Sparks');
+      b.sparkArc(b.x, 240, 5, 34, 40); b.gap(300);
       while (b.x < L - 900) {
-        const x = b.x, w = 640;
+        const x = b.x, w = 380;
         // Upper lane: Gold Sparks. Lower lane: safe enough, but no sparks. A real choice.
-        b.wall(x, w, 140, 26);
-        for (let i = 0; i < 7; i++) b.spark(x + 40 + i * 90, 76, { gold: true });
-        b.cloud(x + 200, 320, 26, 50, 3.6, b.R.next());
-        b.spike(x + 420, 170, 1, 60, 50, 2.4, b.R.next());
-        b.gap(w + 160);
-        PATTERNS[b.R.pick(['tape', 'orbs', 'cloud'])](b, 0.45);
+        b.wall(x, w, 174, 20);
+        for (let i = 0; i < 5; i++) b.spark(x + 36 + i * 76, 102, { gold: true });
+        b.cloud(x + 190, 336, 18, 22, 3.8, b.R.next());
+        b.gap(w + 220);
+        PATTERNS[b.R.pick(['orbs', 'cloud'])](b, 0.15);
       }
     } },
   { id: '1.8', name: 'Hype Fog', isNew: 'Hype fog banks', speed: 175, seconds: 60, compose(b, L) {
       b.hint(300, 'Sparks glow through the fog');
       fill(b, L, ['fog', 'tape', 'orbs', 'fog', 'spikes', 'cloud'], 0.3, 0.75);
     } },
-  { id: '1.9', name: 'Bot Swarm', isNew: 'Bots that chase you', speed: 180, seconds: 60, compose(b, L) {
+  { id: '1.9', name: 'Bot Swarm', isNew: 'Bots that chase you', speed: 172, seconds: 52, compose(b, L) {
       b.hint(300, 'Bots follow you. Bait them, then dodge');
-      fill(b, L, ['bots', 'tape', 'bots', 'orbs', 'wind', 'bots', 'spikes'], 0.3, 0.85);
+      b.sparkArc(b.x, 240, 5, 34, 40); b.gap(300);
+      fill(b, L, ['bots', 'sparks', 'tape', 'bots', 'orbs', 'wind', 'spikes'], 0.15, 0.50);
     } },
   { id: '1.10', name: 'The Rumor Mill', isNew: 'Boss fight', speed: 170, seconds: 0, boss: true },
 ];
@@ -556,7 +557,8 @@ const OPENERS = {
   },
   4: (b, L) => {
     b.hint(240, 'Spin bars turn around a hub'); b.hint(800, 'Pass above or below the arm');
-    let k = 0; while (b.x < L - 400) { b.spin(b.x + 74, [240, 200, 280][k % 3], k % 2 ? -1.15 : 1.15, k * 1.1); b.sparkArc(b.x + 10, k % 2 ? 390 : 90, 5, 34, k % 2 ? -30 : 30); b.gap(380); k++; }
+    b.sparkArc(b.x, 240, 5, 34, 40); b.gap(320);
+    let k = 0; while (b.x < L - 460) { const y = [175, 305, 240][k % 3]; b.spin(b.x + 74, y, k % 2 ? -0.85 : 0.85, k * 1.1); b.sparkArc(b.x + 10, y > 240 ? 90 : 390, 5, 34, y > 240 ? 30 : -30); b.gap(460); k++; }
   },
   5: (b, L) => {
     b.hint(240, 'Pop ups appear where you fly'); b.hint(700, 'Move when you see the outline');
@@ -591,14 +593,16 @@ const OPENERS = {
   },
   12: (b, L) => {
     b.hint(240, 'Schools follow you, then scatter'); b.hint(900, 'Hold steady as they split');
-    while (b.x < L * 0.6) { b.school(b.x + 60, 240); b.sparkLine(b.x + 200, 240, 3, 34, 0); b.gap(400); }
+    b.sparkArc(b.x, 240, 5, 34, 40); b.gap(320);
+    while (b.x < L * 0.55) { b.school(b.x + 60, 240); b.sparkLine(b.x + 220, 240, 4, 34, 0); b.gap(490); }
     b.hint(b.x - 60, 'Router jellies bob in place');
     while (b.x < L - 500) PATTERNS.jellies(b, 0.1);
   },
   13: (b, L) => {
     b.hint(240, 'Lurkers drift toward you'); b.hint(1000, 'In the dark only their eyes show');
-    b.lurker(b.x + 150, 160, 26); b.sparkLine(b.x + 80, 320, 4, 34, 0); b.gap(420);
-    while (b.x < L - 700) PATTERNS.darkness(b, 0.05);
+    b.sparkArc(b.x, 240, 5, 34, 40); b.gap(320);
+    b.lurker(b.x + 150, 160, 22); b.sparkLine(b.x + 80, 320, 4, 34, 0); b.gap(420);
+    let k = 0; while (b.x < L - 700) { PATTERNS.darkness(b, 0.05); if (k % 2 === 0 && b.x < L - 900) { b.sparkArc(b.x, 240, 5, 34, 40); b.gap(280); } k++; }
   },
   14: (b, L) => {
     b.hint(240, 'Gravity wells pull you in'); b.hint(900, 'Only the core and shards hurt');
@@ -710,7 +714,7 @@ const MECH_LABEL = { 2: 'Static fields', 3: 'Doors and key sparks', 4: 'Spin bar
 export const BOSSES = {
   2: { kind: 'staticKing', name: 'The Static King', title: 'King unplugged', move: 0.8, phases: [[['aim', 95]], [['field', 120], ['aim', 150]], [['field', 95], ['fan', 170]]] },
   3: { kind: 'gatekeeper', name: 'The Gatekeeper', title: 'Gate opened', move: 0.5, phases: [[['wall', 160]], [['wall', 150], ['aim', 170]], [['rain', 95], ['wall', 175]]] },
-  4: { kind: 'spinDoctor', name: 'The Spin Doctor', title: 'Spin stopped', move: 0.9, phases: [[['bar', 130]], [['bar', 120], ['fan', 180]], [['bar', 100], ['aim', 130]]] },
+  4: { kind: 'spinDoctor', name: 'The Spin Doctor', title: 'Spin stopped', move: 0.75, phases: [[['bar', 225]], [['bar', 220], ['fan', 275]], [['bar', 200], ['aim', 215]]] },
   5: { kind: 'colossus', name: 'Clickbait Colossus', title: 'Colossus closed', move: 0.6, phases: [[['aim', 100]], [['pull', 0], ['aim', 125]], [['pull', 0], ['fan', 140], ['rain', 150]]] },
   6: { kind: 'enclave', name: 'The Enclave', title: 'Enclave popped', move: 0.7, phases: [[['sine', 85]], [['sine', 75], ['wall', 175]], [['sine', 65], ['fan', 160]]] },
   7: { kind: 'titan', name: 'Hot Take Titan', title: 'Titan cooled', move: 0.5, phases: [[['lob', 75]], [['lob', 65], ['bolt', 170]], [['lob', 55], ['rain', 100]]] },
@@ -779,7 +783,15 @@ export function buildLevel(id) {
   return makeLevel(def.id, def.name, def.speed, def.seconds, def.compose, world === 24 ? { isNew: def.isNew, lowg: 1 } : { isNew: def.isNew });
 }
 
-export const ENDLESS_POOL = [['sparks', 'cloud', 'tape'], ['wind'], ['spikes'], ['orbs'], ['fog'], ['bots']];
+export const ENDLESS_POOL = [
+  ['sparks', 'cloud', 'tape'],
+  ['wind', 'static', 'bubbles'],
+  ['spikes', 'orbs', 'vents', 'surge', 'slow'],
+  ['spin', 'ghosts', 'tunnel', 'jellies'],
+  ['bots', 'wells', 'shocks', 'trains'],
+  ['flips', 'crushers', 'slings', 'relays', 'icePatch'],
+];
+const DAILY_EXTRAS = ['static', 'spin', 'bubbles', 'vents', 'surge', 'slow', 'ghosts', 'flips', 'tunnel', 'jellies', 'wells', 'shocks', 'trains', 'icePatch', 'crushers', 'slings', 'relays'];
 
 export function dateKey(d) {
   const y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate();
@@ -790,7 +802,11 @@ export function buildDaily(key) {
   const seed = hashString('daily:' + key);
   const b = builder(seed);
   const speed = 165, length = speed * 70;
-  const pool = ['sparks', 'cloud', 'tape', 'wind', 'spikes', 'orbs', 'fog', 'bots'];
+  // Core World 1 patterns plus 3 deterministic featured mechanics from Worlds 2 to 24 each day.
+  const extras = DAILY_EXTRAS.slice();
+  const featured = [];
+  for (let i = 0; i < 3; i++) { const idx = b.R.int(0, extras.length - 1); featured.push(extras.splice(idx, 1)[0]); }
+  const pool = ['sparks', 'cloud', 'tape', 'wind', 'spikes', 'orbs', 'bots', ...featured, ...featured];
   b.hint(260, 'Daily Challenge');
   while (b.x < length - 200) {
     const d = 0.25 + 0.5 * (b.x / length);
@@ -813,7 +829,7 @@ export function endlessChunk(run) {
   const b = builder(run.gseed);
   b.x = run.genX; b.chain = run.level.chainSizes.length; b.chainSizes = run.level.chainSizes; b.lastGap = run.genGap;
   const meters = run.genX / 10;
-  const unlocked = Math.min(ENDLESS_POOL.length, 1 + Math.floor(meters / 500));
+  const unlocked = Math.min(ENDLESS_POOL.length, 1 + Math.floor(meters / 450));
   let pool = []; for (let i = 0; i < unlocked; i++) pool = pool.concat(ENDLESS_POOL[i]);
   const d = Math.min(1, meters / 6000);
   PATTERNS[b.R.pick(pool)](b, d);

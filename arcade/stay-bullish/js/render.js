@@ -47,7 +47,8 @@ export class Renderer {
   preload(list) { for (const s of list) this.load(s); }
   // World art: background layers, hazards by sim kind, boss states, projectiles.
   setWorld(n) {
-    if (!ART.worlds[n]) n = 1; const w = ART.worlds[n]; if (this.wa === w) return; this.wa = w; this.hz = {};
+    const remixAll = n === 0;
+    if (!ART.worlds[n]) n = 1; const w = ART.worlds[n]; const key = remixAll ? 0 : n; if (this.waKey === key) return; this.waKey = key; this.wa = w; this.hz = {};
     for (const [k, a] of Object.entries(w.hazards || {})) { this.hz[k] = a; const fk = a.forge_key && a.forge_key.split(' ')[0]; if (fk && !this.hz[fk]) this.hz[fk] = a; }
     for (const [k, a] of Object.entries(w.pickups || {})) this.hz[k] = a;
     // Shared World 1 kinds (clouds, orbs, spikes, tape, wind, fog, bots, finish gate) keep Reel's final World 1 art unless
@@ -70,7 +71,7 @@ export class Renderer {
     for (const k of ['cloud', 'orb', 'spike', 'tape', 'wind', 'fog', 'bot', 'gate', 'gantry_top', 'gantry_bottom']) if (!this.hz[k]) this.hz[k] = base.hazards[k] || this.hzBase(k);
     // Remixed mechanics (seeded levels and the World 25 summit reuse earlier worlds' mechanics) draw with the art of the
     // world that owns them, never a plain block.
-    for (let m = 2; m <= 25 && n >= 2; m++) { const ow = ART.worlds[m]; if (!ow || m === n) continue;
+    for (let m = 2; m <= 25 && (n >= 2 || remixAll); m++) { const ow = ART.worlds[m]; if (!ow || m === n) continue;
       for (const src of [ow.hazards || {}, ow.pickups || {}]) for (const [k, a] of Object.entries(src)) { if (k.endsWith('_top') || k.endsWith('_bottom')) { if (k.startsWith('canyon') || k.startsWith('maze') || k.startsWith('crusher')) { if (!this.hz[k]) this.hz[k] = a; } continue; } const fk = a.forge_key && a.forge_key.split(' ')[0]; let used = false; if (!this.hz[k]) { this.hz[k] = a; used = true; } if (fk && !this.hz[fk]) { this.hz[fk] = a; used = true; } if (used) { this.xw = this.xw || []; this.xw.push(a); } } }
     const all = [];
     for (const a of this.xw || []) all.push(...a.frames); this.xw = null;
