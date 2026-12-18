@@ -4,7 +4,7 @@
 // Podcast friendly mix: every cue is a soft, warm, low passed tone with a smooth attack and release, so nothing
 // clicks, buzzes or booms, and spoken voices in the DYOR podcast always sit on top of the game.
 
-const MASTER = 0.13;          // overall level, a touch under the Dec 17 pass (0.15) so voices dominate easily
+const MASTER = 0.104;         // 20% quieter than 0.13 (Petey, Dec 18, 2026) so voices dominate easily
 const MAX_VOICES = 14;        // polyphony cap
 const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
 // C major pentatonic from C5 upward, so any run of quick pickups stays musical.
