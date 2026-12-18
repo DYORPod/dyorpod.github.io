@@ -7,8 +7,8 @@ import { ART } from './art.js';
 import { load, persist, wipe, defaults, sanitize } from './save.js';
 import { createLeaderboard, cleanNickname } from './leaderboard.js';
 import { WORLDS, ROCKETS, UPGRADES, ACHIEVEMENTS, loadoutFrom, totalStars, worldStars } from './content.js';
-import { setSound, soundOn, soundDebug, play as sfx, playEvents, resetRunSound } from './sfx.js?v=069';
-import { createBoardApi, cleanInitials, statusText } from './board-api.js';
+import { setSound, soundOn, soundDebug, play as sfx, playEvents, resetRunSound } from './sfx.js?v=070';
+import { createBoardApi, cleanInitials, statusText } from './board-api.js?v=070';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -67,6 +67,7 @@ function syncHome() {
 }
 function goHome() {
   startSeq++; // a run still waiting on its ticket does not start after Home
+  hideDailyTarget();
   $('#leave').hidden = true; leaveFrom = null;
   state = 'menu'; run = null; pilot = null; input = false;
   $('#pause').hidden = true; $('#results').hidden = true; $('#hud').hidden = true; $('#boss-bar').hidden = true; $('#ready').hidden = true; card.classList.remove('playing');
@@ -233,12 +234,12 @@ function startBoardPoll() { stopBoardPoll(); if (!api.enabled) return; refreshGl
 function stopBoardPoll() { if (boardTimer) clearInterval(boardTimer); boardTimer = 0; boardSeq++; boardBusy = false; }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && screen === 'boards' && state === 'menu') refreshGlobal(true); });
 function fillSettings() { $('#set-board-note').hidden = !api.enabled; $('#set-sound').checked = soundOn(); $('#set-shake').checked = !!save.settings.shake; $('#set-reduced').checked = reduced(); $('#set-nick').value = save.nickname; }
-$('#set-sound').addEventListener('change', (e) => { if (e.target.checked) { setSound(true); sfx('toggleOn'); } else { sfx('toggleOff'); setSound(false); } });
+$('#set-sound').addEventListener('change', (e) => { if (e.target.checked) { setSound(true); sfx('toggleOn'); } else { sfx('toggleOff'); setSound(false); } save.settings.sound = !!e.target.checked; saveNow(); });
 $('#set-shake').addEventListener('change', (e) => { sfx(e.target.checked ? 'toggleOn' : 'toggleOff'); save.settings.shake = e.target.checked; saveNow(); applySettings(); });
 $('#set-reduced').addEventListener('change', (e) => { sfx(e.target.checked ? 'toggleOn' : 'toggleOff'); save.settings.reduced = e.target.checked; saveNow(); applySettings(); });
 $('#set-nick').addEventListener('change', (e) => { const n = cleanNickname(e.target.value); if (n) { save.nickname = n; saveNow(); } e.target.value = save.nickname; });
 let resetArm = 0;
-$('#btn-reset').addEventListener('click', (e) => { if (Date.now() - resetArm < 3000) { wipe(); save = defaults(); saveNow(); e.target.textContent = 'Progress reset'; applySettings(); return; } resetArm = Date.now(); e.target.textContent = 'Tap again to confirm'; });
+$('#btn-reset').addEventListener('click', (e) => { if (Date.now() - resetArm < 3000) { wipe(); save = defaults(); saveNow(); e.target.textContent = 'Progress reset'; applySettings(); setSound(false); return; } resetArm = Date.now(); e.target.textContent = 'Tap again to confirm'; });
 $('#btn-daily').addEventListener('click', () => startDaily());
 $('#btn-endless').addEventListener('click', () => startEndless());
 $('#btn-daily-copy').addEventListener('click', () => { const r = save.daily[todayKey()]; if (r && r.share) copy(r.share, $('#btn-daily-copy')); });
@@ -254,6 +255,7 @@ function begin(lvl, loadout, ctx) {
   $('#ready').hidden = false; state = 'ready'; card.classList.add('playing');
   buildShields(); updateHUD(true); card.focus({ preventScroll: true });
   R.accent = ctx.accent || THEME.palette.bright;
+  loadDailyTarget();
   syncHome();
 }
 function startLevel(id, carry) {
@@ -285,6 +287,35 @@ let lastHud = {};
 function carryIn() { return runCtx && runCtx.mode === 'campaign' ? (runCtx.carry || 0) : 0; }
 let lastLevelScore = 0, lastCleared = false;
 function runCarryAfter() { return carryIn() + (lastCleared ? lastLevelScore : 0); }
+// Daily #1 target chip (owner approved, Dec 18): during a Daily run only, show today's global Daily #1 score to beat.
+// Read through the existing board client without blocking the run. Stays hidden in Campaign and Endless, when the board is
+// off or offline, and when nobody has posted a Daily score yet today.
+let dailyTop = null, dailyTopSeq = 0;
+function hideDailyTarget() { dailyTop = null; dailyTopSeq++; const t = $('#hud-target'); t.hidden = true; t.classList.remove('beat'); }
+async function loadDailyTarget() {
+  hideDailyTarget();
+  if (!runCtx || runCtx.mode !== 'daily' || !api.enabled) return;
+  const seq = dailyTopSeq, ctx = runCtx;
+  let r = null;
+  try { r = await api.board('daily', 1); } catch (e) { r = null; }
+  if (seq !== dailyTopSeq || ctx !== runCtx || !runCtx || runCtx.mode !== 'daily') return;
+  if (!r || !r.ok || !Array.isArray(r.entries) || !r.entries.length) return;
+  const top = r.entries[0] && r.entries[0].score;
+  if (!Number.isFinite(top) || top <= 0) return;
+  dailyTop = Math.round(top);
+  updateDailyTarget();
+}
+function updateDailyTarget() {
+  const t = $('#hud-target');
+  // Shown once the run is under way (playing or paused). Hidden on the ready screen, where the Daily title card sits under the HUD.
+  if (dailyTop === null || !runCtx || runCtx.mode !== 'daily' || !run || (state !== 'play' && state !== 'paused')) { if (!t.hidden) t.hidden = true; return; }
+  const beat = totalScore(run) > dailyTop;
+  const txt = beat ? 'NEW #1!' : 'DAILY #1: ' + fmt(dailyTop);
+  if (t.textContent !== txt) t.textContent = txt;
+  t.classList.toggle('beat', beat);
+  if (t.hidden) t.hidden = false;
+}
+
 function updateHUD(force) {
   const sc = carryIn() + totalScore(run), m = run.mult;
   if (force || sc !== lastHud.sc) { $('#hud-score').textContent = fmt(sc); lastHud.sc = sc; }
@@ -295,6 +326,7 @@ function updateHUD(force) {
   const p = level.boss ? (1 - run.boss.hp / run.boss.maxHp) : isFinite(level.length) ? Math.min(1, run.d / level.length) : 0;
   $('#hud-prog').style.width = (p * 100).toFixed(1) + '%';
   if (level.boss) $('#boss-hp').style.width = (run.boss.hp / run.boss.maxHp * 100).toFixed(1) + '%';
+  updateDailyTarget();
 }
 
 function pause(why) {
@@ -303,6 +335,7 @@ function pause(why) {
 }
 function resume() { if (state !== 'paused') return; $('#pause').hidden = true; state = run.tick > 0 ? 'play' : 'ready'; if (state === 'ready') $('#ready').hidden = false; acc = 0; input = false; card.focus({ preventScroll: true }); }
 function quit() {
+  hideDailyTarget();
   state = 'menu'; run = null; $('#pause').hidden = true; $('#results').hidden = true; $('#hud').hidden = true; $('#boss-bar').hidden = true; $('#ready').hidden = true; card.classList.remove('playing');
   show(runCtx && runCtx.mode === 'campaign' ? 'levels' : runCtx ? runCtx.mode : 'title');
 }
@@ -321,6 +354,7 @@ function copy(text, btn) { const done = () => { const o = btn.textContent; btn.t
 const THRUST = new Set(['Space', 'ArrowUp', 'KeyW']);
 function press() { const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount && !notFieldSel(sel)) sel.removeAllRanges(); if (state === 'ready') { state = 'play'; $('#ready').hidden = true; sfx('start'); } else if (state === 'play' && !input) sfx('thrust'); if (state === 'play') input = true; }
 window.addEventListener('keydown', (e) => {
+  if (!e.isTrusted) return; // Ignore script generated events (light anticheat)
   if (e.target && e.target.tagName === 'INPUT') return;
   if (!e.repeat) held.add(e.code);
   if (THRUST.has(e.code)) {
@@ -334,11 +368,26 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Enter' && state === 'over') { e.preventDefault(); $('#btn-next').hidden ? restart() : $('#btn-next').click(); }
 });
 // Results buttons ignore clicks during the guard too, so a Space or Enter that lands on a focused button cannot skip the summary.
-document.getElementById('results').addEventListener('click', (e) => { if (state === 'over' && performance.now() - resultsAt <= RESULTS_GUARD_MS) { e.stopPropagation(); e.preventDefault(); } }, true);
-window.addEventListener('keyup', (e) => { held.delete(e.code); if (held.size === 0) needRelease = false; if (THRUST.has(e.code)) input = false; });
+// Tap anywhere to retry (owner approved, Dec 18): a tap on the results background retries after a 500 ms lockout, so the
+// 650 ms button guard does not hold those background taps back.
+document.getElementById('results').addEventListener('click', (e) => { if (state === 'over' && performance.now() - resultsAt <= RESULTS_GUARD_MS && !(tapRetryEligible(e) && performance.now() - resultsAt > TAP_RETRY_MS)) { e.stopPropagation(); e.preventDefault(); } }, true);
+const TAP_RETRY_MS = 500;
+const TAP_RETRY_SKIP = 'button, a, input, label, form, select, textarea, .lb-submit, .gsub, [role=button]';
+// A tap only counts if it started on the results screen after the lockout. A hold left over from flying, which ends when
+// the finger lifts on the results, started during play and never retries.
+let tapRetryFrom = 0;
+function tapRetryEligible(e) { return state === 'over' && !(e.target && e.target.closest && e.target.closest(TAP_RETRY_SKIP)); }
+document.getElementById('results').addEventListener('pointerdown', (e) => { tapRetryFrom = tapRetryEligible(e) && performance.now() - resultsAt > TAP_RETRY_MS ? performance.now() : 0; }, true);
+document.getElementById('results').addEventListener('click', (e) => {
+  const from = tapRetryFrom; tapRetryFrom = 0;
+  if (!from || !tapRetryEligible(e) || performance.now() - resultsAt <= TAP_RETRY_MS) return;
+  if (!$('#leave').hidden) return;
+  restart();
+});
+window.addEventListener('keyup', (e) => { if (!e.isTrusted) return; held.delete(e.code); if (held.size === 0) needRelease = false; if (THRUST.has(e.code)) input = false; });
 window.addEventListener('blur', () => { held.clear(); needRelease = false; });
-playLayer.addEventListener('pointerdown', (e) => { if (state !== 'ready' && state !== 'play') return; e.preventDefault(); try { playLayer.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } press(); });
-const release = () => { input = false; };
+playLayer.addEventListener('pointerdown', (e) => { if (!e.isTrusted) return; if (state !== 'ready' && state !== 'play') return; e.preventDefault(); try { playLayer.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } press(); });
+const release = (e) => { if (e && !e.isTrusted) return; input = false; };
 playLayer.addEventListener('pointerup', release); playLayer.addEventListener('pointercancel', release); playLayer.addEventListener('lostpointercapture', release);
 playLayer.addEventListener('contextmenu', (e) => e.preventDefault());
 // iOS Safari: a long press starts text selection and the Copy callout, which cancels the touch and drops thrust mid climb.
@@ -504,6 +553,7 @@ function loop(ts) {
 }
 
 applySettings();
+if (save.settings.sound) setSound(true); // restore the player's saved Sound choice (first time visitors stay OFF)
 R.preloadSkin(rocketDef().id);
 show('title');
 loadSprites().then((sp) => { Object.assign(R.sp, sp); if (screen === 'hangar') fillHangar(); });

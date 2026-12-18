@@ -333,3 +333,11 @@ a.kicker::after{content:"\203A";font-size:14px;line-height:1;opacity:0;transitio
 a.kicker:hover,a.kicker:focus-visible{color:#f0c46a;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 a.kicker:hover::after,a.kicker:focus-visible::after{opacity:1;transform:translateX(2px)}
 a.kicker:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+
+/* Gameplay polish (owner approved, Dec 18): Daily #1 target chip under the HUD, and a tap to retry hint on touch screens. */
+.hud-target{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);z-index:6;pointer-events:none;padding:2px 9px;border-radius:var(--radius-pill);border:1px solid #a8bcc159;background:rgba(6,24,33,.78);color:var(--t2);font-family:var(--font-display);font-size:10px;font-weight:700;letter-spacing:.08em;line-height:1.4;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hud-target.beat{color:var(--gold);border-color:#e4b04899}
+.hud-target[hidden]{display:none}
+#results .tap-hint{display:none}
+@media (pointer:coarse){#results .keys:not(.tap-hint){display:none}#results .tap-hint{display:block;font-size:11px}}
+@container (max-height:420px){#results .tap-hint{font-size:10px}}

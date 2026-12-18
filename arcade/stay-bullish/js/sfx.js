@@ -1,6 +1,6 @@
 // Stay Bullish sound cues (subtle sound effects pass, Dec 18, 2026; builds on the Dec 17 local sound pass).
 // Pure Web Audio API synthesis: no audio files, no network requests, no CSP change.
-// OFF by default on every load and never saved. No AudioContext exists until the player turns sound on.
+// OFF by default for first time visitors. The player's own Sound choice is saved on this device by save.js (owner approved, Dec 18). No AudioContext exists until the player turns sound on.
 // Podcast friendly mix: every cue is a soft, warm, low passed tone with a smooth attack and release, so nothing
 // clicks, buzzes or booms, and spoken voices in the DYOR podcast always sit on top of the game.
 
