@@ -28,7 +28,7 @@
 <link rel="icon" href="/favicon.ico?v=2" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2">
-<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/game.css?v=070">
 </head>
 <body>
 <div class="sb-card" id="sb" tabindex="0" aria-label="Stay Bullish, a DYOR arcade game">
@@ -42,6 +42,7 @@
     <div class="hud-cell shields" id="hud-shields" aria-label="Shields"></div>
     <button class="icon-btn" id="btn-pause" aria-label="Pause"><span class="pause-ico" aria-hidden="true"></span></button>
     <div class="hud-prog"><i id="hud-prog"></i></div>
+    <div class="hud-target" id="hud-target" hidden aria-live="off"></div>
   </header>
   <div class="boss-bar" id="boss-bar" hidden><span id="boss-name">THE RUMOR MILL</span><div><i id="boss-hp"></i></div></div>
   <div class="ready" id="ready" hidden><strong id="ready-title">Level 1</strong><span id="ready-sub">Hold to launch</span><small>Space, Up or W. Or press and hold anywhere.</small></div>
@@ -145,7 +146,7 @@
   <section class="screen" data-screen="settings" hidden>
     <div class="bar"><button class="back" data-go="title" aria-label="Back">Back</button><h2>Settings</h2></div>
     <div class="panel set">
-      <label class="tog"><span>Sound<small>Off by default so the podcast stays clear. This visit only.</small></span><input type="checkbox" id="set-sound"></label>
+      <label class="tog"><span>Sound<small>Off by default so the podcast stays clear. Saved on this device.</small></span><input type="checkbox" id="set-sound"></label>
       <label class="tog"><span>Screen shake<small>Small shake when you are hit</small></span><input type="checkbox" id="set-shake"></label>
       <label class="tog"><span>Reduced motion<small>Follows your device setting</small></span><input type="checkbox" id="set-reduced"></label>
       <label class="nick"><span>Name on leaderboard<small>Up to 12 letters or numbers</small></span><input id="set-nick" maxlength="12" autocomplete="off" spellcheck="false"></label>
@@ -177,6 +178,7 @@
       <div class="row2"><button class="btn sec" id="btn-retry">Retry</button><button class="btn sec" id="btn-menu">Levels</button></div>
       <button class="btn sec sm" id="btn-copy" hidden>Copy result</button>
       <small class="keys">Space to retry</small>
+      <small class="keys tap-hint" id="res-tap-hint">Tap anywhere or press Space to retry</small>
     </div>
   </div>
 
@@ -190,6 +192,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 </div>
-<script type="module" src="js/main.js?v=069"></script>
+<script type="module" src="js/main.js?v=070"></script>
 </body>
 </html>

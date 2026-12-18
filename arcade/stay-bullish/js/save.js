@@ -5,7 +5,7 @@ const KEY = 'dyor-stay-bullish-v1';
 export function defaults() {
   return { v: 1, levels: {}, endless: { best: 0, meters: 0 }, daily: {}, bank: 0,
     stats: { sparks: 0, nearMisses: 0, runs: 0, clears: 0 }, rockets: ['o'], rocket: 'o', upgrades: {}, achievements: {}, bestScore: 0,
-    settings: { shake: true, reduced: null }, nickname: 'YOU', initials: '', boards: { endless: [], daily: {} } };
+    settings: { shake: true, reduced: null, sound: false }, nickname: 'YOU', initials: '', boards: { endless: [], daily: {} } };
 }
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : d);
@@ -41,7 +41,8 @@ export function sanitize(s) {
     stats: { sparks: num(st.sparks, 0), nearMisses: num(st.nearMisses, 0), runs: num(st.runs, 0), clears: num(st.clears, 0) },
     rockets, rocket: typeof s.rocket === 'string' && rockets.includes(mig(s.rocket)) ? mig(s.rocket) : 'o',
     upgrades: flags(s.upgrades), achievements: flags(s.achievements),
-    settings: { shake: typeof se.shake === 'boolean' ? se.shake : true, reduced: typeof se.reduced === 'boolean' ? se.reduced : null },
+    // Sound (owner approved, Dec 18): OFF for first time visitors and for saves made before this setting existed. Saved on this device only.
+    settings: { shake: typeof se.shake === 'boolean' ? se.shake : true, reduced: typeof se.reduced === 'boolean' ? se.reduced : null, sound: se.sound === true },
     nickname: s.nickname === 'YOU' ? 'YOU' : (cleanNickname(s.nickname) || 'YOU'),
     initials: typeof s.initials === 'string' && /^[A-Z0-9]{3}$/.test(s.initials) ? s.initials : '',
     boards: { endless: cleanRows(bd.endless), daily: bdaily },
