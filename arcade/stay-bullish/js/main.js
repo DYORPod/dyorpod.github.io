@@ -7,7 +7,7 @@ import { ART } from './art.js';
 import { load, persist, wipe, defaults, sanitize } from './save.js';
 import { createLeaderboard, cleanNickname } from './leaderboard.js';
 import { WORLDS, ROCKETS, UPGRADES, ACHIEVEMENTS, loadoutFrom, totalStars, worldStars } from './content.js';
-import { setSound, soundOn, soundDebug, play as sfx, playEvents, resetRunSound } from './sfx.js';
+import { setSound, soundOn, soundDebug, play as sfx, playEvents, resetRunSound } from './sfx.js?v=083';
 import { createBoardApi, cleanInitials, statusText } from './board-api.js';
 
 const $ = (s) => document.querySelector(s);
