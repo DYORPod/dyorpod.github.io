@@ -233,7 +233,7 @@ html.embed.wide .home-btn{left:calc((100% - var(--sb-col, 100%)) / 2 + 10px)}
 .sb-card.results-open #results .breakdown{font-size:11px;line-height:1.25}
 .sb-card.results-open #results .btn{min-height:36px;padding:6px 16px}
 }
-/* Global leaderboard (Phase 2, local build): optional submit row on Daily and Endless results, and the global board on High Scores. */
+/* Global leaderboard (Phase 2, local build): optional submit row on Daily and Endless results, and the global board on the Leaderboard. */
 .gsub{display:grid;gap:4px}
 .gsub-row{display:flex;align-items:center;justify-content:center;gap:8px}
 .gsub-row label{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--t2)}
@@ -279,3 +279,57 @@ html.embed.wide .sb-card.results-open #results .btn{min-height:40px;padding:7px 
 /* Boards: end the scroll area above the Home strip with a clear gap, and fade the last 14 px so a cut line reads as "scroll for more", not as text under the Home icon. */
 .screen[data-screen="boards"]{bottom:74px;padding-bottom:22px;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 14px),transparent)}
 }
+
+/* Title card upgrade (owner approved, Dec 18): 3 chip stat bar (stars, sparks, personal best) above the footer links.
+   Icon on the left, bold number over a small label on the right, so six digit numbers fit on narrow phones. */
+.title-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tchip{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;align-content:center;justify-content:center;align-items:center;column-gap:7px;row-gap:2px;min-width:0;min-height:44px;padding:5px 8px;border-radius:var(--radius-tile);border:1px solid #a8bcc159;background:rgba(8,30,40,.78);box-shadow:inset 0 1px 0 rgba(245,250,250,.05)}
+.tchip-ico{grid-row:1 / span 2;width:20px;height:20px}
+.tchip b{font-family:var(--font-display);font-weight:700;font-size:17px;line-height:1;letter-spacing:-.01em;color:var(--t1);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tchip small{font-size:9.5px;font-weight:600;line-height:1;letter-spacing:.08em;text-transform:uppercase;color:var(--t2);white-space:nowrap}
+.tchip.stars{border-color:#e4b04859}.tchip.best{border-color:#e4b04859}.tchip.sparks{border-color:#31d1c659}
+.title-foot{justify-content:flex-end;margin-top:-4px}
+.title-foot>span{display:flex;gap:14px}
+.row3 .btn{white-space:nowrap;min-width:0}
+@container (max-width:400px){
+.row3{gap:6px}
+.row3 .btn.sm{padding:8px 4px;font-size:12.5px}
+.title-stats{gap:6px}
+.tchip{column-gap:5px;padding:5px 4px}
+.tchip-ico{width:17px;height:17px}
+.tchip b{font-size:15px}
+.tchip small{font-size:8.5px;letter-spacing:.05em}
+}
+@container (max-width:330px){
+.row3{gap:5px}
+.row3 .btn.sm{padding:8px 2px;font-size:11.5px}
+}
+
+/* Title card upgrade, compact cards (Dec 18): the 3 chip stat bar adds height at the bottom, and the title screen stacks
+   from the bottom, so on short phone cards the "Stay Bullish" headline was pushed up into "DYOR ARCADE". Tighten the vertical
+   spacing and headline size on short cards so the headline sits clearly below the brand line. Desktop cards are taller and unchanged. */
+@container (max-height:560px){
+.screen.title{gap:6px;padding-bottom:8px}
+.screen.title h1{font-size:clamp(34px,11.5cqw,44px)}
+.screen.title .lede{margin-bottom:0;line-height:1.35}
+.screen.title .stack{gap:8px}
+.screen.title .tchip{min-height:38px;padding-top:3px;padding-bottom:3px}
+.screen.title .title-foot{margin-top:-6px}
+.screen.title .title-foot .link{padding-top:6px;padding-bottom:6px}
+}
+/* Very short cards (small phones such as 320x568, card under 420 px tall): tighten a little more so the headline still clears DYOR ARCADE. */
+@container (max-height:420px){
+.screen.title{gap:4px;padding-bottom:4px}
+.screen.title h1{font-size:30px}
+.screen.title .lede{font-size:13px}
+.screen.title .stack{gap:6px}
+.screen.title .disc{font-size:10.5px}
+.screen.title .tchip{min-height:34px}
+.screen.title .btn,.screen.title .btn.sm{min-height:40px}
+}
+/* DYOR ARCADE eyebrow on the title card links to the /arcade/ hub (target _top so the homepage embed breaks out on tap). */
+a.kicker{display:inline-flex;align-items:center;gap:3px;min-height:28px;padding:4px 6px;margin:-4px -6px;border-radius:6px;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .15s}
+a.kicker::after{content:"\203A";font-size:14px;line-height:1;opacity:0;transition:transform .15s var(--ease-out),opacity .15s}
+a.kicker:hover,a.kicker:focus-visible{color:#f0c46a;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+a.kicker:hover::after,a.kicker:focus-visible::after{opacity:1;transform:translateX(2px)}
+a.kicker:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
