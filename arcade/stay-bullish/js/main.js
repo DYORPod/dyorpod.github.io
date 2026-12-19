@@ -4,12 +4,12 @@ import { WORLD1, WORLD_LEVELS, ALL_LEVELS, PLAYABLE_WORLDS, BOSSES, levelDef, bu
 import { createRun, step, stars, totalScore, TICK, STANDARD_LOADOUT } from './sim.js';
 import { Renderer } from './render.js';
 import { ART } from './art.js';
-import { load, persist, wipe, defaults, sanitize } from './save.js?v=074';
+import { load, persist, wipe, defaults, sanitize } from './save.js?v=075';
 import { createLeaderboard, cleanNickname } from './leaderboard.js';
 import { WORLDS, ROCKETS, UPGRADES, ACHIEVEMENTS, loadoutFrom, totalStars, worldStars } from './content.js';
-import { setSound, soundOn, soundDebug, play as sfx, playEvents, resetRunSound } from './sfx.js?v=074';
-import { createBoardApi, statusText } from './board-api.js?v=074';
-import { validateUsername, usernameHint, boardLabel, namesMatch, cleanPlayerToken } from './username.js?v=074';
+import { setSound, soundOn, soundDebug, play as sfx, playEvents, resetRunSound } from './sfx.js?v=075';
+import { createBoardApi, statusText } from './board-api.js?v=075';
+import { validateUsername, usernameHint, boardLabel, namesMatch, cleanPlayerToken } from './username.js?v=075';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -530,7 +530,10 @@ function setupGlobalSubmit(sc) {
   $('#gsub-user').value = name;
   $('#gsub-user').readOnly = !!name;
   $('#gsub-change').hidden = !name;
-  msg.textContent = 'Submitting is optional. Your username and score will be shown publicly. See dyorpod.com/privacy.';
+  msg.textContent = '';
+  msg.append('Submitting is optional. Your username and score will be shown publicly. Please use a handle, not your real name. ');
+  const priv = document.createElement('a'); priv.href = '/privacy'; priv.target = '_top'; priv.textContent = 'Privacy';
+  msg.appendChild(priv);
 }
 function rememberIdentity(username, playerToken) {
   if (username) save.username = username;
@@ -602,6 +605,7 @@ function openUsernameModal() {
   unameReturn = document.activeElement;
   fillUsernameModal();
   $('#uname').hidden = false;
+  const dlg = $('#uname .dialog'); if (dlg) dlg.scrollTop = 0;
   $('#uname-input').focus({ preventScroll: true });
   if ($('#uname-input').value) queueUsernameCheck($('#uname-input').value);
 }

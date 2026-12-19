@@ -253,7 +253,7 @@ html.embed.wide .home-btn{left:calc((100% - var(--sb-col, 100%)) / 2 + 10px)}
 .gstatus{margin:6px 0 4px}
 .gstatus.err{color:var(--dyor-coral)}
 .gpriv{font-size:11px;line-height:1.4}
-.gpriv a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.gpriv a,.gsub-msg a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 #results .gsub-row .btn,.sb-card.results-open #results .gsub-row .btn{min-height:38px;padding:6px 14px}
 .sb-card.results-open #results #gsub-user{min-height:36px}
 .sb-card.results-open #results .gsub-msg{font-size:11px}
@@ -399,11 +399,12 @@ html.embed.wide .sb-card.results-open #results #res-actions .btn{min-width:0;pad
 }
 @container (max-height:560px){
 #uname.overlay{padding:8px;align-items:start}
-.uname-dialog{gap:5px;padding:12px 12px 10px}
-.uname-dialog h2{font-size:20px}
-.uname-dialog .sub{font-size:12px}
-.uname-help,.uname-note,.uname-status{font-size:11px;line-height:1.3}
-.uname-field input{min-height:40px}
-.uname-dialog .btn{min-height:40px}
+.uname-dialog{gap:4px;padding:10px 12px 8px}
+.uname-dialog h2{font-size:18px}
+.uname-dialog .sub{font-size:12px;line-height:1.3}
+.uname-help,.uname-note,.uname-status{font-size:11px;line-height:1.25}
+.uname-field input{min-height:38px}
+.uname-dialog .btn{min-height:38px}
+.uname-xfer{gap:4px;padding-top:2px}
 .uname-dialog .keys{display:none}
 }

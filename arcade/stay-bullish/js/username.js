@@ -22,6 +22,8 @@ const BLOCK_WORDS = [
   'PORN', 'PENIS', 'VAGINA', 'ANUS', 'SEMEN', 'DILDO', 'TWAT', 'WANK', 'JIZZ', 'CUMSHOT',
   'FAGGOT', 'NIGGER', 'NIGGA', 'RETARD', 'TRANNY', 'KIKE', 'CHINK', 'SPIC', 'NEGRO',
 ];
+// Whole token only, so snip and catnip stay allowed.
+const BLOCK_TOKENS = ['ADOLF', 'ADOLPH', 'HONKY', 'GYPSY', 'CRACKER', 'NIP'];
 const RESERVED = [
   'DYOR', 'DYORPOD', 'ADMIN', 'MOD', 'MODERATOR', 'OFFICIAL', 'STAFF', 'PETEY', 'PETEYK', 'PETER',
   'KNOCHEL', 'OWNER', 'SYSTEM', 'SUPPORT', 'HELP',
@@ -38,11 +40,16 @@ export function formatUsername(raw) {
   return { ok: true, username: s };
 }
 
-function blockedFolded(folded) {
+function nameTokens(raw) {
+  return String(raw || '').split(/[_-]+/).map((part) => foldName(part)).filter(Boolean);
+}
+
+function blockedFolded(folded, raw) {
   if (!folded) return false;
-  if (BLOCK_EXACT.includes(folded) || BLOCK_WORDS.includes(folded) || BLOCK_SEVERE.includes(folded)) return true;
+  if (BLOCK_EXACT.includes(folded) || BLOCK_WORDS.includes(folded) || BLOCK_SEVERE.includes(folded) || BLOCK_TOKENS.includes(folded)) return true;
   for (const w of BLOCK_SEVERE) if (folded.includes(w)) return true;
   for (const w of BLOCK_WORDS) if (w.length >= 4 && folded.includes(w)) return true;
+  for (const tok of nameTokens(raw)) if (BLOCK_TOKENS.includes(tok)) return true;
   // Short severe fragments still catch leetspeak spellings inside a longer handle.
   for (const w of ['NIG', 'FAG', 'KKK', 'FGT']) if (folded.includes(w)) return true;
   return false;
@@ -62,7 +69,7 @@ export function validateUsername(raw) {
   if (!fmt.ok) return fmt;
   const folded = foldName(fmt.username);
   if (reservedFolded(folded)) return { ok: false, error: 'reserved' };
-  if (blockedFolded(folded)) return { ok: false, error: 'blocked' };
+  if (blockedFolded(folded, fmt.username)) return { ok: false, error: 'blocked' };
   return { ok: true, username: fmt.username };
 }
 
