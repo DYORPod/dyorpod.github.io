@@ -1,11 +1,12 @@
-// Device only save. One localStorage key, no cookies, no network. initials: last 3 character initials used on the global board.
+// Device only save. One localStorage key, no cookies, no network. username and playerToken: claimed global board handle.
 // load() type checks every field so a corrupt or tampered save falls back to defaults instead of breaking a screen.
 import { cleanNickname } from './leaderboard.js';
+import { formatUsername, cleanPlayerToken } from './username.js?v=074';
 const KEY = 'dyor-stay-bullish-v1';
 export function defaults() {
   return { v: 1, levels: {}, endless: { best: 0, meters: 0 }, daily: {}, bank: 0,
     stats: { sparks: 0, nearMisses: 0, runs: 0, clears: 0 }, rockets: ['o'], rocket: 'o', upgrades: {}, achievements: {}, bestScore: 0,
-    settings: { shake: true, reduced: null, sound: false }, nickname: 'YOU', initials: '', boards: { endless: [], daily: {} } };
+    settings: { shake: true, reduced: null, sound: false }, nickname: 'YOU', initials: '', username: '', playerToken: '', boards: { endless: [], daily: {} } };
 }
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : d);
@@ -35,6 +36,7 @@ export function sanitize(s) {
   const bd = isObj(s.boards) ? s.boards : {};
   const bdaily = {}; if (isObj(bd.daily)) for (const [k, v] of Object.entries(bd.daily)) if (/^\d{8}$/.test(k)) bdaily[k] = cleanRows(v);
   const st = isObj(s.stats) ? s.stats : {}, se = isObj(s.settings) ? s.settings : {}, en = isObj(s.endless) ? s.endless : {};
+  const claimed = formatUsername(s.username);
   return {
     v: 1, levels, daily, bank: num(s.bank, 0),
     endless: { best: num(en.best, 0), meters: num(en.meters, 0) },
@@ -45,6 +47,8 @@ export function sanitize(s) {
     settings: { shake: typeof se.shake === 'boolean' ? se.shake : true, reduced: typeof se.reduced === 'boolean' ? se.reduced : null, sound: se.sound === true },
     nickname: s.nickname === 'YOU' ? 'YOU' : (cleanNickname(s.nickname) || 'YOU'),
     initials: typeof s.initials === 'string' && /^[A-Z0-9]{3}$/.test(s.initials) ? s.initials : '',
+    username: claimed.ok ? claimed.username : '',
+    playerToken: cleanPlayerToken(s.playerToken),
     boards: { endless: cleanRows(bd.endless), daily: bdaily },
     // Personal best (owner approved, Dec 18): highest single run score across Campaign, Daily and Endless, kept on this device.
     // Returning players start from the best already in their save: Endless best, every Daily best, every level best, and the
@@ -61,8 +65,28 @@ function bestOf(s, levels, daily, en, bd, bdaily) {
   return m;
 }
 export function load() {
-  try { const raw = localStorage.getItem(KEY); if (!raw) return defaults(); return sanitize(JSON.parse(raw)); }
-  catch (e) { return defaults(); }
+  try {
+    const raw = localStorage.getItem(KEY);
+    const s = raw ? sanitize(JSON.parse(raw)) : defaults();
+    if (!s.username || !s.playerToken) {
+      try {
+        const u = JSON.parse(localStorage.getItem(KEY + '-user') || 'null');
+        if (u && typeof u === 'object') {
+          const claimed = formatUsername(u.username), tok = cleanPlayerToken(u.playerToken);
+          if (claimed.ok && tok) { s.username = claimed.username; s.playerToken = tok; }
+        }
+      } catch (e) { /* ignore a corrupt handle record */ }
+    }
+    return s;
+  } catch (e) { return defaults(); }
 }
-export function persist(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch (e) { return false; } }
-export function wipe() { try { localStorage.removeItem(KEY); } catch (e) { /* storage blocked */ } }
+export function persist(s) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s));
+    // Claimed handle kept as { username, playerToken } for this device. No cookies, no email, no account.
+    if (s && s.username && s.playerToken) localStorage.setItem(KEY + '-user', JSON.stringify({ username: s.username, playerToken: s.playerToken }));
+    else localStorage.removeItem(KEY + '-user');
+    return true;
+  } catch (e) { return false; }
+}
+export function wipe() { try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-user'); } catch (e) { /* storage blocked */ } }

@@ -4,11 +4,12 @@ import { WORLD1, WORLD_LEVELS, ALL_LEVELS, PLAYABLE_WORLDS, BOSSES, levelDef, bu
 import { createRun, step, stars, totalScore, TICK, STANDARD_LOADOUT } from './sim.js';
 import { Renderer } from './render.js';
 import { ART } from './art.js';
-import { load, persist, wipe, defaults, sanitize } from './save.js';
+import { load, persist, wipe, defaults, sanitize } from './save.js?v=074';
 import { createLeaderboard, cleanNickname } from './leaderboard.js';
 import { WORLDS, ROCKETS, UPGRADES, ACHIEVEMENTS, loadoutFrom, totalStars, worldStars } from './content.js';
-import { setSound, soundOn, soundDebug, play as sfx, playEvents, resetRunSound } from './sfx.js?v=072';
-import { createBoardApi, cleanInitials, statusText } from './board-api.js?v=072';
+import { setSound, soundOn, soundDebug, play as sfx, playEvents, resetRunSound } from './sfx.js?v=074';
+import { createBoardApi, statusText } from './board-api.js?v=074';
+import { validateUsername, usernameHint, boardLabel, namesMatch, cleanPlayerToken } from './username.js?v=074';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -68,6 +69,7 @@ function syncHome() {
 function goHome() {
   startSeq++; // a run still waiting on its ticket does not start after Home
   hideDailyTarget();
+  closeUsernameModal();
   $('#leave').hidden = true; leaveFrom = null;
   state = 'menu'; run = null; pilot = null; input = false;
   $('#pause').hidden = true; $('#results').hidden = true; $('#hud').hidden = true; $('#boss-bar').hidden = true; $('#ready').hidden = true; card.classList.remove('playing');
@@ -99,6 +101,16 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-go
 
 function fillTitle() {
   $('#title-stars').textContent = fmt(totalStars(save)); $('#title-sparks').textContent = fmt(save.bank); $('#title-best').textContent = fmt(save.bestScore || 0);
+  syncUsernameBtn();
+}
+function claimedName() { return save.username || ''; }
+function syncUsernameBtn() {
+  const b = $('#btn-username'); if (!b) return;
+  const name = claimedName();
+  b.classList.toggle('claimed', !!name);
+  b.textContent = name || 'Create Username';
+  b.title = name ? 'Username: ' + name : 'Create Username';
+  b.setAttribute('aria-label', name ? 'Username ' + name + '. View or edit.' : 'Create Username');
 }
 function fillMap() {
   $('#map-stars').textContent = totalStars(save) + ' / 750';
@@ -171,7 +183,7 @@ async function fillBoardList(ol, mode, key, limit) {
   ol.innerHTML = '';
   if (!rows.length) { ol.appendChild(el('li', 'empty', 'NO SCORES YET')); return; }
   for (const r of rows) { const d = new Date(r.date); // Built with textContent only: nicknames are never parsed as HTML.
-    const li = el('li'); for (const [cls, txt] of [['rk', String(r.rank)], ['', String(r.nickname)], ['sc', fmt(r.score)], ['dt', d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase()]]) { const sp = el('span', cls); sp.textContent = txt; li.appendChild(sp); } ol.appendChild(li); }
+    const li = el('li'); for (const [cls, txt] of [['rk', String(r.rank)], ['nm', String(r.nickname)], ['sc', fmt(r.score)], ['dt', d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase()]]) { const sp = el('span', cls); sp.textContent = txt; li.appendChild(sp); } ol.appendChild(li); }
 }
 function fillDaily() {
   const k = todayKey(); const rec = save.daily[k];
@@ -211,7 +223,9 @@ function renderGlobal(mode, r) {
     for (const e of r.entries) {
       const d = new Date(e.at);
       const when = mode === 'daily' ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase();
-      const li = el('li'); for (const [cls, txt] of [['rk', String(e.rank)], ['', String(e.initials)], ['sc', fmt(e.score)], ['dt', when]]) { const sp = el('span', cls); sp.textContent = txt; li.appendChild(sp); } ol.appendChild(li);
+      const label = boardLabel(e);
+      const li = el('li'); if (namesMatch(label, claimedName()) || namesMatch(e.initials, claimedName())) li.classList.add('me');
+      for (const [cls, txt] of [['rk', String(e.rank)], ['nm', label], ['sc', fmt(e.score)], ['dt', when]]) { const sp = el('span', cls); sp.textContent = txt; li.appendChild(sp); } ol.appendChild(li);
     }
     st.textContent = mode === 'daily' ? 'Today in Pacific time. Resets at midnight Pacific. For fun.' : 'Best Endless runs of all time. For fun.';
     st.classList.remove('err');
@@ -239,7 +253,7 @@ $('#set-shake').addEventListener('change', (e) => { sfx(e.target.checked ? 'togg
 $('#set-reduced').addEventListener('change', (e) => { sfx(e.target.checked ? 'toggleOn' : 'toggleOff'); save.settings.reduced = e.target.checked; saveNow(); applySettings(); });
 $('#set-nick').addEventListener('change', (e) => { const n = cleanNickname(e.target.value); if (n) { save.nickname = n; saveNow(); } e.target.value = save.nickname; });
 let resetArm = 0;
-$('#btn-reset').addEventListener('click', (e) => { if (Date.now() - resetArm < 3000) { wipe(); save = defaults(); saveNow(); e.target.textContent = 'Progress reset'; applySettings(); setSound(false); return; } resetArm = Date.now(); e.target.textContent = 'Tap again to confirm'; });
+$('#btn-reset').addEventListener('click', (e) => { if (Date.now() - resetArm < 3000) { wipe(); save = defaults(); saveNow(); e.target.textContent = 'Progress reset'; applySettings(); setSound(false); syncUsernameBtn(); return; } resetArm = Date.now(); e.target.textContent = 'Tap again to confirm'; });
 $('#btn-daily').addEventListener('click', () => startDaily());
 $('#btn-endless').addEventListener('click', () => startEndless());
 $('#btn-daily-copy').addEventListener('click', () => { const r = save.daily[todayKey()]; if (r && r.share) copy(r.share, $('#btn-daily-copy')); });
@@ -355,6 +369,10 @@ const THRUST = new Set(['Space', 'ArrowUp', 'KeyW']);
 function press() { const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount && !notFieldSel(sel)) sel.removeAllRanges(); if (state === 'ready') { state = 'play'; $('#ready').hidden = true; sfx('start'); } else if (state === 'play' && !input) sfx('thrust'); if (state === 'play') input = true; }
 window.addEventListener('keydown', (e) => {
   if (!e.isTrusted) return; // Ignore script generated events (light anticheat)
+  if (!$('#uname').hidden) {
+    if (e.code === 'Escape') { e.preventDefault(); closeUsernameModal(); return; }
+    if (e.target && e.target.tagName === 'INPUT') return;
+  }
   if (e.target && e.target.tagName === 'INPUT') return;
   if (!e.repeat) held.add(e.code);
   if (THRUST.has(e.code)) {
@@ -363,7 +381,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'KeyP') { if (state === 'paused') { resume(); sfx('resume'); } else if (state === 'play' || state === 'ready') { pause(); sfx('pause'); } }
   // Escape (desktop): closes the leave confirm, otherwise acts like the Home button.
-  if (e.code === 'Escape') { e.preventDefault(); if (state === 'leaving') keepPlaying(); else if (!(state === 'menu' && screen === 'title')) homePressed(); }
+  if (e.code === 'Escape') { e.preventDefault(); if (!$('#uname').hidden) closeUsernameModal(); else if (state === 'leaving') keepPlaying(); else if (!(state === 'menu' && screen === 'title')) homePressed(); }
   if (e.code === 'Enter' && state === 'over') { e.preventDefault(); if (!resultsReady(e)) return; }
   if (e.code === 'Enter' && state === 'over') { e.preventDefault(); $('#btn-next').hidden ? restart() : $('#btn-next').click(); }
 });
@@ -498,43 +516,192 @@ function showResults(sum, newBest) {
   $('#results').hidden = false;
 }
 
-// Global submit (Phase 2, local build): optional. A Daily or Endless run with a server ticket can be sent with 3 character
-// initials (A to Z, 0 to 9). The server replays the run and computes the score itself. Nothing is sent unless the player taps Submit.
+// Global submit: optional. A Daily or Endless run with a server ticket can be sent with a 3 to 16 character username.
+// The server replays the run and computes the score itself. Nothing is sent unless the player taps Submit.
 function setupGlobalSubmit(sc) {
   const box = $('#gsub'), msg = $('#gsub-msg'), row = $('#gsub-row');
   const eligible = api.enabled && runCtx.mode !== 'campaign';
   box.hidden = !eligible; if (!eligible) return;
   msg.className = 'gsub-msg';
-  if (!runCtx.ticket) { row.hidden = true; msg.textContent = statusText('offline', runCtx.mode); return; }
+  if (!runCtx.ticket) { row.hidden = true; $('#gsub-change').hidden = true; msg.textContent = statusText('offline', runCtx.mode); return; }
   runCtx.gLog = run.log.slice(); runCtx.gScore = sc; runCtx.gSent = false; runCtx.gBusy = false;
-  row.hidden = false; $('#btn-gsub').disabled = false; $('#gsub-ini').value = save.initials || '';
-  // In game notice (Docket, Dec 17, shorter option): shown beside the initials box before anything is submitted.
-  msg.textContent = 'Submitting is optional. Your initials and score will be shown publicly. See dyorpod.com/privacy.';
+  row.hidden = false; $('#btn-gsub').disabled = false;
+  const name = claimedName();
+  $('#gsub-user').value = name;
+  $('#gsub-user').readOnly = !!name;
+  $('#gsub-change').hidden = !name;
+  msg.textContent = 'Submitting is optional. Your username and score will be shown publicly. See dyorpod.com/privacy.';
+}
+function rememberIdentity(username, playerToken) {
+  if (username) save.username = username;
+  const tok = cleanPlayerToken(playerToken);
+  if (tok) save.playerToken = tok;
+  if (username && /^[A-Za-z0-9]{3}$/.test(username)) save.initials = username.toUpperCase();
+  saveNow(); syncUsernameBtn();
+}
+function finishIdentity(username) {
+  const id = { username };
+  if (save.playerToken) id.playerToken = save.playerToken;
+  const ini = String(username || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  if (ini.length >= 3) id.initials = ini.slice(0, 3);
+  return id;
 }
 async function submitGlobal() {
   const ctx = runCtx; if (state !== 'over' || !ctx || !ctx.ticket || ctx.gSent || ctx.gBusy) return;
-  const msg = $('#gsub-msg'), inp = $('#gsub-ini'), btn = $('#btn-gsub');
-  const ini = cleanInitials(inp.value);
-  if (!ini) { msg.className = 'gsub-msg err'; msg.textContent = 'Use 3 letters or numbers, like ACE.'; inp.focus({ preventScroll: true }); return; }
+  const msg = $('#gsub-msg'), inp = $('#gsub-user'), btn = $('#btn-gsub');
+  const checked = validateUsername(inp.value);
+  if (!checked.ok) { msg.className = 'gsub-msg err'; msg.textContent = usernameHint(checked.error); inp.readOnly = false; inp.focus({ preventScroll: true }); return; }
   ctx.gBusy = true; btn.disabled = true; msg.className = 'gsub-msg'; msg.textContent = 'Sending score';
-  const r = await api.finish(ctx.ticket, ini, ctx.gLog, ctx.gScore);
+  let r = await api.finish(ctx.ticket, finishIdentity(checked.username), ctx.gLog, ctx.gScore);
+  // Current live worker still requires 3 character initials and rejects unknown fields. Retry with initials so a
+  // score can still post until the username endpoints are live. The ticket is not used on unexpected_field.
+  if (!r.ok && r.error === 'unexpected_field') {
+    const id = finishIdentity(checked.username);
+    if (id.initials) r = await api.finish(ctx.ticket, { initials: id.initials }, ctx.gLog, ctx.gScore);
+  }
   ctx.gBusy = false;
   if (ctx !== runCtx) return; // a new run started meanwhile
   if (r.ok) {
-    ctx.gSent = true; save.initials = ini; saveNow(); gCache[ctx.mode] = null;
-    $('#gsub-row').hidden = true; msg.className = 'gsub-msg ok';
-    msg.textContent = 'Placed #' + r.rank + (ctx.mode === 'daily' ? ' on today\'s global board as ' : ' on the Endless global board as ') + r.initials + '.';
+    ctx.gSent = true;
+    rememberIdentity(r.username || checked.username, r.playerToken || save.playerToken);
+    gCache[ctx.mode] = null;
+    $('#gsub-row').hidden = true; $('#gsub-change').hidden = true; msg.className = 'gsub-msg ok';
+    msg.textContent = 'Placed #' + r.rank + (ctx.mode === 'daily' ? ' on today\'s global board as ' : ' on the Endless global board as ') + (r.username || r.initials || checked.username) + '.';
     sfx('submit');
     return;
   }
-  msg.className = 'gsub-msg err'; msg.textContent = statusText(r.error, ctx.mode);
-  if (r.error === 'initials') { btn.disabled = false; inp.focus({ preventScroll: true }); inp.select(); }
-  else if (r.error === 'offline' || r.error === 'rate_limited') btn.disabled = false; // can try again
-  else { ctx.gSent = true; $('#gsub-row').hidden = true; } // this run cannot be sent
+  msg.className = 'gsub-msg err'; msg.textContent = statusText(r.error, ctx.mode, r.message);
+  const retry = r.status === 409 || r.error === 'username_taken' || r.error === 'taken' || r.error === 'blocked' || r.error === 'reserved' || r.error === 'format' || r.error === 'initials' || r.error === 'username' || r.error === 'offline' || r.error === 'rate_limited' || r.status === 429;
+  if (retry) { btn.disabled = false; inp.readOnly = false; $('#gsub-change').hidden = false; inp.focus({ preventScroll: true }); inp.select(); }
+  else { ctx.gSent = true; $('#gsub-row').hidden = true; $('#gsub-change').hidden = true; } // this run cannot be sent
 }
-$('#gsub-ini').addEventListener('input', (e) => { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3); if (v !== e.target.value) e.target.value = v; });
-$('#gsub-ini').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitGlobal(); } });
+$('#gsub-user').addEventListener('input', (e) => { const v = e.target.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 16); if (v !== e.target.value) e.target.value = v; });
+$('#gsub-user').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitGlobal(); } });
 $('#btn-gsub').addEventListener('click', submitGlobal);
+$('#btn-gsub-change').addEventListener('click', () => { $('#gsub-user').readOnly = false; $('#gsub-user').focus({ preventScroll: true }); $('#gsub-user').select(); openUsernameModal(); });
+
+// Username modal: create, rename, copy a transfer code, or restore one on a new device.
+let unameTimer = 0, unameSeq = 0, unameBusy = false, unameReturn = null;
+function setUnameStatus(text, kind) {
+  const s = $('#uname-status'); s.textContent = text || ''; s.className = 'uname-status' + (kind ? ' ' + kind : '');
+}
+function fillUsernameModal() {
+  const name = claimedName();
+  $('#uname-title').textContent = name ? 'Your Username' : 'Create Username';
+  $('#uname-lead').textContent = name ? 'View or change the handle shown on the global board.' : 'Pick a unique handle for the global leaderboard.';
+  $('#uname-input').value = name;
+  $('#btn-uname-save').textContent = name ? 'Save username' : 'Create Username';
+  $('#uname-share').hidden = !(name && save.playerToken);
+  $('#btn-uname-copy').textContent = 'Copy transfer code';
+  $('#uname-restore').hidden = true;
+  $('#btn-uname-restore-toggle').setAttribute('aria-expanded', 'false');
+  $('#uname-code').value = '';
+  setUnameStatus(name ? 'Saved on this device. No account, email, or cookies.' : '', name ? 'ok' : '');
+}
+function openUsernameModal() {
+  unameReturn = document.activeElement;
+  fillUsernameModal();
+  $('#uname').hidden = false;
+  $('#uname-input').focus({ preventScroll: true });
+  if ($('#uname-input').value) queueUsernameCheck($('#uname-input').value);
+}
+function closeUsernameModal() {
+  if ($('#uname').hidden) return;
+  $('#uname').hidden = true; unameSeq++; if (unameTimer) { clearTimeout(unameTimer); unameTimer = 0; }
+  if (state === 'over' && claimedName()) { $('#gsub-user').value = claimedName(); $('#gsub-user').readOnly = true; $('#gsub-change').hidden = false; }
+  const back = unameReturn; unameReturn = null;
+  if (back && back.focus) try { back.focus({ preventScroll: true }); } catch (e) { /* gone */ }
+}
+function queueUsernameCheck(raw) {
+  if (unameTimer) clearTimeout(unameTimer);
+  const local = validateUsername(raw);
+  if (!String(raw || '').trim()) { setUnameStatus('', ''); return; }
+  if (!local.ok) { setUnameStatus(usernameHint(local.error), 'err'); return; }
+  if (namesMatch(local.username, claimedName())) { setUnameStatus('This is your current username.', 'ok'); return; }
+  setUnameStatus('Checking availability');
+  unameTimer = setTimeout(() => checkUsernameLive(local.username), 350);
+}
+async function checkUsernameLive(username) {
+  const seq = ++unameSeq;
+  if (!api.enabled) { setUnameStatus(usernameHint('offline'), 'err'); return; }
+  const r = await api.checkUsername(username);
+  if (seq !== unameSeq || $('#uname').hidden) return;
+  if (r.ok) {
+    const taken = r.available === false || r.taken === true;
+    setUnameStatus(taken ? usernameHint('username_taken') : 'Username is available.', taken ? 'err' : 'ok');
+    return;
+  }
+  if (r.status === 404 || r.error === 'not_found' || r.error === 'offline' || r.error === 'off') { setUnameStatus(usernameHint('offline'), 'err'); return; }
+  setUnameStatus(usernameHint(r.error === 'username_taken' || r.status === 409 ? 'username_taken' : r.error), 'err');
+}
+async function saveUsername() {
+  if (unameBusy) return;
+  const inp = $('#uname-input'), btn = $('#btn-uname-save');
+  const checked = validateUsername(inp.value);
+  if (!checked.ok) { setUnameStatus(usernameHint(checked.error), 'err'); inp.focus({ preventScroll: true }); return; }
+  if (namesMatch(checked.username, claimedName()) && save.playerToken) { setUnameStatus('This is your current username.', 'ok'); return; }
+  unameBusy = true; btn.disabled = true; setUnameStatus('Saving username');
+  const r = await api.claimUsername(checked.username, save.playerToken);
+  unameBusy = false; btn.disabled = false;
+  if ($('#uname').hidden) return;
+  if (r.ok) {
+    rememberIdentity(r.username || checked.username, r.playerToken || save.playerToken);
+    fillUsernameModal();
+    setUnameStatus('Username saved.', 'ok');
+    sfx('submit');
+    return;
+  }
+  if (r.status === 409 || r.error === 'username_taken' || r.error === 'taken') setUnameStatus('That username is already taken. Try another.', 'err');
+  else if (r.status === 429) setUnameStatus(r.message || statusText(r.error, null, r.message), 'err');
+  else if (r.error === 'offline' || r.status === 404 || r.error === 'not_found') setUnameStatus(usernameHint('offline'), 'err');
+  else if (r.error === 'blocked' || r.error === 'reserved' || r.error === 'format') setUnameStatus(usernameHint(r.error), 'err');
+  else setUnameStatus(r.message || usernameHint(r.error), 'err');
+  inp.focus({ preventScroll: true });
+}
+async function restoreUsername() {
+  if (unameBusy) return;
+  const inp = $('#uname-code'), btn = $('#btn-uname-restore');
+  const tok = String(inp.value || '').trim();
+  if (!tok) { setUnameStatus('Paste your transfer code.', 'err'); inp.focus({ preventScroll: true }); return; }
+  unameBusy = true; btn.disabled = true; setUnameStatus('Restoring username');
+  const r = await api.restoreUsername(tok);
+  unameBusy = false; btn.disabled = false;
+  if ($('#uname').hidden) return;
+  if (r.ok && r.username) {
+    rememberIdentity(r.username, tok);
+    fillUsernameModal();
+    setUnameStatus('Username restored.', 'ok');
+    sfx('submit');
+    return;
+  }
+  if (r.status === 404 || r.error === 'not_found') setUnameStatus('Transfer code not recognized.', 'err');
+  else if (r.error === 'offline') setUnameStatus(usernameHint('offline'), 'err');
+  else setUnameStatus(r.message || 'Transfer code not recognized.', 'err');
+  inp.focus({ preventScroll: true });
+}
+$('#btn-username').addEventListener('click', (e) => { e.stopPropagation(); sfx('click'); openUsernameModal(); });
+$('#btn-uname-close').addEventListener('click', closeUsernameModal);
+$('#btn-uname-save').addEventListener('click', saveUsername);
+$('#uname-input').addEventListener('input', (e) => { const v = e.target.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 16); if (v !== e.target.value) e.target.value = v; queueUsernameCheck(e.target.value); });
+$('#uname-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveUsername(); } if (e.key === 'Escape') { e.preventDefault(); closeUsernameModal(); } });
+$('#uname-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); restoreUsername(); } if (e.key === 'Escape') { e.preventDefault(); closeUsernameModal(); } });
+$('#btn-uname-restore-toggle').addEventListener('click', () => {
+  const box = $('#uname-restore'), open = box.hidden;
+  box.hidden = !open; $('#btn-uname-restore-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) {
+    $('#uname-code').focus({ preventScroll: true });
+    const dlg = $('#uname .dialog'); if (dlg) dlg.scrollTop = dlg.scrollHeight;
+  }
+});
+$('#btn-uname-restore').addEventListener('click', restoreUsername);
+$('#btn-uname-copy').addEventListener('click', () => {
+  const btn = $('#btn-uname-copy'), tok = save.playerToken;
+  if (!tok) { setUnameStatus('No transfer code is saved on this device yet.', 'err'); return; }
+  const done = () => { btn.textContent = 'Copied!'; setTimeout(() => { if (btn.textContent === 'Copied!') btn.textContent = 'Copy transfer code'; }, 1400); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(tok).then(done, () => { btn.textContent = 'Copy blocked'; });
+  else btn.textContent = 'Copy blocked';
+});
+$('#uname').addEventListener('click', (e) => { if (e.target === $('#uname')) closeUsernameModal(); });
 
 // Achievements
 const toastQ = []; let toasting = false;
@@ -585,5 +752,6 @@ if (TEST) {
     mem: () => ({ parts: R.parts.length, pops: R.pops.length, fxs: R.fxs.length, imgs: R.imgs.size, tints: Object.keys(R.tintCache).length, toasts: document.querySelectorAll('.toast').length }),
     art: () => ({ requested: R.stats.requested, ok: R.stats.ok, failed: R.stats.failed.slice(), world: R.wa && R.wa.name, hudStreak: document.querySelector('#hud .hud-cell:nth-child(2) .hud-l').textContent }),
     autopilot: (log) => { pilot = { log, i: 0, v: false }; if (state === 'ready') { state = 'play'; $('#ready').hidden = true; } }, sound: () => soundDebug(), save: () => save, frames: () => frameLog.slice(), frameCount: () => frameCount,
+    username: () => ({ username: save.username, playerToken: save.playerToken }), validateUsername, openUsernameModal, closeUsernameModal,
   };
 }
