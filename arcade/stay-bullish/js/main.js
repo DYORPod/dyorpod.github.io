@@ -402,6 +402,7 @@ card.addEventListener('contextmenu', (e) => { if (notField(e.target)) e.preventD
 const OWN_CUE = '[data-go]:not(.back), .world, .lvl, .rkt, [data-upg], #set-sound, #set-shake, #set-reduced';
 const BACK_CUE = '.back, #btn-home, #btn-leave, #btn-keep';
 document.addEventListener('click', (e) => {
+  if (e.target.closest && e.target.closest('#btn-share-x')) { sfx('click'); return; }
   const b = e.target.closest && e.target.closest('button, label.tog');
   if (!b || b.disabled || b.matches(OWN_CUE) || b.closest(OWN_CUE)) return;
   if (b.querySelector && b.querySelector('#set-sound, #set-shake, #set-reduced')) return; // the toggle itself plays its blip
@@ -453,6 +454,19 @@ function shareCard(key, st, sc, r) {
   if (r) lines.push('Sparks ' + r.sparks + ' / ' + level.sparkCount + '  ·  Hits ' + r.hits);
   lines.push('dyorpod.com'); return lines.join('\n');
 }
+const GAME_LINK = 'https://dyorpod.com/arcade/stay-bullish/';
+function tweetIntent(text) { return 'https://x.com/intent/tweet?text=' + encodeURIComponent(text); }
+function resultTweet(sum) {
+  const camp = runCtx.mode === 'campaign';
+  const shown = camp ? carryIn() + (sum.cleared ? sum.score : 0) : sum.score;
+  const score = fmt(shown);
+  const stars = '★'.repeat(sum.stars) + '☆'.repeat(Math.max(0, 3 - sum.stars));
+  let summary;
+  if (runCtx.mode === 'daily') summary = 'Stay Bullish Daily ' + stars + ' ' + score;
+  else if (runCtx.mode === 'endless') summary = 'Stay Bullish Endless ' + score + ', ' + fmt(sum.meters) + ' m';
+  else summary = 'Stay Bullish World ' + level.world + ' level ' + level.num + ' ' + stars + ' ' + score;
+  return summary + ' @DYORPod ' + GAME_LINK;
+}
 function showResults(sum, newBest) {
   const camp = runCtx.mode === 'campaign';
   $('#res-kicker').textContent = camp ? 'WORLD ' + level.world + '  ·  LEVEL ' + level.num : runCtx.mode === 'daily' ? 'DAILY CHALLENGE' : 'ENDLESS';
@@ -480,6 +494,7 @@ function showResults(sum, newBest) {
   $('#btn-next').hidden = !(hasNextLevel || hasNextWorld); $('#btn-next').textContent = hasNextWorld ? 'Next world' : 'Next level';
   $('#btn-menu').textContent = camp ? 'Levels' : 'Menu';
   $('#btn-copy').hidden = runCtx.mode !== 'daily';
+  $('#btn-share-x').href = tweetIntent(resultTweet(sum));
   $('#results').hidden = false;
 }
 
