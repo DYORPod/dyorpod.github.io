@@ -9,9 +9,9 @@
   var base = s.src.split('?')[0].split('#')[0].replace(/embed\.js$/, '');
   var f = document.createElement('iframe');
   f.src = base + 'index.html?embed=1';
-  // Scripts plus same origin (localStorage needs it), plus top navigation only on a user tap (the DYOR ARCADE link to /arcade/).
-  // No unprompted top navigation, popups, forms or downloads.
-  f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-top-navigation-by-user-activation');
+  // Scripts plus same origin (localStorage needs it). A user tap may leave the frame for /arcade/ or DYOR Weekly,
+  // or open Share score to X in a new tab. That tab is not sandboxed, so X can load. No unprompted navigation, forms, or downloads.
+  f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-top-navigation-by-user-activation allow-popups allow-popups-to-escape-sandbox');
   f.title = 'Stay Bullish, a DYOR arcade game';
   f.loading = 'lazy';
   f.setAttribute('allow', 'clipboard-write');
