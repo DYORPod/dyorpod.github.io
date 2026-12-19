@@ -93,7 +93,10 @@ h1,h2,h3,.big,.hud-v,.kicker,.pill{font-family:var(--font-display);letter-spacin
 .badge b{display:block;font-size:12px;line-height:1.2}.badge small{font-size:11px;color:var(--t2);line-height:1.25;display:block}
 .badge.locked{opacity:.55}
 .board{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.board li{display:grid;grid-template-columns:28px 1fr auto auto;gap:10px;align-items:center;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--radius-tile);padding:8px 10px;font-size:14px}
+.board li{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--radius-tile);padding:8px 10px;font-size:14px}
+.board .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board li.me{border-color:#e4b04899;box-shadow:inset 0 0 0 1px #e4b04855}
+.board li.me .nm{color:var(--gold);font-weight:700}
 .board .rk{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-display);font-weight:700;font-size:12px;background:var(--el);color:var(--t1)}
 .board li:nth-child(1) .rk{background:var(--gold);color:var(--bg)}.board li:nth-child(2) .rk{background:#c9dadd;color:var(--bg)}.board li:nth-child(3) .rk{background:var(--dyor-coral);color:var(--bg)}
 .board .sc{font-family:var(--font-display);font-variant-numeric:tabular-nums;font-weight:700}.board .dt{color:var(--t2);font-size:11px}
@@ -235,10 +238,12 @@ html.embed.wide .home-btn{left:calc((100% - var(--sb-col, 100%)) / 2 + 10px)}
 }
 /* Global leaderboard (Phase 2, local build): optional submit row on Daily and Endless results, and the global board on the Leaderboard. */
 .gsub{display:grid;gap:4px}
-.gsub-row{display:flex;align-items:center;justify-content:center;gap:8px}
+.gsub-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
 .gsub-row label{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--t2)}
-#gsub-ini{width:68px;min-height:40px;box-sizing:border-box;border-radius:10px;border:1px solid var(--bd);background:var(--deep);color:var(--t1);padding:0 8px;font:700 16px var(--font-display);letter-spacing:.18em;text-align:center;text-transform:uppercase}
-#gsub-ini:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+#gsub-user{width:min(148px,42vw);min-height:40px;box-sizing:border-box;border-radius:10px;border:1px solid var(--bd);background:var(--deep);color:var(--t1);padding:0 8px;font:700 14px var(--font-display);letter-spacing:.02em;text-align:center}
+#gsub-user:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.gsub-change{margin:0;text-align:center}
+.gsub-change .link{min-height:32px;padding:4px;font-size:12px}
 .gsub-row .btn{min-height:40px;padding:6px 14px}
 .gsub-msg{margin:0;font-size:12px;line-height:1.3;color:var(--t2)}
 .gsub-msg.ok{color:var(--gold);font-weight:700}
@@ -248,9 +253,9 @@ html.embed.wide .home-btn{left:calc((100% - var(--sb-col, 100%)) / 2 + 10px)}
 .gstatus{margin:6px 0 4px}
 .gstatus.err{color:var(--dyor-coral)}
 .gpriv{font-size:11px;line-height:1.4}
-.gpriv a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.gpriv a,.gsub-msg a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 #results .gsub-row .btn,.sb-card.results-open #results .gsub-row .btn{min-height:38px;padding:6px 14px}
-.sb-card.results-open #results #gsub-ini{min-height:36px}
+.sb-card.results-open #results #gsub-user{min-height:36px}
 .sb-card.results-open #results .gsub-msg{font-size:11px}
 
 /* Polish 5 (owner approved Dec 17): the boss results card now carries a third button (Next world).
@@ -289,7 +294,9 @@ html.embed.wide .sb-card.results-open #results .btn{min-height:40px;padding:7px 
 .tchip small{font-size:9.5px;font-weight:600;line-height:1;letter-spacing:.08em;text-transform:uppercase;color:var(--t2);white-space:nowrap}
 .tchip.stars{border-color:#e4b04859}.tchip.best{border-color:#e4b04859}.tchip.sparks{border-color:#31d1c659}
 .title-foot{justify-content:flex-end;margin-top:-4px}
-.title-foot>span{display:flex;gap:14px}
+.title-foot>span{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 12px;max-width:100%}
+#btn-username{max-width:11.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#btn-username.claimed{padding:4px 10px;min-height:36px;border-radius:var(--radius-pill);border:1px solid #31d1c666;background:#13a9a614}
 .row3 .btn{white-space:nowrap;min-width:0}
 @container (max-width:400px){
 .row3{gap:6px}
@@ -368,3 +375,36 @@ html.embed.wide .sb-card.results-open #results #res-actions .btn{min-width:0;pad
 #btn-share-x:focus-visible,.res-news a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @container (max-height:560px){#results .res-news{font-size:11px;line-height:1.3}}
 @container (max-height:420px){#results .res-news{font-size:10.5px}}
+
+/* Username modal: same overlay card as Pause and Leave, with compact transfer code controls. */
+#uname.overlay{z-index:9;padding:10px}
+.uname-dialog{text-align:left;gap:8px;max-height:100%;overflow-y:auto}
+.uname-dialog h2,.uname-dialog .sub,.uname-dialog .keys{text-align:center}
+.uname-dialog .sub{margin:0}
+.uname-field{display:grid;gap:4px;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--t2)}
+.uname-field input{width:100%;min-height:44px;box-sizing:border-box;border-radius:10px;border:1px solid var(--bd);background:var(--deep);color:var(--t1);padding:0 12px;font:700 16px var(--font-display)}
+.uname-field input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.uname-help,.uname-note,.uname-status{margin:0;font-size:12px;line-height:1.35;color:var(--t2)}
+.uname-status.ok{color:var(--gold);font-weight:700}
+.uname-status.err{color:var(--dyor-coral)}
+.uname-xfer{display:grid;gap:6px;padding-top:4px;border-top:1px solid var(--bd)}
+.uname-kicker{margin:0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t2)}
+.uname-xfer .btn,.uname-dialog .btn{width:100%}
+#btn-uname-restore-toggle{justify-self:start;padding-left:0}
+#uname-restore{display:grid;gap:8px}
+@container (max-width:400px){
+.title-foot>span{gap:2px 8px;flex-wrap:nowrap}
+#btn-username{max-width:9.5em;font-size:12px}
+.title-foot .link{padding-left:2px;padding-right:2px}
+}
+@container (max-height:560px){
+#uname.overlay{padding:8px;align-items:start}
+.uname-dialog{gap:4px;padding:10px 12px 8px}
+.uname-dialog h2{font-size:18px}
+.uname-dialog .sub{font-size:12px;line-height:1.3}
+.uname-help,.uname-note,.uname-status{font-size:11px;line-height:1.25}
+.uname-field input{min-height:38px}
+.uname-dialog .btn{min-height:38px}
+.uname-xfer{gap:4px;padding-top:2px}
+.uname-dialog .keys{display:none}
+}
