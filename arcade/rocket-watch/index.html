@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#061821">
+<title>Rocket Watch: Defend the Signal</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="leaderboard-ui.css">
+</head>
+<body>
+<div id="app">
+  <section id="title" class="screen" aria-label="Title">
+    <div class="title-card">
+      <div class="brand-row"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">DYOR ARCADE</span></div>
+      <canvas id="titleArt" width="360" height="220" aria-hidden="true"></canvas>
+      <h1>Rocket Watch</h1>
+      <p class="subtitle">Defend the Signal</p>
+      <p class="tagline">Research towers hold the line while noise, rumors and fake headlines march on the DYOR rocket. 100 waves, four milestone bosses, then Wave 101: Endless Bonus.</p>
+      <p class="fine mode-cue">Daily: one shared map each day, scored on the Daily board. Freeplay: fresh random maps, play as often as you like.</p>
+      <div id="resumeBox" class="resume-box" hidden>
+        <p id="resumeInfo" class="resume-info"></p>
+        <button id="btnResume" class="btn primary big" type="button">Resume Run</button>
+      </div>
+      <div class="title-actions">
+        <button id="btnDaily" class="btn primary big" type="button">Start Daily Run</button>
+        <button id="btnFree" class="btn big" type="button">Start Freeplay Run</button>
+        <button id="btnEndless" class="btn big endless-btn" type="button" disabled aria-disabled="true"><span>Wave 101: Endless Bonus</span><small id="endlessNote">Beat Wave 100 to unlock</small></button>
+        <div class="title-links">
+          <button id="btnBoards" class="btn small-btn" type="button">Leaderboard</button>
+          <button id="btnSaveCode" class="btn small-btn" type="button">Save Code</button>
+        </div>
+      </div>
+      <p id="dailyLabel" class="fine"></p>
+      <p class="fine">Free arcade game. Nothing to buy. Sound is off by default.</p>
+    </div>
+  </section>
+
+  <section id="play" class="screen" hidden aria-label="Game">
+    <header class="hud">
+      <button id="btnHome" class="icon-btn" type="button" aria-label="Back to title">Home</button>
+      <div class="stat lives" title="Signal integrity"><span class="ico signal" aria-hidden="true"></span><span id="hudLives">100</span></div>
+      <div class="stat focus" title="Focus"><span class="ico spark" aria-hidden="true"></span><span id="hudFocus">650</span></div>
+      <div class="stat wave"><span class="lbl">Wave</span> <span id="hudWave">0</span><span class="lbl dim">/100</span></div>
+      <div class="stat score"><span class="lbl">Score</span> <span id="hudScore">0</span></div>
+      <button id="btnSfx" class="icon-btn" type="button" aria-pressed="false">Sound Off</button>
+    </header>
+
+    <div class="stage" id="stage">
+      <canvas id="board" aria-label="Rocket Watch map"></canvas>
+      <div id="banner" class="banner" hidden></div>
+      <div id="toast" class="toast" hidden></div>
+      <div id="savedPill" class="saved-pill" hidden>Saved</div>
+    </div>
+
+    <aside class="panel" id="panel">
+      <div id="waveCard" class="wave-card">
+        <div class="wave-card-head"><span id="nextWaveLabel">Wave 1</span><span id="nextWaveTag" class="tag"></span></div>
+        <div id="nextWavePreview" class="preview"></div>
+        <button id="btnStart" class="btn primary start-btn" type="button">Start Wave 1</button>
+      </div>
+
+      <div id="dock" class="dock" aria-label="Towers">
+        <button class="tower-card" type="button" data-tower="fact"><canvas class="ticon" width="64" height="64"></canvas><span class="tname">Fact Check</span><span class="tcost"><span class="ico spark sm"></span>150</span><span class="tkey">1</span><span class="trole">Rapid single target shots</span></button>
+        <button class="tower-card" type="button" data-tower="source"><canvas class="ticon" width="64" height="64"></canvas><span class="tname">Primary Source</span><span class="tcost"><span class="ico spark sm"></span>320</span><span class="tkey">2</span><span class="trole">Splash blast hits groups</span></button>
+        <button class="tower-card" type="button" data-tower="note"><canvas class="ticon" width="64" height="64"></canvas><span class="tname">Community Note</span><span class="tcost"><span class="ico spark sm"></span>260</span><span class="tkey">3</span><span class="trole">Slows crowds, no big damage</span></button>
+        <button class="tower-card" type="button" data-tower="boost"><canvas class="ticon" width="64" height="64"></canvas><span class="tname">Signal Booster</span><span class="tcost"><span class="ico spark sm"></span>400</span><span class="tkey">4</span><span class="trole">Boosts nearby towers, adds Focus</span></button>
+        <button class="tower-card" type="button" data-tower="research"><canvas class="ticon" width="64" height="64"></canvas><span class="tname">Research Desk</span><span class="tcost"><span class="ico spark sm"></span>550</span><span class="tkey">5</span><span class="trole">Generates Focus, does not attack</span></button>
+        <button class="tower-card" type="button" data-tower="arc"><canvas class="ticon" width="64" height="64"></canvas><span class="tname">Signal Arc</span><span class="tcost"><span class="ico spark sm"></span>420</span><span class="tkey">6</span><span class="trole">Chain lightning to several foes</span></button>
+      </div>
+
+      <div id="placeBar" class="place-bar" hidden>
+        <div class="place-info"><span id="placeName">Fact Check</span><span id="placeRole" class="place-role"></span><span id="placeState" class="place-state"></span></div>
+        <button id="btnPlace" class="btn primary" type="button">Place</button>
+        <button id="btnCancelPlace" class="btn" type="button">Cancel</button>
+      </div>
+
+      <div id="inspect" class="inspect" hidden>
+        <div class="inspect-head">
+          <canvas id="inspectIcon" width="64" height="64"></canvas>
+          <div><div id="inspectName" class="inspect-name"></div><div id="inspectRole" class="inspect-role"></div></div>
+          <button id="btnCloseInspect" class="icon-btn" type="button" aria-label="Close tower panel">Close</button>
+        </div>
+        <div class="paths">
+          <div class="path" data-path="0"><div class="path-title"><span id="pathName0"></span><span id="pathTier0" class="pips"></span></div><div id="pathDesc0" class="path-desc"></div><button id="btnUp0" class="btn up-btn" type="button"></button></div>
+          <div class="path" data-path="1"><div class="path-title"><span id="pathName1"></span><span id="pathTier1" class="pips"></span></div><div id="pathDesc1" class="path-desc"></div><button id="btnUp1" class="btn up-btn" type="button"></button></div>
+        </div>
+        <button id="btnRecycle" class="btn recycle" type="button">Recycle</button>
+      </div>
+
+      <div class="controls" aria-label="Pacing controls">
+        <button id="btnSpeed" class="btn ctl" type="button" aria-label="Game speed">1x</button>
+        <button id="btnPause" class="btn ctl" type="button">Pause</button>
+        <button id="btnAuto" class="btn ctl" type="button" aria-pressed="false">Auto Wave Off</button>
+      </div>
+      <p class="keys fine">Keys: 1 to 6 pick a tower, Space pauses, S changes speed, Esc cancels</p>
+    </aside>
+  </section>
+
+  <div id="overlay" class="overlay" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+      <div id="ovBadge" class="ov-badge"></div>
+      <h2 id="ovTitle"></h2>
+      <p id="ovText" class="ov-text"></p>
+      <div id="ovStats" class="ov-stats"></div>
+      <div id="ovActions" class="ov-actions"></div>
+    </div>
+  </div>
+</div>
+<div id="boardsOverlay" class="overlay" hidden>
+    <div class="card wide" role="dialog" aria-modal="true" aria-labelledby="boardsTitle">
+      <div class="ov-badge">DYOR ARCADE</div>
+      <h2 id="boardsTitle">Leaderboard</h2>
+      <p class="ov-text" id="boardsNote">Scores are saved on this device while the online board is offline.</p>
+      <div id="boardsRoot"></div>
+      <div class="ov-actions"><button id="btnBoardsClose" class="btn big" type="button">Close</button></div>
+    </div>
+  </div>
+  <div id="saveOverlay" class="overlay" hidden>
+    <div class="card wide" role="dialog" aria-modal="true" aria-labelledby="saveTitle">
+      <div class="ov-badge">SAVE CODE</div>
+      <h2 id="saveTitle">Copy or paste a save code</h2>
+      <p class="ov-text">Move progress between devices. No account needed.</p>
+      <label class="code-label" for="codeOut">Your save code</label>
+      <textarea id="codeOut" class="code-box" readonly rows="3"></textarea>
+      <div class="code-row"><button id="btnCopyCode" class="btn" type="button">Copy Save Code</button></div>
+      <label class="code-label" for="codeIn">Paste a save code</label>
+      <textarea id="codeIn" class="code-box" rows="3" placeholder="RW1-..."></textarea>
+      <p id="codeMsg" class="code-msg" role="status" hidden></p>
+      <p class="fine">Imported saves are for local play, Freeplay and Endless only. The Daily board needs an unbroken run.</p>
+      <div class="ov-actions"><button id="btnLoadCode" class="btn big primary" type="button">Load Save Code</button><button id="btnSaveClose" class="btn big" type="button">Close</button></div>
+    </div>
+  </div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
