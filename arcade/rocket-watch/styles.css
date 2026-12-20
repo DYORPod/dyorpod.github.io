@@ -21,7 +21,12 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 /* ---------- Title ---------- */
 #title { align-items: center; justify-content: center; padding: 16px; overflow: auto; }
 .title-card { width: min(440px, 100%); text-align: center; padding: 18px 18px 16px; border-radius: 24px; background: linear-gradient(180deg, rgba(14,47,58,.92), rgba(6,24,33,.96)); border: 1px solid #20404A; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
-.brand-row { display: flex; align-items: center; justify-content: center; gap: 8px; letter-spacing: .18em; font-size: 12px; color: var(--bright); font-weight: 700; }
+.brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; letter-spacing: .18em; font-size: 12px; color: var(--bright); font-weight: 700; }
+.brand-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 6px; margin-left: -6px; border-radius: 8px; color: var(--bright); text-decoration: none; letter-spacing: .18em; cursor: pointer; touch-action: manipulation; }
+.brand-link:hover, .brand-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.title-home { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 64px; padding: 4px 14px; color: var(--t1); text-decoration: none; letter-spacing: .02em; cursor: pointer; touch-action: manipulation; }
+.title-home:active, .brand-link:active { transform: scale(.97); }
+.brand-link:focus-visible, .title-home:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .brand-mark { width: 14px; height: 14px; border-radius: 50%; background: var(--bright); box-shadow: 0 0 12px var(--bright); }
 #titleArt { width: 100%; height: auto; display: block; margin: 6px 0 0; }
 h1 { font-family: 'Space Grotesk', sans-serif; font-size: 44px; line-height: 1; margin: 4px 0 2px; letter-spacing: -.01em; }
