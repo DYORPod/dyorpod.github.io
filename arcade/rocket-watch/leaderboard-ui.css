@@ -1,0 +1,19 @@
+/* Rocket Watch leaderboard UI. Matches DYOR Arcade tokens: dark navy panels, teal accents, gold highlights. */
+.rw-lb{display:flex;flex-direction:column;gap:12px;color:#e6f1f3;font-family:Inter,system-ui,sans-serif;min-width:0}
+.rw-lb-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.rw-lb-tab{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid #a8bcc14d;background:#0a2630;color:#e6f1f3;font-weight:600;font-size:14px;cursor:pointer}
+.rw-lb-tab[aria-selected="true"]{background:#e4b048;color:#061821;border-color:#e4b048}
+.rw-lb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.rw-lb-list li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:40px;padding:6px 12px;border-radius:12px;background:#0a2630;border:1px solid #a8bcc126}
+.rw-lb-rank{color:#e4b048;font-weight:700}
+.rw-lb-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rw-lb-score{font-variant-numeric:tabular-nums;font-weight:600}
+.rw-lb-list li.rw-lb-empty{display:block;grid-column:1 / -1;width:100%;color:#a8bcc1;text-align:center;padding:14px 12px;white-space:normal}
+.rw-lb-note{margin:0;color:#a8bcc1;font-size:13px;line-height:1.5}
+.rw-lb-submit{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.rw-lb-label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#a8bcc1;flex:1 1 160px;min-width:0}
+.rw-lb-label input{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid #a8bcc14d;background:#061821;color:#e6f1f3;font-size:16px;min-width:0}
+.rw-lb-btn{min-height:44px;padding:0 20px;border-radius:999px;border:0;background:#31d1c6;color:#061821;font-weight:700;cursor:pointer}
+.rw-lb-msg{flex-basis:100%;margin:0;font-size:14px;line-height:1.5}
+.rw-lb-msg.err{color:#ff8a80}
+.rw-lb-msg.ok{color:#34d399}
