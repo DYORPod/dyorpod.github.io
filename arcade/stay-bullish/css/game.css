@@ -1,6 +1,6 @@
 /* Stay Bullish. Tokens mirror dyorpod.com assets/site.css and reel-style.md. */
-@font-face{font-family:"Inter";src:url(../fonts/Inter-Variable.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
-@font-face{font-family:"Space Grotesk";src:url(../fonts/SpaceGrotesk-Variable.woff2) format("woff2");font-weight:300 700;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter";src:url(/assets/fonts/Inter-Variable.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url(/assets/fonts/SpaceGrotesk-Variable.woff2) format("woff2");font-weight:300 700;font-style:normal;font-display:swap}
 :root{
   --deep:#040f14;--bg:#061821;--bg2:#0a2630;--el:#0e2f3a;--brand:#13a9a6;--bright:#31d1c6;--gold:#e4b048;--t1:#f5fafa;--t2:#a8bcc1;--bd:#a8bcc124;--sun:#B39DFF;
   --dyor-deep:var(--deep);--dyor-bg:var(--bg);--dyor-surface:var(--bg2);--dyor-raised:var(--el);--dyor-path:#16404c;--dyor-mark:#0ba3a8;

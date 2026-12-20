@@ -54,6 +54,7 @@ function show(name) {
   const fill = { howto: null, title: fillTitle, map: fillMap, levels: fillLevels, hangar: fillHangar, achievements: fillAch, daily: fillDaily, endless: fillEndless, boards: fillBoards, settings: fillSettings }[name];
   if (fill) fill();
   if (name === 'boards') startBoardPoll(); else stopBoardPoll();
+  if (name !== 'title') ensureSprites();
   syncHome();
 }
 function hideScreens() { stopBoardPoll(); $$('.screen').forEach((s) => { s.hidden = true; }); }
@@ -260,7 +261,7 @@ $('#btn-daily-copy').addEventListener('click', () => { const r = save.daily[toda
 
 // Runs
 function begin(lvl, loadout, ctx) {
-  R.setWorld(lvl.world === 0 ? 0 : (lvl.world || 1)); R.preloadSkin(rocketDef().id);
+  R.setWorld(lvl.world === 0 ? 0 : (lvl.world || 1), true); R.preloadSkin(rocketDef().id);
   level = lvl; run = createRun(lvl, loadout); runCtx = ctx; input = false; acc = 0; resetRunSound();
   hideScreens(); $('#results').hidden = true; $('#pause').hidden = true; $('#leave').hidden = true;
   $('#hud').hidden = false; $('#boss-bar').hidden = !lvl.boss; if (lvl.boss) $('#boss-name').textContent = WORLDS[(lvl.world || 1) - 1].boss.toUpperCase();
@@ -738,12 +739,18 @@ function loop(ts) {
   requestAnimationFrame(loop);
 }
 
+let spritesReady = false;
+function ensureSprites() {
+  if (spritesReady) return;
+  spritesReady = true;
+  loadSprites().then((sp) => { Object.assign(R.sp, sp); if (screen === 'hangar') fillHangar(); });
+}
+
 applySettings();
 if (save.settings.sound) setSound(true); // restore the player's saved Sound choice (first time visitors stay OFF)
 R.preloadSkin(rocketDef().id);
 show('title');
-loadSprites().then((sp) => { Object.assign(R.sp, sp); if (screen === 'hangar') fillHangar(); });
-(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(loop));
+requestAnimationFrame(loop);
 
 if (TEST) {
   window.__sb = {

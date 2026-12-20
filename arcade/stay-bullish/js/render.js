@@ -17,7 +17,7 @@ export class Renderer {
     this.tintCache = {}; this.reduced = false; this.shakeOn = true; this.accent = C.bright; this.scale = 1;
     this.imgs = new Map(); this.stats = { requested: 0, ok: 0, failed: [] };
     this.wa = null; this.hz = {}; this.bossHit = 0; this.bossAtk = 0; this.lastProj = 0; this.fxs = [];
-    this.setWorld(1);
+    this.setWorld(1, false);
   }
   resize(cssW, cssH, dpr) {
     this.cv.width = Math.round(cssW * dpr); this.cv.height = Math.round(cssH * dpr);
@@ -46,44 +46,53 @@ export class Renderer {
   ready(src) { const i = this.load(src); return i && i.complete && i.naturalWidth > 0 ? i : null; }
   preload(list) { for (const s of list) this.load(s); }
   // World art: background layers, hazards by sim kind, boss states, projectiles.
-  setWorld(n) {
+  setWorld(n, full = true) {
     const remixAll = n === 0;
-    if (!ART.worlds[n]) n = 1; const w = ART.worlds[n]; const key = remixAll ? 0 : n; if (this.waKey === key) return; this.waKey = key; this.wa = w; this.hz = {};
-    for (const [k, a] of Object.entries(w.hazards || {})) { this.hz[k] = a; const fk = a.forge_key && a.forge_key.split(' ')[0]; if (fk && !this.hz[fk]) this.hz[fk] = a; }
-    for (const [k, a] of Object.entries(w.pickups || {})) this.hz[k] = a;
-    // Shared World 1 kinds (clouds, orbs, spikes, tape, wind, fog, bots, finish gate) keep Reel's final World 1 art unless
-    // the world has its own look: kelp, sign, mast and feed pole pairs replace the gantry; urchin, rock bomb, TV drone and icicle restyle the rest.
-    // Only 40 x 240 pole pairs stand in for the gantry (World 11 canyon teeth are 64 x 96 tunnel tiles, not poles).
-    const own = (suffix) => Object.keys(w.hazards || {}).find((k) => k.endsWith(suffix) && w.hazards[k].size && w.hazards[k].size[1] === 240);
-    const top = own('_top'), bottom = own('_bottom');
-    if (n !== 1 && top && bottom) { this.hz.gantry_top = w.hazards[top]; this.hz.gantry_bottom = w.hazards[bottom]; }
-    if (w.hazards && w.hazards.urchin) this.hz.cloud = w.hazards.urchin;
-    if (w.hazards && w.hazards.rock_bomb) this.hz.orb = w.hazards.rock_bomb;
-    if (w.hazards && w.hazards.tv_drone) this.hz.bot = w.hazards.tv_drone;
-    if (w.hazards && w.hazards.data_cube) this.hz.orb = w.hazards.data_cube;
-    if (w.hazards && w.hazards.cog) this.hz.orb = w.hazards.cog;
-    if (w.hazards && w.hazards.storm_node) this.hz.orb = w.hazards.storm_node;
-    if (w.hazards && w.hazards.debris) this.hz.cloud = w.hazards.debris;
-    if (w.hazards && w.hazards.static_cloud) this.hz.cloud = w.hazards.static_cloud;
-    if (w.hazards && w.hazards.falling_rock) this.hz.orb = w.hazards.falling_rock;
-    this.hz.spikeTop = (w.hazards && w.hazards.icicle) || null;
-    const base = ART.worlds[1];
-    for (const k of ['cloud', 'orb', 'spike', 'tape', 'wind', 'fog', 'bot', 'gate', 'gantry_top', 'gantry_bottom']) if (!this.hz[k]) this.hz[k] = base.hazards[k] || this.hzBase(k);
-    // Remixed mechanics (seeded levels and the World 25 summit reuse earlier worlds' mechanics) draw with the art of the
-    // world that owns them, never a plain block.
-    for (let m = 2; m <= 25 && (n >= 2 || remixAll); m++) { const ow = ART.worlds[m]; if (!ow || m === n) continue;
-      for (const src of [ow.hazards || {}, ow.pickups || {}]) for (const [k, a] of Object.entries(src)) { if (k.endsWith('_top') || k.endsWith('_bottom')) { if (k.startsWith('canyon') || k.startsWith('maze') || k.startsWith('crusher')) { if (!this.hz[k]) this.hz[k] = a; } continue; } const fk = a.forge_key && a.forge_key.split(' ')[0]; let used = false; if (!this.hz[k]) { this.hz[k] = a; used = true; } if (fk && !this.hz[fk]) { this.hz[fk] = a; used = true; } if (used) { this.xw = this.xw || []; this.xw.push(a); } } }
+    if (!ART.worlds[n]) n = 1; const w = ART.worlds[n]; const key = remixAll ? 0 : n;
+    if (this.waKey === key && (!full || this.waFull)) return;
+    const sameWorld = this.waKey === key;
+    this.waKey = key; this.wa = w; this.waFull = !!full;
+    if (!sameWorld || full) {
+      this.hz = {};
+      for (const [k, a] of Object.entries(w.hazards || {})) { this.hz[k] = a; const fk = a.forge_key && a.forge_key.split(' ')[0]; if (fk && !this.hz[fk]) this.hz[fk] = a; }
+      for (const [k, a] of Object.entries(w.pickups || {})) this.hz[k] = a;
+      // Shared World 1 kinds (clouds, orbs, spikes, tape, wind, fog, bots, finish gate) keep Reel's final World 1 art unless
+      // the world has its own look: kelp, sign, mast and feed pole pairs replace the gantry; urchin, rock bomb, TV drone and icicle restyle the rest.
+      // Only 40 x 240 pole pairs stand in for the gantry (World 11 canyon teeth are 64 x 96 tunnel tiles, not poles).
+      const own = (suffix) => Object.keys(w.hazards || {}).find((k) => k.endsWith(suffix) && w.hazards[k].size && w.hazards[k].size[1] === 240);
+      const top = own('_top'), bottom = own('_bottom');
+      if (n !== 1 && top && bottom) { this.hz.gantry_top = w.hazards[top]; this.hz.gantry_bottom = w.hazards[bottom]; }
+      if (w.hazards && w.hazards.urchin) this.hz.cloud = w.hazards.urchin;
+      if (w.hazards && w.hazards.rock_bomb) this.hz.orb = w.hazards.rock_bomb;
+      if (w.hazards && w.hazards.tv_drone) this.hz.bot = w.hazards.tv_drone;
+      if (w.hazards && w.hazards.data_cube) this.hz.orb = w.hazards.data_cube;
+      if (w.hazards && w.hazards.cog) this.hz.orb = w.hazards.cog;
+      if (w.hazards && w.hazards.storm_node) this.hz.orb = w.hazards.storm_node;
+      if (w.hazards && w.hazards.debris) this.hz.cloud = w.hazards.debris;
+      if (w.hazards && w.hazards.static_cloud) this.hz.cloud = w.hazards.static_cloud;
+      if (w.hazards && w.hazards.falling_rock) this.hz.orb = w.hazards.falling_rock;
+      this.hz.spikeTop = (w.hazards && w.hazards.icicle) || null;
+      const base = ART.worlds[1];
+      for (const k of ['cloud', 'orb', 'spike', 'tape', 'wind', 'fog', 'bot', 'gate', 'gantry_top', 'gantry_bottom']) if (!this.hz[k]) this.hz[k] = base.hazards[k] || this.hzBase(k);
+      // Remixed mechanics (seeded levels and the World 25 summit reuse earlier worlds' mechanics) draw with the art of the
+      // world that owns them, never a plain block.
+      for (let m = 2; m <= 25 && (n >= 2 || remixAll); m++) { const ow = ART.worlds[m]; if (!ow || m === n) continue;
+        for (const src of [ow.hazards || {}, ow.pickups || {}]) for (const [k, a] of Object.entries(src)) { if (k.endsWith('_top') || k.endsWith('_bottom')) { if (k.startsWith('canyon') || k.startsWith('maze') || k.startsWith('crusher')) { if (!this.hz[k]) this.hz[k] = a; } continue; } const fk = a.forge_key && a.forge_key.split(' ')[0]; let used = false; if (!this.hz[k]) { this.hz[k] = a; used = true; } if (fk && !this.hz[fk]) { this.hz[fk] = a; used = true; } if (used) { this.xw = this.xw || []; this.xw.push(a); } } }
+    }
     const all = [];
-    for (const a of this.xw || []) all.push(...a.frames); this.xw = null;
-    for (const a of Object.values(w.pickups || {})) all.push(...a.frames);
-    for (const k of ['cloud', 'orb', 'spike', 'tape', 'wind', 'fog', 'bot', 'gate', 'gantry_top', 'gantry_bottom']) if (this.hz[k]) all.push(...this.hz[k].frames);
     for (const l of w.bg) all.push(l.file);
-    for (const a of Object.values(w.hazards || {})) all.push(...a.frames);
-    const b = w.boss || {}; for (const s of ['idle', 'attack', 'hit', 'defeat']) if (b[s]) all.push(...b[s].frames);
-    for (const a of Object.values(b.projectiles || {})) all.push(...a.frames);
-    for (const a of Object.values(ART.common.pickups)) all.push(...a.frames);
-    for (const a of Object.values(ART.common.fx)) all.push(...a.frames);
     all.push(...RK.glide);
+    if (full) {
+      for (const a of this.xw || []) all.push(...a.frames);
+      for (const a of Object.values(w.pickups || {})) all.push(...a.frames);
+      for (const k of ['cloud', 'orb', 'spike', 'tape', 'wind', 'fog', 'bot', 'gate', 'gantry_top', 'gantry_bottom']) if (this.hz[k]) all.push(...this.hz[k].frames);
+      for (const a of Object.values(w.hazards || {})) all.push(...a.frames);
+      const b = w.boss || {}; for (const s of ['idle', 'attack', 'hit', 'defeat']) if (b[s]) all.push(...b[s].frames);
+      for (const a of Object.values(b.projectiles || {})) all.push(...a.frames);
+      for (const a of Object.values(ART.common.pickups)) all.push(...a.frames);
+      for (const a of Object.values(ART.common.fx)) all.push(...a.frames);
+    }
+    this.xw = null;
     this.preload(all);
   }
   hzBase(k) { const h = ART.worlds[1].hazards; for (const a of Object.values(h)) { const fk = a.forge_key && a.forge_key.split(' ')[0]; if (fk === k) return a; } return null; }
