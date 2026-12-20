@@ -44,6 +44,8 @@ let selectedType = null;     // tower type picked in dock
 let ghostPad = -1;           // pad previewed for placement
 let hoverPad = -1;
 let inspectPad = -1;
+let unlockPad = -1;
+let staleSaveNotice = '';
 let drag = null;             // { type, x, y, pointerId, moved, fromDock }
 let particles = [];
 let floats = [];
@@ -114,7 +116,11 @@ function loadSave() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const o = JSON.parse(raw);
-    if (!o || typeof o !== "object" || o.v !== S.SIM_VERSION) { discardSave(); return null; }
+    if (!o || typeof o !== "object" || o.v !== S.SIM_VERSION) {
+      discardSave();
+      staleSaveNotice = 'Your previous run was from an older version and could not be resumed.';
+      return null;
+    }
     if (!o || typeof o !== 'object' || typeof o.state !== 'string') { discardSave(); return null; }
     const st = S.deserialize(o.state);
     if (!st) { discardSave(); return null; }
@@ -149,11 +155,14 @@ function refreshTitle() {
     $('btnDaily').textContent = 'New Daily Run';
     $('btnFree').textContent = 'New Freeplay Run';
   } else {
-    box.hidden = true;
-    $('btnResume').textContent = 'Resume Run';
+    box.hidden = !staleSaveNotice;
+    if (staleSaveNotice) $('resumeInfo').textContent = staleSaveNotice;
+    $('btnResume').hidden = !!staleSaveNotice;
+    if (!staleSaveNotice) $('btnResume').textContent = 'Resume Run';
     $('btnDaily').textContent = 'Start Daily Run';
     $('btnFree').textContent = 'Start Freeplay Run';
   }
+  if (sv) { staleSaveNotice = ''; $('btnResume').hidden = false; }
   drawTitleArt();
 }
 
@@ -243,7 +252,7 @@ function resumeRun() {
 function beginPlay() {
   screen = 'play';
   $('title').hidden = true; $('play').hidden = false; $('overlay').hidden = true;
-  paused = false; selectedType = null; ghostPad = -1; inspectPad = -1; drag = null;
+  paused = false; selectedType = null; ghostPad = -1; inspectPad = -1; unlockPad = -1; drag = null;
   particles = []; floats = []; rings = []; acc = 0; lastTs = 0; lostShown = false;
   lastCleared = g.wavesCleared;
   clearBanner();
@@ -268,6 +277,7 @@ function act(a) {
     if (a.op === 'place') audio.place();
     if (a.op === 'upgrade') audio.upgrade();
     if (a.op === 'recycle') audio.recycle();
+    if (a.op === 'overclock' || a.op === 'unlock' || a.op === 'ability') audio.upgrade();
     if (a.op === 'start') { audio.wave(); if (S.isBossWave(g.wave)) { audio.boss(); showBanner(bossName(g.wave), 'Wave ' + g.wave + ' boss'); } }
   }
   syncHud(true);
@@ -304,8 +314,19 @@ function drainEvents() {
       audio.fire(e.type);
     } else if (e.k === 'place') {
       const [px, py] = S.PADS[e.pad]; rings.push({ x: px, y: py, r: 4, max: 30, life: 16, c: TOWER_ACCENT[e.type] });
-    } else if (e.k === 'upgrade') {
+      } else if (e.k === 'upgrade') {
       const [px, py] = S.PADS[e.pad]; rings.push({ x: px, y: py, r: 4, max: 36, life: 20, c: COL.gold });
+    } else if (e.k === 'overclock') {
+      const [px, py] = S.PADS[e.pad]; rings.push({ x: px, y: py, r: 6, max: 42, life: 24, c: COL.gold });
+    } else if (e.k === 'unlock') {
+      const [px, py] = S.PADS[e.pad]; rings.push({ x: px, y: py, r: 6, max: 34, life: 22, c: COL.emerald });
+    } else if (e.k === 'orbital') {
+      rings.push({ x: e.x / S.FP, y: e.y / S.FP, r: 8, max: e.r, life: 22, c: COL.gold });
+      shake = reduceMotion ? 0 : 8;
+    } else if (e.k === 'emp') {
+      rings.push({ x: S.WORLD_W / 2, y: S.WORLD_H / 2, r: 20, max: 220, life: 24, c: COL.blue });
+    } else if (e.k === 'repair') {
+      floats.push({ x: S.WORLD_W / 2, y: 48, text: '+' + e.healed + ' Signal', life: 70, c: COL.bright, big: true });
     } else if (e.k === 'waveclear') {
       floats.push({ x: S.WORLD_W / 2, y: S.WORLD_H / 2, text: '+' + e.income + ' Focus', life: 80, c: COL.gold, big: true });
       for (const t of g.towers) if (t.type === 'research') {
@@ -430,7 +451,7 @@ function confirmLeave() {
 let hudCache = '';
 function syncHud(force) {
   if (!g) return;
-  const key = [g.lives, g.focus, g.wave, g.score, g.phase, speed, paused, autoWave, audio.enabled, selectedType, ghostPad, inspectPad, g.towers.length, g.towers.map((t) => t.tiers.join('') + t.spent).join(','), g.endless].join('|');
+  const key = [g.lives, g.focus, g.wave, g.score, g.phase, speed, paused, autoWave, audio.enabled, selectedType, ghostPad, inspectPad, unlockPad, g.towers.length, g.towers.map((t) => t.tiers.join('') + t.spent + (t.oc || 0)).join(','), g.endless, g.padsUnlocked, g.abilityCd.orbital, g.abilityCd.emp, g.abilityCd.repair, g.enemies.length].join('|');
   if (!force && key === hudCache) return;
   hudCache = key;
   $('hudLives').textContent = g.lives;
@@ -452,6 +473,8 @@ function syncHud(force) {
   syncWaveCard();
   syncPlaceBar();
   syncInspect();
+  syncUnlockBar();
+  syncAbilities();
 }
 
 function nextWaveNumber() { return g.phase === 'wave' ? g.wave : g.wave + 1; }
@@ -483,6 +506,7 @@ function syncWaveCard() {
 
 function placeValidity(pad) {
   if (pad < 0) return { ok: false, why: 'Tap a glowing pad' };
+  if (!S.padOpen(g, pad)) return { ok: false, why: 'Pad locked' };
   if (S.padTower(g, pad)) return { ok: false, why: 'Pad occupied' };
   if (g.focus < S.TOWERS[selectedType].cost) return { ok: false, why: 'Not enough Focus' };
   return { ok: true, why: 'Ready to place' };
@@ -529,9 +553,46 @@ function syncInspect() {
     btn.classList.toggle('can', c.ok);
   }
   $('btnRecycle').textContent = 'Recycle for ' + S.recycleValue(t, g) + ' Focus';
+  const ocBtn = $('btnOverclock');
+  const oc = S.canOverclock(g, t);
+  if (!S.isTowerMaxed(t) && !(t.oc > 0)) { ocBtn.hidden = true; }
+  else {
+    ocBtn.hidden = false;
+    if ((t.oc || 0) >= 3) { ocBtn.textContent = 'Overclock maxed'; ocBtn.disabled = true; ocBtn.classList.remove('can'); }
+    else {
+      ocBtn.textContent = 'Overclock ' + ((t.oc || 0) + 1) + '/3  ' + oc.cost + ' Focus';
+      ocBtn.disabled = !oc.ok;
+      ocBtn.classList.toggle('can', oc.ok);
+    }
+  }
 }
 
-function clearSelectionUI() { selectedType = null; ghostPad = -1; inspectPad = -1; $('panel').classList.remove('placing', 'inspecting'); }
+function syncUnlockBar() {
+  const bar = $('unlockBar');
+  const panel = $('panel');
+  if (unlockPad < 0 || S.padOpen(g, unlockPad)) { bar.hidden = true; panel.classList.remove('unlocking'); if (unlockPad >= 0 && S.padOpen(g, unlockPad)) unlockPad = -1; return; }
+  bar.hidden = false; panel.classList.add('unlocking');
+  const c = S.canUnlockPad(g, unlockPad);
+  $('unlockName').textContent = 'Unlock extra pad' + (c.cost ? ' · ' + c.cost + ' Focus' : '');
+  $('unlockState').textContent = c.ok ? 'Ready to unlock' : (c.why || 'Locked');
+  $('unlockState').classList.toggle('bad', !c.ok);
+  $('btnUnlock').disabled = !c.ok;
+}
+
+function syncAbilities() {
+  for (const id of S.ABILITY_IDS) {
+    const btn = document.querySelector('.ability[data-ability="' + id + '"]');
+    const meta = id === 'orbital' ? $('abOrbital') : id === 'emp' ? $('abEmp') : $('abRepair');
+    const c = S.canAbility(g, id);
+    const cd = (g.abilityCd && g.abilityCd[id]) || 0;
+    meta.textContent = cd > 0 ? Math.ceil(cd / 60) + 's' : S.ABILITIES[id].cost + ' Focus';
+    btn.disabled = !c.ok;
+    btn.classList.toggle('ready', c.ok);
+    btn.title = S.ABILITIES[id].name + (c.ok ? '' : ' — ' + c.why);
+  }
+}
+
+function clearSelectionUI() { selectedType = null; ghostPad = -1; inspectPad = -1; unlockPad = -1; $('panel').classList.remove('placing', 'inspecting', 'unlocking'); }
 
 // ---------- Drawing ----------
 function drawTowerIcon(c, type) {
@@ -859,12 +920,17 @@ function drawPad(x, i, state, pulse) {
   x.fillStyle = '#173b47'; oct(R, 0); x.fill();
   x.fillStyle = state === 'hover' ? '#1f5560' : '#0E2F3A'; oct(R - 3, -1); x.fill();
   x.strokeStyle = 'rgba(201,218,221,.10)'; x.lineWidth = 1; oct(R - 3, -1); x.stroke();
+  const locked = state === 'locked';
   const active = state === 'empty' || state === 'hover';
-  x.strokeStyle = active ? 'rgba(52,211,153,' + (0.6 + pulse * 0.4).toFixed(2) + ')' : 'rgba(49,209,198,.42)';
+  x.strokeStyle = locked ? 'rgba(228,176,72,.7)' : active ? 'rgba(52,211,153,' + (0.6 + pulse * 0.4).toFixed(2) + ')' : 'rgba(49,209,198,.42)';
   if (state === 'hover') x.strokeStyle = '#34D399';
-  x.lineWidth = active ? 2.2 : 1.5;
+  x.lineWidth = active || locked ? 2.2 : 1.5;
   x.beginPath(); x.ellipse(0, 0, R + 2, (R + 2) * 0.86, 0, 0, Math.PI * 2); x.stroke();
-  if (active) {
+  if (locked) {
+    x.strokeStyle = 'rgba(228,176,72,.9)'; x.lineWidth = 1.6;
+    x.strokeRect(-4, -1, 8, 7);
+    x.beginPath(); x.arc(0, -2, 3.2, Math.PI, 0); x.stroke();
+  } else if (active) {
     x.strokeStyle = 'rgba(52,211,153,.25)'; x.lineWidth = 5; x.beginPath(); x.ellipse(0, 0, R + 3, (R + 3) * 0.86, 0, 0, Math.PI * 2); x.stroke();
     x.fillStyle = 'rgba(52,211,153,.9)'; x.fillRect(-4, -1, 8, 2); x.fillRect(-1, -4, 2, 8);
   } else {
@@ -895,6 +961,7 @@ function render(ts) {
   const placing = !!selectedType || !!drag;
   for (let i = 0; i < S.PADS.length; i++) {
     if (S.padTower(g, i)) continue;
+    if (!S.padOpen(g, i)) { drawPad(ctx, i, 'locked', 0); continue; }
     drawPad(ctx, i, placing ? (i === hoverPad ? 'hover' : 'empty') : 'idle', placing ? pulse : 0);
   }
 
@@ -959,6 +1026,7 @@ function render(ts) {
     if (t.aim) { const e = g.enemies.find((q) => q.id === t.aim); if (e) { const [ex, ey] = S.enemyXY(e); aim = Math.atan2(ey - py, ex - px); } }
     if (t.type === 'boost') aim = ts / 900;
     drawTowerShape(ctx, t.type, px, py, 1, aim, t.tiers);
+    if (t.oc) { ctx.fillStyle = COL.gold; ctx.font = '700 9px "Space Grotesk", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('OC' + t.oc, px, py - 22); }
     if (t.jammed > 0) { ctx.strokeStyle = COL.coral; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px - 10, py - 14); ctx.lineTo(px + 10, py + 6); ctx.stroke(); }
     if (t.type === 'boost') {
       const st = S.towerStats(t);
@@ -1113,7 +1181,7 @@ function frame(ts) {
 function selectTower(type) {
   if (!g || g.phase === 'lost') return;
   if (selectedType === type) { selectedType = null; ghostPad = -1; }
-  else { selectedType = type; ghostPad = -1; inspectPad = -1; }
+  else { selectedType = type; ghostPad = -1; inspectPad = -1; unlockPad = -1; }
   audio.click();
   syncHud(true);
 }
@@ -1140,8 +1208,9 @@ canvas.addEventListener('pointerdown', (ev) => {
     else { selectedType = null; ghostPad = -1; syncHud(true); }
     return;
   }
-  if (pad >= 0 && S.padTower(g, pad)) { inspectPad = inspectPad === pad ? -1 : pad; syncHud(true); return; }
-  if (inspectPad >= 0) { inspectPad = -1; syncHud(true); }
+  if (pad >= 0 && !S.padOpen(g, pad)) { unlockPad = unlockPad === pad ? -1 : pad; inspectPad = -1; selectedType = null; syncHud(true); return; }
+  if (pad >= 0 && S.padTower(g, pad)) { inspectPad = inspectPad === pad ? -1 : pad; unlockPad = -1; syncHud(true); return; }
+  if (inspectPad >= 0 || unlockPad >= 0) { inspectPad = -1; unlockPad = -1; syncHud(true); }
 });
 
 // Drag from dock
@@ -1187,6 +1256,12 @@ for (let p = 0; p < 2; p++) {
   $('btnUp' + p).addEventListener('click', () => { if (inspectPad >= 0) act({ op: 'upgrade', pad: inspectPad, path: p }); });
 }
 $('btnRecycle').addEventListener('click', () => { if (inspectPad >= 0 && act({ op: 'recycle', pad: inspectPad })) { inspectPad = -1; syncHud(true); } });
+$('btnOverclock').addEventListener('click', () => { if (inspectPad >= 0) act({ op: 'overclock', pad: inspectPad }); });
+$('btnUnlock').addEventListener('click', () => { if (unlockPad >= 0 && act({ op: 'unlock', pad: unlockPad })) { unlockPad = -1; syncHud(true); } });
+$('btnCancelUnlock').addEventListener('click', () => { unlockPad = -1; syncHud(true); });
+document.querySelectorAll('.ability').forEach((b) => {
+  b.addEventListener('click', () => { if (g) act({ op: 'ability', type: b.dataset.ability }); });
+});
 $('btnStart').addEventListener('click', () => { if (g && g.phase === 'build') { autoStartAt = -1; act({ op: 'start' }); } });
 
 function cycleSpeed() { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; syncHud(true); }
@@ -1217,8 +1292,11 @@ window.addEventListener('keydown', (ev) => {
   else if (k === 's' || k === 'S') { cycleSpeed(); ev.preventDefault(); }
   else if (k === 'Escape') {
     if (!$('overlay').hidden) return;
-    selectedType = null; ghostPad = -1; inspectPad = -1; drag = null; syncHud(true); ev.preventDefault();
-  } else if (k === 'Enter' && g && g.phase === 'build' && $('overlay').hidden) { act({ op: 'start' }); }
+    selectedType = null; ghostPad = -1; inspectPad = -1; unlockPad = -1; drag = null; syncHud(true); ev.preventDefault();
+  } else if (k === 'q' || k === 'Q') { act({ op: 'ability', type: 'orbital' }); ev.preventDefault(); }
+  else if (k === 'w' || k === 'W') { act({ op: 'ability', type: 'emp' }); ev.preventDefault(); }
+  else if (k === 'e' || k === 'E') { act({ op: 'ability', type: 'repair' }); ev.preventDefault(); }
+  else if (k === 'Enter' && g && g.phase === 'build' && $('overlay').hidden) { act({ op: 'start' }); }
 });
 
 // Auto pause when the tab is hidden or the window loses focus (Stay Bullish lesson).

@@ -3,7 +3,7 @@
 // All gameplay state is integer. One tick = 1/60 s. Speed (1x/2x/3x) only changes
 // how many ticks run per frame, never the tick sequence.
 
-export const SIM_VERSION = 'rw-td-mockup-2';
+export const SIM_VERSION = 'rw-td-focus-3';
 export const TICK_HZ = 60;
 export const WORLD_W = 360;
 export const WORLD_H = 560;
@@ -47,11 +47,15 @@ export const WAYPOINTS = [
   [336, 220], [24, 220], [24, 282], [336, 282], [336, 344], [24, 344],
   [24, 406], [336, 406], [336, 468], [24, 468], [24, 530], [336, 530],
 ];
+export const BASE_PAD_COUNT = 18;
+export const EXTRA_PAD_COSTS = [4200, 7800];
+export const EXTRA_PAD_WAVES = [22, 36];
 export const PADS = (() => {
   const pads = [];
   const ys = [65, 127, 189, 251, 313, 375, 437, 499];
   const xs = [[75, 180, 285], [125, 235]];
   ys.forEach((y, i) => { for (const x of (i === 6 ? [180] : i === 7 ? [110, 250] : xs[i % 2])) pads.push([x, y]); });
+  pads.push([75, 437], [285, 437]);
   return pads;
 })();
 
@@ -98,13 +102,13 @@ export const TOWERS = {
         { name: 'Quick Scan', desc: 'Fires 35 percent faster', cost: 120, mod: { cdMul: 65 } },
         { name: 'Rapid Checks', desc: 'Fires 35 percent faster again', cost: 260, mod: { cdMul: 65 } },
         { name: 'Fact Storm', desc: 'Fires twice as fast and adds 1 damage', cost: 900, mod: { cdMul: 50, dmg: 1 } },
-        { name: 'Lightning Desk', desc: 'Extreme fire rate, 2 damage, sees hidden', cost: 4500, mod: { cdMul: 40, dmg: 1, camo: true } },
+        { name: 'Lightning Desk', desc: 'Extreme fire rate, 2 damage, sees hidden', cost: 3200, mod: { cdMul: 40, dmg: 1, camo: true } },
       ] },
       { name: 'Deep Citation', tiers: [
         { name: 'Long Lens', desc: 'More range and sees hidden enemies', cost: 140, mod: { range: 22, camo: true } },
         { name: 'Deep Citation', desc: 'Adds 2 damage per ping', cost: 320, mod: { dmg: 2 } },
         { name: 'Armor Pierce', desc: 'Pierces armor, adds 2 damage and crits', cost: 1100, mod: { pierce: true, dmg: 2, crit: 4 } },
-        { name: 'Final Verdict', desc: 'Huge damage, heavy armor bonus', cost: 6000, mod: { dmg: 8, vsArmor: 12 } },
+        { name: 'Final Verdict', desc: 'Huge damage, heavy armor bonus', cost: 4200, mod: { dmg: 8, vsArmor: 12 } },
       ] },
     ],
   },
@@ -116,13 +120,13 @@ export const TOWERS = {
         { name: 'Wider Blast', desc: 'Bigger blast radius', cost: 200, mod: { splash: 12 } },
         { name: 'Broad Archive', desc: 'Even bigger blast and more range', cost: 420, mod: { splash: 12, range: 10 } },
         { name: 'Shock Stacks', desc: 'Blast stuns enemies briefly', cost: 1300, mod: { splash: 10, stun: 30, dmg: 1 } },
-        { name: 'Archive Quake', desc: 'Massive blast, adds 3 damage', cost: 6500, mod: { splash: 26, dmg: 3, stun: 20 } },
+        { name: 'Archive Quake', desc: 'Massive blast, adds 3 damage', cost: 4800, mod: { splash: 26, dmg: 3, stun: 20 } },
       ] },
       { name: 'Heavy Citation', tiers: [
         { name: 'Heavy Page', desc: 'Adds 1 splash damage', cost: 240, mod: { dmg: 1 } },
         { name: 'Bound Volume', desc: 'Adds 2 splash damage', cost: 520, mod: { dmg: 2 } },
         { name: 'Source Hammer', desc: 'Adds 4 damage and knocks enemies back', cost: 1600, mod: { dmg: 4, knock: 40 } },
-        { name: 'Primary Impact', desc: 'Adds 12 damage, crushes bosses', cost: 8000, mod: { dmg: 12, knock: 30 } },
+        { name: 'Primary Impact', desc: 'Adds 12 damage, crushes bosses', cost: 5600, mod: { dmg: 12, knock: 30 } },
       ] },
     ],
   },
@@ -134,25 +138,25 @@ export const TOWERS = {
         { name: 'Cool Note', desc: 'Stronger slow', cost: 180, mod: { slowPct: 10 } },
         { name: 'Slow Read', desc: 'Longer slow', cost: 360, mod: { slowTicks: 60, slowPct: 5 } },
         { name: 'Deep Freeze', desc: 'Freezes enemies solid for a moment', cost: 1200, mod: { freeze: 50, slowPct: 10 } },
-        { name: 'Full Stop', desc: 'Freezes longer, slows armored enemies', cost: 5200, mod: { freeze: 50, pierceSlow: true, dmg: 1 } },
+        { name: 'Full Stop', desc: 'Freezes longer, slows armored enemies', cost: 3800, mod: { freeze: 50, pierceSlow: true, dmg: 1 } },
       ] },
       { name: 'Wide Note', tiers: [
         { name: 'Wider Note', desc: 'Bigger note radius', cost: 200, mod: { range: 18 } },
         { name: 'Crowd Note', desc: 'Bigger radius and adds 1 damage', cost: 400, mod: { range: 16, dmg: 1 } },
         { name: 'Note Field', desc: 'Constant slow aura around the tower', cost: 1250, mod: { auraSlow: 25, range: 10 } },
-        { name: 'Consensus', desc: 'Strong aura, slow lasts longer', cost: 5600, mod: { auraSlow: 20, slowTicks: 90, range: 20 } },
+        { name: 'Consensus', desc: 'Strong aura, slow lasts longer', cost: 4000, mod: { auraSlow: 20, slowTicks: 90, range: 20 } },
       ] },
     ],
   },
   boost: {
     name: 'Signal Booster', role: 'Focus income and aura', cost: 400, accent: '#0BA3A8',
-    base: { range: 90, income: 70, discount: 0, interest: 0, auraRate: 0, auraRange: 0, auraDmg: 0, pulse: 0, pulseCd: 120 },
+    base: { range: 90, income: 50, discount: 0, interest: 0, auraRate: 0, auraRange: 0, auraDmg: 0, pulse: 0, pulseCd: 120 },
     paths: [
       { name: 'Focus Relay', tiers: [
-        { name: 'Small Boost', desc: 'More Focus at the end of each wave', cost: 300, mod: { income: 60 } },
-        { name: 'Focus Stream', desc: 'Even more Focus per wave', cost: 650, mod: { income: 110 } },
-        { name: 'Focus Surge', desc: 'Big Focus payout and cheaper upgrades nearby', cost: 1800, mod: { income: 260, discount: 10 } },
-        { name: 'Focus Beacon', desc: 'Huge payout and Focus interest', cost: 7000, mod: { income: 700, interest: 5 } },
+        { name: 'Small Boost', desc: 'More Focus at the end of each wave', cost: 300, mod: { income: 40 } },
+        { name: 'Focus Stream', desc: 'Even more Focus per wave', cost: 650, mod: { income: 70 } },
+        { name: 'Focus Surge', desc: 'Solid Focus payout and cheaper upgrades nearby', cost: 1800, mod: { income: 120, discount: 10 } },
+        { name: 'Focus Beacon', desc: 'Strong payout and modest Focus interest', cost: 7000, mod: { income: 220, interest: 2 } },
       ] },
       { name: 'Amplify', tiers: [
         { name: 'Nearby Boost', desc: 'Nearby towers fire faster', cost: 280, mod: { auraRate: 8 } },
@@ -188,13 +192,13 @@ export const TOWERS = {
         { name: 'Extra Link', desc: 'Chains to 1 more enemy', cost: 260, mod: { chains: 1 } },
         { name: 'Fast Arc', desc: 'Fires faster and chains 1 more', cost: 560, mod: { chains: 1, cdMul: 80 } },
         { name: 'Storm Chain', desc: 'Chains to 2 more enemies, more range', cost: 1500, mod: { chains: 2, range: 10 } },
-        { name: 'Signal Storm', desc: 'Chains to 3 more, fires much faster, adds 1 damage', cost: 6200, mod: { chains: 3, cdMul: 65, dmg: 1 } },
+        { name: 'Signal Storm', desc: 'Chains to 3 more, fires much faster, adds 1 damage', cost: 4500, mod: { chains: 3, cdMul: 65, dmg: 1 } },
       ] },
       { name: 'High Voltage', tiers: [
         { name: 'Static Shock', desc: 'Briefly stuns enemies it hits', cost: 280, mod: { stun: 14 } },
         { name: 'Cloud Breaker', desc: 'Heavy shock damage to FUD Clouds', cost: 620, mod: { vsBig: 2, stun: 6 } },
         { name: 'Armor Surge', desc: 'Shock pierces armor and hits armored targets harder', cost: 1700, mod: { pierce: true, vsBig: 3, stun: 8 } },
-        { name: 'Overload', desc: 'Massive shock to bosses and armored targets, longer stun', cost: 6800, mod: { vsBig: 8, stun: 16, dmg: 2 } },
+        { name: 'Overload', desc: 'Massive shock to bosses and armored targets, longer stun', cost: 4800, mod: { vsBig: 8, stun: 16, dmg: 2 } },
       ] },
     ],
   },
@@ -216,7 +220,22 @@ export function towerStats(t) {
       }
     }
   }
+  const oc = t.oc || 0;
+  if (oc) {
+    if (t.type === 'fact') { s.dmg += oc; s.cd = Math.max(4, Math.round((s.cd * (100 - 7 * oc)) / 100)); }
+    else if (t.type === 'source') { s.dmg += 2 * oc; s.splash = (s.splash || 0) + 5 * oc; }
+    else if (t.type === 'note') { s.slowPct = Math.min(80, (s.slowPct || 0) + 5 * oc); s.freeze = (s.freeze || 0) + 8 * oc; if (oc >= 2) s.pierceSlow = true; }
+    else if (t.type === 'arc') { s.dmg += oc; s.chains += oc; }
+    else if (t.type === 'boost') { s.auraRate = (s.auraRate || 0) + 3 * oc; if (oc >= 2) s.auraDmg = (s.auraDmg || 0) + 1; s.income += 12 * oc; }
+    else if (t.type === 'research') { s.income += 18 * oc; if (s.trickle) s.trickle += oc; }
+    s.range += oc * 2;
+  }
   return s;
+}
+
+export function isTowerMaxed(t) {
+  const a = t.tiers[0], b = t.tiers[1];
+  return (a >= 4 && b >= 2) || (b >= 4 && a >= 2);
 }
 
 // ---------- Enemies ----------
@@ -297,10 +316,31 @@ export function hpScale(wave, type) {
   }
   let hp = e.hp;
   if (wave > 30) hp = Math.round(hp * (1 + (Math.min(wave, 100) - 30) / 35));
-  if (wave > 55) hp = Math.round(hp * (1 + (Math.min(wave, 100) - 55) / 3));
-  if (wave > 100) hp = Math.round(hp * (1 + (wave - 100) * 0.08));
+  if (wave > 55) hp = Math.round(hp * (1 + (Math.min(wave, 100) - 55) / 2.7));
+  if (wave > 100) hp = Math.round(hp * (1 + (wave - 100) * 0.085));
   return hp;
 }
+
+export function killReward(wave, type) {
+  const def = ENEMIES[type];
+  let bonus = 0;
+  if (wave > 25) bonus = 1;
+  if (wave > 70) bonus = 2;
+  if (wave > 100) bonus = 2 + Math.floor((wave - 100) / 30);
+  if (def.reward <= 1) bonus = 0;
+  if (def.boss) return def.reward + bonus * 8;
+  return def.reward + bonus;
+}
+
+export const BOOST_INCOME_WEIGHTS = [100, 100, 70, 50, 35, 25];
+export const INTEREST_RATE_CAP = 200;
+export const OVERCLOCK_COSTS = [5000, 9000, 14000];
+export const ABILITIES = {
+  orbital: { name: 'Orbital Strike', cost: 1500, cd: 40 * 60, radius: 82 },
+  emp: { name: 'EMP Slow', cost: 750, cd: 30 * 60, slowPct: 55, ticks: 200 },
+  repair: { name: 'Signal Repair', cost: 1000, cd: 46 * 60, heal: 12 },
+};
+export const ABILITY_IDS = ['orbital', 'emp', 'repair'];
 
 // ---------- State ----------
 export function createGame(opts) {
@@ -315,7 +355,13 @@ export function createGame(opts) {
     spawnQueue: [], waveTick: 0, bossWavePending: false,
     rngState: seed >>> 0, wavesCleared: 0, bossKills: 0,
     log: [], events: [], livesLostThisWave: 0, peakEnemies: 0,
+    padsUnlocked: BASE_PAD_COUNT,
+    abilityCd: { orbital: 0, emp: 0, repair: 0 },
   };
+}
+
+export function padOpen(g, pad) {
+  return pad >= 0 && pad < (g.padsUnlocked || BASE_PAD_COUNT) && pad < PADS.length;
 }
 
 function rngNext(g) {
@@ -362,6 +408,42 @@ export function canUpgrade(g, t, path) {
   return { ok: true, cost };
 }
 
+export function canOverclock(g, t) {
+  if (!t) return { ok: false, why: 'No tower' };
+  if (!isTowerMaxed(t)) return { ok: false, why: 'Max the tower first' };
+  const oc = t.oc || 0;
+  if (oc >= 3) return { ok: false, why: 'Max Overclock' };
+  const cost = OVERCLOCK_COSTS[oc];
+  if (g.focus < cost) return { ok: false, why: 'Not enough Focus', cost };
+  return { ok: true, cost };
+}
+
+export function canUnlockPad(g, pad) {
+  pad = pad | 0;
+  if (pad < BASE_PAD_COUNT || pad >= PADS.length) return { ok: false, why: 'Unknown pad' };
+  if (padOpen(g, pad)) return { ok: false, why: 'Already unlocked' };
+  if (pad === BASE_PAD_COUNT + 1 && !padOpen(g, BASE_PAD_COUNT)) return { ok: false, why: 'Unlock the first extra pad first' };
+  const idx = pad - BASE_PAD_COUNT;
+  const cost = EXTRA_PAD_COSTS[idx];
+  if ((g.wavesCleared || 0) < EXTRA_PAD_WAVES[idx]) return { ok: false, why: 'Available from wave ' + EXTRA_PAD_WAVES[idx], cost };
+  if (g.focus < cost) return { ok: false, why: 'Not enough Focus', cost };
+  return { ok: true, cost };
+}
+
+export function canAbility(g, id) {
+  const def = ABILITIES[id];
+  if (!def) return { ok: false, why: 'Unknown ability' };
+  if (g.phase === 'lost' || g.phase === 'won') return { ok: false, why: 'Run over' };
+  if (id !== 'repair' && g.phase !== 'wave') return { ok: false, why: 'Use during a wave' };
+  if (id === 'repair' && g.phase !== 'wave' && g.phase !== 'build') return { ok: false, why: 'Cannot repair now' };
+  const cd = (g.abilityCd && g.abilityCd[id]) || 0;
+  if (cd > 0) return { ok: false, why: 'Cooling down', cost: def.cost, cd };
+  if (id === 'repair' && g.lives >= START_LIVES) return { ok: false, why: 'Signal is full', cost: def.cost };
+  if (id !== 'repair' && g.phase === 'wave' && !g.enemies.length && !g.spawnQueue.length) return { ok: false, why: 'No targets', cost: def.cost };
+  if (g.focus < def.cost) return { ok: false, why: 'Not enough Focus', cost: def.cost };
+  return { ok: true, cost: def.cost };
+}
+
 export function recycleValue(t, g) {
   let pct = RECYCLE_PCT;
   if (g) for (const r of g.towers) if (r.type === 'research' && r !== t) pct += towerStats(r).recycleBonus || 0;
@@ -378,9 +460,9 @@ export function applyAction(g, a, record) {
   let ok = false;
   if (a.op === 'place') {
     const pad = a.pad | 0;
-    if (pad >= 0 && pad < PADS.length && TOWERS[a.type] && !padTower(g, pad) && g.focus >= TOWERS[a.type].cost) {
+    if (padOpen(g, pad) && TOWERS[a.type] && !padTower(g, pad) && g.focus >= TOWERS[a.type].cost) {
       g.focus -= TOWERS[a.type].cost;
-      g.towers.push({ id: g.nextTowerId++, pad, type: a.type, tiers: [0, 0], spent: TOWERS[a.type].cost, cd: 0, angle: 0, pulse: 0, pops: 0 });
+      g.towers.push({ id: g.nextTowerId++, pad, type: a.type, tiers: [0, 0], spent: TOWERS[a.type].cost, cd: 0, angle: 0, pulse: 0, pops: 0, oc: 0 });
       ok = true; ev(g, { k: 'place', pad, type: a.type });
     }
   } else if (a.op === 'upgrade') {
@@ -397,6 +479,16 @@ export function applyAction(g, a, record) {
     if (g.phase === 'build') { startWave(g); ok = true; }
   } else if (a.op === 'endless') {
     if (g.phase === 'won') { g.phase = 'build'; g.endless = true; ok = true; ev(g, { k: 'endless' }); }
+  } else if (a.op === 'overclock') {
+    const t = padTower(g, a.pad | 0);
+    const c = canOverclock(g, t);
+    if (c.ok) { g.focus -= c.cost; t.spent += c.cost; t.oc = (t.oc || 0) + 1; ok = true; ev(g, { k: 'overclock', pad: t.pad, oc: t.oc }); }
+  } else if (a.op === 'unlock') {
+    const pad = a.pad | 0;
+    const c = canUnlockPad(g, pad);
+    if (c.ok) { g.focus -= c.cost; g.padsUnlocked = pad + 1; ok = true; ev(g, { k: 'unlock', pad }); }
+  } else if (a.op === 'ability') {
+    ok = applyAbility(g, a.type);
   }
   if (ok && record !== false) g.log.push([g.tick, a.op, a.pad === undefined ? -1 : a.pad | 0, a.type || '', a.path === undefined ? -1 : a.path | 0]);
   return ok;
@@ -445,8 +537,9 @@ function damageEnemy(g, e, dmg, opts) {
       e.dead = true;
       g.kills++;
       g.score += def.boss ? def.reward : 1 + (def.child ? 1 : 0);
-      g.focus += def.reward;
-      ev(g, { k: 'pop', x: ex(e), y: ey(e), type: e.type, reward: def.reward, boss: !!def.boss });
+      const reward = killReward(g.wave, e.type);
+      g.focus += reward;
+      ev(g, { k: 'pop', x: ex(e), y: ey(e), type: e.type, reward, boss: !!def.boss });
       for (const r of g.towers) {
         if (r.type !== 'research') continue;
         const rs = towerStats(r);
@@ -695,21 +788,27 @@ function moveEnemies(g) {
 function endOfWave(g) {
   g.wavesCleared = g.wave;
   // income
-  let income = 100 + Math.floor(g.wave * 1.5);
+  let income = 120 + Math.floor(g.wave * 2);
   let interest = 0;
+  const boostPays = [];
   for (const t of g.towers) {
     if (t.type === 'research') {
       const rs = towerStats(t);
       income += rs.income;
-      if (rs.compound) income += Math.min(300, Math.floor((g.focus * rs.compound) / 100));
+      if (rs.compound) income += Math.min(180, Math.floor((g.focus * rs.compound) / 100));
       continue;
     }
     if (t.type !== 'boost') continue;
     const bs = towerStats(t);
-    income += bs.income;
+    boostPays.push(bs.income);
     interest = Math.max(interest, bs.interest);
   }
-  if (interest) income += Math.min(500, Math.floor((g.focus * interest) / 100));
+  boostPays.sort((a, b) => b - a);
+  for (let i = 0; i < boostPays.length; i++) {
+    const w = BOOST_INCOME_WEIGHTS[i] == null ? 20 : BOOST_INCOME_WEIGHTS[i];
+    income += Math.floor((boostPays[i] * w) / 100);
+  }
+  if (interest) income += Math.min(INTEREST_RATE_CAP, Math.floor((g.focus * interest) / 100));
   g.focus += income;
   g.score += 50 + g.wave * 5 + (g.livesLostThisWave === 0 ? 25 : 0);
   ev(g, { k: 'waveclear', wave: g.wave, income });
@@ -718,9 +817,64 @@ function endOfWave(g) {
   g.phase = 'build';
 }
 
+function tickCooldowns(g) {
+  if (!g.abilityCd) g.abilityCd = { orbital: 0, emp: 0, repair: 0 };
+  for (const id of ABILITY_IDS) if (g.abilityCd[id] > 0) g.abilityCd[id]--;
+}
+
+function applyAbility(g, id) {
+  const c = canAbility(g, id);
+  if (!c.ok) return false;
+  const def = ABILITIES[id];
+  g.focus -= def.cost;
+  g.abilityCd[id] = def.cd;
+  if (id === 'repair') {
+    const healed = Math.min(def.heal, START_LIVES - g.lives);
+    g.lives += healed;
+    ev(g, { k: 'repair', healed });
+    return true;
+  }
+  if (id === 'emp') {
+    for (const e of g.enemies) {
+      if (e.dead) continue;
+      const pct = ENEMIES[e.type].boss ? 35 : def.slowPct;
+      e.slow = Math.max(e.slow, def.ticks);
+      e.slowPct = Math.max(e.slowPct, pct);
+    }
+    ev(g, { k: 'emp' });
+    return true;
+  }
+  // Orbital Strike: densest cluster, then furthest along the path, then lowest id.
+  const r2 = (def.radius * FP) ** 2;
+  const live = g.enemies.filter((e) => !e.dead);
+  let best = null, bestCount = -1;
+  for (const e of live) {
+    let count = 0;
+    for (const o of live) {
+      const dx = ex(o) - ex(e), dy = ey(o) - ey(e);
+      if (dx * dx + dy * dy <= r2) count++;
+    }
+    if (!best || count > bestCount || (count === bestCount && (e.s > best.s || (e.s === best.s && e.id < best.id)))) {
+      best = e; bestCount = count;
+    }
+  }
+  if (!best) { g.focus += def.cost; g.abilityCd[id] = 0; return false; }
+  const dmg = 18 + Math.floor(g.wave * 0.45);
+  const bossDmg = 140 + g.wave * 3;
+  const cx = ex(best), cy = ey(best);
+  for (const e of live) {
+    if (e.dead) continue;
+    const dx = ex(e) - cx, dy = ey(e) - cy;
+    if (dx * dx + dy * dy <= r2) damageEnemy(g, e, ENEMIES[e.type].boss ? bossDmg : dmg, { pierce: true });
+  }
+  ev(g, { k: 'orbital', x: cx, y: cy, r: def.radius });
+  return true;
+}
+
 export function step(g) {
   if (g.phase === 'lost' || g.phase === 'won') return;
   g.tick++;
+  tickCooldowns(g);
   if (g.phase === 'wave') {
     g.waveTick++;
     while (g.spawnQueue.length && g.spawnQueue[0][0] <= g.waveTick) { const [, type] = g.spawnQueue.shift(); spawn(g, type); }
@@ -752,7 +906,7 @@ export function serialize(g) {
 // tower ids, unique valid pads, enemy types, spawn queue and action log shape.
 const MODES = ['daily', 'free', 'endless'];
 const PHASES = ['build', 'wave', 'won', 'lost'];
-const LOG_OPS = ['place', 'upgrade', 'recycle', 'start', 'endless'];
+const LOG_OPS = ['place', 'upgrade', 'recycle', 'start', 'endless', 'overclock', 'unlock', 'ability'];
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const intIn = (x, lo, hi) => typeof x === 'number' && Number.isInteger(x) && x >= lo && x <= hi;
 const numIn = (x, lo, hi) => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi;
@@ -775,17 +929,22 @@ export function validateState(o) {
   if (o.mode === 'endless' && !o.endless) return false;
   if (o.phase === 'won' && (o.wave !== TOTAL_WAVES || o.endless)) return false;
   if (o.wavesCleared > o.wave || o.wave - o.wavesCleared > 1) return false;
+  if (!intIn(o.padsUnlocked, BASE_PAD_COUNT, PADS.length)) return false;
+  if (!isObj(o.abilityCd)) return false;
+  for (const id of ABILITY_IDS) if (!intIn(o.abilityCd[id], 0, 100000)) return false;
   // towers: at most one per pad, valid pad and type, sane tiers
   if (!Array.isArray(o.towers) || o.towers.length > PADS.length) return false;
   const pads = new Set();
   for (const t of o.towers) {
     if (!isObj(t) || !hasTower(t.type)) return false;
     if (!intIn(t.pad, 0, PADS.length - 1) || pads.has(t.pad)) return false;
+    if (t.pad >= o.padsUnlocked) return false;
     pads.add(t.pad);
     if (!intIn(t.id, 1, BIG)) return false;
     if (!Array.isArray(t.tiers) || t.tiers.length !== 2 || !intIn(t.tiers[0], 0, 4) || !intIn(t.tiers[1], 0, 4)) return false;
     if (t.tiers[0] >= 3 && t.tiers[1] >= 3) return false;
     if (!intIn(t.spent, 0, BIG) || !numIn(t.cd, 0, 100000)) return false;
+    if (!optNum(t.oc, 0, 3) || (t.oc && !isTowerMaxed(t))) return false;
     if (!optNum(t.angle, -1e6, 1e6) || !optNum(t.pulse, -1e6, 1e6) || !optNum(t.pops, 0, BIG)) return false;
     if (!optNum(t.aim, 0, BIG) || !optNum(t.jammed, 0, 100000)) return false;
   }
@@ -808,8 +967,10 @@ export function validateState(o) {
     if (!Array.isArray(l) || l.length !== 5) return false;
     if (!intIn(l[0], 0, BIG) || !LOG_OPS.includes(l[1]) || !intIn(l[2], -1, PADS.length - 1) || typeof l[3] !== 'string' || !intIn(l[4], -1, 1)) return false;
     if (l[1] === 'place' && (l[2] < 0 || !hasTower(l[3]))) return false;
-    if (l[3] !== '' && !hasTower(l[3])) return false;
+    if (l[1] === 'ability' && !ABILITY_IDS.includes(l[3])) return false;
+    if (l[1] !== 'ability' && l[3] !== '' && !hasTower(l[3])) return false;
     if (l[1] === 'upgrade' && l[4] !== 0 && l[4] !== 1) return false;
+    if ((l[1] === 'overclock' || l[1] === 'unlock') && l[2] < 0) return false;
   }
   return true;
 }
@@ -851,5 +1012,6 @@ export function createEndlessBonus(opts) {
   const g = createGame(Object.assign({}, opts || {}, { mode: 'endless' }));
   g.wave = 100; g.wavesCleared = 100; g.endless = true; g.phase = 'build';
   g.focus = ENDLESS_BANK;
+  g.padsUnlocked = BASE_PAD_COUNT;
   return g;
 }

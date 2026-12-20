@@ -109,6 +109,15 @@ h1 { font-family: 'Space Grotesk', sans-serif; font-size: 44px; line-height: 1; 
 .up-btn { min-height: 44px; font-size: 12px; padding: 4px 6px; display: flex; align-items: center; justify-content: center; gap: 4px; }
 .up-btn.can { border-color: var(--gold); color: var(--gold); }
 .recycle { border-color: rgba(255,111,97,.5); color: #FFD2CD; }
+.overclock { border-color: rgba(245,185,66,.55); color: #F5B942; }
+.overclock.can { box-shadow: 0 0 0 1px rgba(245,185,66,.35); }
+.unlock-bar { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; padding: 6px; border-radius: 14px; background: #0A2630; border: 1px solid var(--gold); }
+.ability-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ability { min-height: 44px; padding: 4px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.ability .ab-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 13px; }
+.ability .ab-meta { font-size: 11px; color: var(--gold); font-variant-numeric: tabular-nums; }
+.ability:disabled { opacity: .5; }
+.ability.ready { border-color: var(--bright); }
 
 .controls { display: grid; grid-template-columns: 64px 1fr 1.3fr; gap: 6px; }
 .ctl { min-height: 44px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; }
@@ -134,7 +143,9 @@ h1 { font-family: 'Space Grotesk', sans-serif; font-size: 44px; line-height: 1; 
 
 /* When placing or inspecting on mobile, swap the dock for the action panel */
 @media (max-width: 899px) {
-  .panel.placing .dock, .panel.inspecting .dock, .panel.placing .wave-card, .panel.inspecting .wave-card { display: none; }
+  .panel.placing .dock, .panel.inspecting .dock, .panel.unlocking .dock, .panel.placing .wave-card, .panel.inspecting .wave-card, .panel.unlocking .wave-card { display: none; }
+  .ability .ab-name { font-size: 12px; }
+  .ability { min-height: 42px; }
 }
 
 /* ---------- Desktop ---------- */
@@ -153,6 +164,8 @@ h1 { font-family: 'Space Grotesk', sans-serif; font-size: 44px; line-height: 1; 
   .paths { grid-template-columns: 1fr; }
   .path-desc { min-height: 0; font-size: 12px; }
   .keys { display: block; }
+  .panel.inspecting .keys, .panel.placing .keys, .panel.unlocking .keys { display: none; }
+  .panel.inspecting .ability, .panel.unlocking .ability { min-height: 40px; }
   h1 { font-size: 52px; }
 }
 @media (prefers-reduced-motion: reduce) { .banner { animation: none; } .btn { transition: none; } }

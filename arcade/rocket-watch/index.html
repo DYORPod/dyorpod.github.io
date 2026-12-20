@@ -87,7 +87,20 @@
           <div class="path" data-path="0"><div class="path-title"><span id="pathName0"></span><span id="pathTier0" class="pips"></span></div><div id="pathDesc0" class="path-desc"></div><button id="btnUp0" class="btn up-btn" type="button"></button></div>
           <div class="path" data-path="1"><div class="path-title"><span id="pathName1"></span><span id="pathTier1" class="pips"></span></div><div id="pathDesc1" class="path-desc"></div><button id="btnUp1" class="btn up-btn" type="button"></button></div>
         </div>
+        <button id="btnOverclock" class="btn overclock" type="button" hidden>Overclock</button>
         <button id="btnRecycle" class="btn recycle" type="button">Recycle</button>
+      </div>
+
+      <div id="unlockBar" class="unlock-bar" hidden>
+        <div class="place-info"><span id="unlockName">Extra pad</span><span id="unlockState" class="place-state"></span></div>
+        <button id="btnUnlock" class="btn primary" type="button">Unlock</button>
+        <button id="btnCancelUnlock" class="btn" type="button">Cancel</button>
+      </div>
+
+      <div id="abilityBar" class="ability-bar" aria-label="Focus abilities">
+        <button id="btnOrbital" class="btn ability" type="button" data-ability="orbital"><span class="ab-name">Strike</span><span class="ab-meta" id="abOrbital">1500</span></button>
+        <button id="btnEmp" class="btn ability" type="button" data-ability="emp"><span class="ab-name">EMP</span><span class="ab-meta" id="abEmp">750</span></button>
+        <button id="btnRepair" class="btn ability" type="button" data-ability="repair"><span class="ab-name">Repair</span><span class="ab-meta" id="abRepair">1000</span></button>
       </div>
 
       <div class="controls" aria-label="Pacing controls">
@@ -95,7 +108,7 @@
         <button id="btnPause" class="btn ctl" type="button">Pause</button>
         <button id="btnAuto" class="btn ctl" type="button" aria-pressed="false">Auto Wave Off</button>
       </div>
-      <p class="keys fine">Keys: 1 to 6 pick a tower, Space pauses, S changes speed, Esc cancels</p>
+      <p class="keys fine">Keys: 1 to 6 pick a tower, Q Strike, W EMP, E Repair, Space pauses, S changes speed, Esc cancels</p>
     </aside>
   </section>
 
