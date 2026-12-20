@@ -154,7 +154,6 @@ function refreshTitle() {
     $('btnDaily').textContent = 'Start Daily Run';
     $('btnFree').textContent = 'Start Freeplay Run';
   }
-  $('dailyLabel').textContent = 'Daily: ' + ptToday().label + ' (Pacific). Best Daily score on this device: ' + fmt(getBest('daily'));
   drawTitleArt();
 }
 
