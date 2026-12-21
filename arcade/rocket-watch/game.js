@@ -34,14 +34,14 @@ const ENEMY_TRAIT = {
   noise: 'Splits into 2 Rumors.',
   fud: 'Slow cloud, 3 layers.',
   spam: 'Fast sprinter. Community Note helps.',
-  headline: 'Armored. Needs pierce or burn.',
+  headline: 'Armor 2. Needs pierce, strip, or burn.',
   echo: 'Speeds up nearby noise.',
-  deepfake: 'Hidden. Needs a camo tower.',
+  deepfake: 'Stealth. Needs a camo tower.',
   botnet: 'Swarm speeds up in packs and on deaths.',
-  astroturf: 'Shields nearby foes until marked.',
-  ragebait: 'Enrages and sprints under half HP.',
-  firewall: 'Heavy armor. Strip, melt, or pierce.',
-  copycat: 'Splits into fast decoys.',
+  astroturf: 'Astroturf Shield cuts damage until marked.',
+  ragebait: 'Rage Bait enrages and sprints under half HP.',
+  firewall: 'Firewall. Heavy armor. Strip, melt, or pierce.',
+  copycat: 'Copycat splits into fast decoys.',
   copydecoy: 'Fast leftover decoy.',
   drumbeat: 'Boss. Speeds nearby enemies.',
   echochamber: 'Boss. Spawns Echoes.',
@@ -714,7 +714,8 @@ function drainEvents() {
       for (const t of g.towers) if (t.type === 'research') {
         const [px, py] = emitterWorld(t);
         const inc = pays[t.pad] != null ? pays[t.pad] : S.towerStats(t).income;
-        floats.push({ x: px, y: py - 24, text: '+' + inc + ' Focus', life: 36, c: '#FBBF24' });
+        const ox = px < 140 ? 16 : px > 220 ? -16 : (t.pad % 2 ? 14 : -14);
+        floats.push({ x: Math.max(28, Math.min(S.WORLD_W - 28, px + ox)), y: py - 34, text: '+' + inc + ' Focus', life: 26, c: '#FBBF24' });
         rings.push({ x: px, y: py, r: 6, max: 30, life: 26, c: '#FB923C' });
         sparkFrom(px, py, '#FB923C', 8);
         triggerTowerAct(t.pad, 'payout');
@@ -774,7 +775,7 @@ function fallbackCopy(text) {
   try {
     const ta = document.createElement('textarea');
     ta.value = text; ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    ta.className = 'copy-fallback';
     document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
     const ok = document.execCommand('copy');
     document.body.removeChild(ta);
@@ -890,7 +891,11 @@ function syncWaveCard() {
       drawEnemyShape(c.getContext('2d'), type, 24, 24, 0.58, 0);
       chip.appendChild(c);
       const s = document.createElement('span'); s.textContent = merged[type] + ' ' + S.ENEMIES[type].name + (S.ENEMIES[type].hidden ? ' · hidden' : ''); chip.appendChild(s);
+      chip.title = enemyTipText(type);
+      chip.setAttribute('aria-label', chip.title);
       chip.addEventListener('click', () => showChipTip(type));
+      chip.addEventListener('mouseenter', () => showChipTip(type));
+      chip.addEventListener('focus', () => showChipTip(type));
       prev.appendChild(chip);
     }
     if (hiddenWave) {
@@ -977,10 +982,11 @@ function syncInspect() {
     btn.classList.toggle('can', c.ok);
   }
   const moveBtn = $('btnMove');
-  const moveCost = g.phase === 'wave' ? S.MOVE_FEE : 0;
-  moveBtn.textContent = movingPad === t.pad ? 'Tap a free pad' : (moveCost ? 'Move ' + moveCost + ' Focus' : 'Move');
+  const moveCost = typeof S.moveFee === 'function' ? S.moveFee(g) : (g.phase === 'wave' ? S.MOVE_FEE : 0);
+  const moveWait = g.phase === 'wave' && (g.moveCd || 0) > 0;
+  moveBtn.textContent = movingPad === t.pad ? 'Tap a free pad' : (moveWait ? 'Move cooling down' : (moveCost ? 'Move ' + moveCost + ' Focus' : 'Move'));
   moveBtn.classList.toggle('armed', movingPad === t.pad);
-  moveBtn.disabled = g.phase !== 'build' && g.phase !== 'wave';
+  moveBtn.disabled = (g.phase !== 'build' && g.phase !== 'wave') || moveWait;
   $('btnRecycle').textContent = recycleArm === t.pad ? 'Tap again to recycle' : ('Recycle for ' + S.recycleValue(t, g) + ' Focus');
   $('btnRecycle').classList.toggle('armed', recycleArm === t.pad);
   document.querySelectorAll('#targetRow .tgt').forEach((b) => b.classList.toggle('on', S.TARGET_MODES[+b.dataset.mode] === (t.target || 'first')));
@@ -1266,7 +1272,7 @@ function drawBossRim(x, key, cx, cy, size, ts) {
 }
 
 function enemyDrawSize(type, sc) {
-  const map = { noise: 27, rumor: 24, whisper: 21, fud: 30, headline: 30, echo: 30, deepfake: 30, drumbeat: 64, echochamber: 68, juggernaut: 72, blackout: 76, spam: 22, botnet: 26, astroturf: 30, ragebait: 32, firewall: 34, copycat: 30, copydecoy: 20 };
+  const map = { noise: 27, rumor: 24, whisper: 21, fud: 30, headline: 30, echo: 30, deepfake: 30, drumbeat: 64, echochamber: 68, juggernaut: 72, blackout: 76, spam: 26, botnet: 26, astroturf: 30, ragebait: 32, firewall: 34, copycat: 30, copydecoy: 20 };
   const boss = S.ENEMIES[type] && S.ENEMIES[type].boss;
   return (map[type] || 28) * (boss ? 1.12 : UNIT_SCALE) * (sc || 1);
 }
@@ -1403,14 +1409,16 @@ function drawEnemySprite(x, key, cx, cy, size, rim, alpha, motion) {
 function drawEnemyShape(x, type, cx, cy, sc, flash, e) {
   const rumorKey = spriteReady('rumor') ? 'rumor' : 'noise';
   const whisperKey = spriteReady('whisper') ? 'whisper' : 'noise';
-  const map = { noise: ['noise', 27], rumor: [rumorKey, 24], whisper: [whisperKey, 21], fud: ['fud', 30], headline: ['headline', 30], echo: ['echo', 30], deepfake: ['deepfake', 30], drumbeat: ['drumbeat', 64], echochamber: ['echochamber', 68], juggernaut: ['juggernaut', 72], blackout: ['blackout', 76], spam: ['spam', 22], botnet: ['botnet', 26], astroturf: ['astroturf', 30], ragebait: ['ragebait', 32], firewall: ['firewall', 34], copycat: ['copycat', 30], copydecoy: ['copycat', 20] };
+  const map = { noise: ['noise', 27], rumor: [rumorKey, 24], whisper: [whisperKey, 21], fud: ['fud', 30], headline: ['headline', 30], echo: ['echo', 30], deepfake: ['deepfake', 30], drumbeat: ['drumbeat', 64], echochamber: ['echochamber', 68], juggernaut: ['juggernaut', 72], blackout: ['blackout', 76], spam: ['spam', 26], botnet: ['botnet', 26], astroturf: ['astroturf', 30], ragebait: ['ragebait', 32], firewall: ['firewall', 34], copycat: ['copycat', 30], copydecoy: ['copycat', 20] };
   const motion = enemyMotion(e, sc);
-  const dx = cx + motion.jitterX, dy = cy + motion.bob + motion.jitterY;
+  const fudNudge = type === 'fud' && e ? ((e.id % 3) - 1) * 3.2 * (sc || 1) : 0;
+  const dx = cx + motion.jitterX + fudNudge, dy = cy + motion.bob + motion.jitterY + (type === 'fud' && e ? ((e.id % 2) ? 1.6 : -1.4) * (sc || 1) : 0);
   if (map[type] && spriteReady(map[type][0])) {
     const [key] = map[type];
     const size = enemyDrawSize(type, sc);
     x.save();
     if (S.ENEMIES[type].hidden) x.globalAlpha = 0.6;
+    else if (type === 'fud') x.globalAlpha = 0.82;
     x.fillStyle = 'rgba(0,0,0,.52)'; x.beginPath(); x.ellipse(cx, cy + size * 0.36, size * 0.36, size * 0.13, 0, 0, Math.PI * 2); x.fill();
     x.restore();
     drawEnemyStatus(x, e, dx, dy, size, sc);
@@ -1423,7 +1431,7 @@ function drawEnemyShape(x, type, cx, cy, sc, flash, e) {
       x.restore();
     }
     const rim = S.ENEMIES[type].boss ? (BOSS_RIM[key] || '#FDE68A') : (type === 'rumor' ? COL.pink : type === 'whisper' ? '#67E8F9' : type === 'spam' ? '#F87171' : (ENEMY_EDGE[type] || COL.coral));
-    drawEnemySprite(x, key, dx, dy, size, rim, S.ENEMIES[type].hidden ? 0.72 : 1, motion);
+    drawEnemySprite(x, key, dx, dy, size, rim, S.ENEMIES[type].hidden ? 0.72 : (type === 'fud' ? 0.84 : 1), motion);
     if (flash > 0) {
       x.save(); x.globalAlpha = 0.92; x.globalCompositeOperation = 'lighter';
       x.fillStyle = '#FFFFFF'; x.beginPath(); x.arc(dx, dy, size * 0.34, 0, Math.PI * 2); x.fill();
@@ -1502,7 +1510,10 @@ function buildBackground() {
   c.width = S.WORLD_W * dpr; c.height = S.WORLD_H * dpr;
   const x = c.getContext('2d'); x.scale(dpr, dpr);
   if (spriteReady('board')) {
+    x.save();
+    x.filter = 'brightness(1.07)';
     x.drawImage(SPR.board, 0, 0, S.WORLD_W, S.WORLD_H);
+    x.restore();
   } else {
     const grd = x.createRadialGradient(180, 210, 30, 180, 280, 420);
     grd.addColorStop(0, '#07161d'); grd.addColorStop(0.55, '#041016'); grd.addColorStop(1, '#02080c');
@@ -1870,8 +1881,8 @@ function render(ts) {
   }
   ctx.globalAlpha = 1;
   for (const f of floats) {
-    ctx.globalAlpha = Math.min(1, f.life / 12);
-    ctx.font = (f.big ? '700 18px ' : '700 11px ') + '"Space Grotesk", sans-serif';
+    ctx.globalAlpha = Math.min(1, f.life / 10);
+    ctx.font = (f.big ? '700 16px ' : '700 10px ') + '"Space Grotesk", sans-serif';
     ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(4,15,20,.8)';
     ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.c; ctx.fillText(f.text, f.x, f.y);
   }
@@ -1941,10 +1952,15 @@ function selectTower(type) {
   audio.click();
   syncHud(true);
 }
+function enemyTipText(type) {
+  const hidden = S.ENEMIES[type].hidden ? ' Stealth.' : '';
+  const armor = S.ENEMIES[type].armor ? ' Armor ' + S.ENEMIES[type].armor + '.' : '';
+  const mark = type === 'astroturf' || S.ENEMIES[type].armor ? ' Mark helps.' : '';
+  return S.ENEMIES[type].name + ': ' + (ENEMY_TRAIT[type] || 'Standard wave foe.') + hidden + armor + mark + ' Counter: ' + (ENEMY_COUNTER[type] || 'Any tower') + '.';
+}
 function showChipTip(type) {
   const tip = $('chipTip');
-  const hidden = S.ENEMIES[type].hidden ? ' Hidden.' : '';
-  tip.textContent = S.ENEMIES[type].name + ': ' + (ENEMY_TRAIT[type] || 'Standard wave foe.') + hidden + ' Counter: ' + (ENEMY_COUNTER[type] || 'Any tower') + '.';
+  tip.textContent = enemyTipText(type);
   tip.hidden = false;
   chipTipTimer = 180;
 }
@@ -2244,8 +2260,9 @@ function importSaveCode(code) {
   return { ok: true, hasRun: !!(st && st.phase !== 'lost') };
 }
 function fitCodeBox(el) {
-  el.style.height = 'auto';
-  el.style.height = Math.max(66, el.scrollHeight + 2) + 'px';
+  const lines = Math.max(3, Math.min(8, String(el.value || '').split('\n').length + Math.ceil(String(el.value || '').length / 42)));
+  el.rows = lines;
+  el.classList.toggle('code-box-tall', lines > 4);
 }
 function openSaveCodes() {
   $('codeOut').value = exportSaveCode();

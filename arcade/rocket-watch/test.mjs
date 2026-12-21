@@ -19,7 +19,7 @@ function maxTower(g, pad, pathA, pathB) {
 }
 
 // Version and pads
-eq(S.SIM_VERSION, 'rw-td-focus-7', 'SIM_VERSION bumped');
+eq(S.SIM_VERSION, 'rw-td-focus-8', 'SIM_VERSION bumped');
 eq(S.TOWER_IDS.length, 9, 'nine towers');
 eq(S.TOWER_IDS.join(','), 'fact,source,note,boost,research,arc,correction,redflag,verifier', 'tower roster');
 assert(S.ENEMIES.botnet && S.ENEMIES.astroturf && S.ENEMIES.ragebait && S.ENEMIES.firewall && S.ENEMIES.copycat, 'five expansion enemies exist');
@@ -173,8 +173,15 @@ eq(S.ENEMIES.juggernaut.armor, 3, 'wave 75 juggernaut armor raised');
   eq(S.padTower(g, 4).type, 'note', 'moved tower sits on new pad');
   S.applyAction(g, { op: 'start' });
   const focusBefore = g.focus;
+  const waveFee = S.moveFee(g);
+  eq(waveFee, S.MOVE_FEE, 'wave 1 mid-wave move fee starts at the base fee');
   assert(S.applyAction(g, { op: 'move', pad: 3, path: 5 }), 'paid move mid-wave');
-  eq(g.focus, focusBefore - S.MOVE_FEE, 'mid-wave move costs Focus');
+  eq(g.focus, focusBefore - waveFee, 'mid-wave move costs Focus');
+  assert(!S.applyAction(g, { op: 'move', pad: 5, path: 6 }), 'mid-wave move cooldown blocks a second teleport');
+  g.wave = 50;
+  eq(S.moveFee(g), S.MOVE_FEE + Math.floor(49 * 1.6), 'mid-wave move fee scales with wave');
+  g.phase = 'build';
+  eq(S.moveFee(g), 0, 'between-wave move stays free');
 }
 
 // Abilities
@@ -291,6 +298,8 @@ function waveHp(seed, w) {
   const oc3 = S.towerStats({ type: 'redflag', tiers: [4, 2], oc: 3 });
   assert(oc3.markAmp > oc2.markAmp, 'red flag overclock 3 still raises mark amp');
   assert(S.towerStats({ type: 'redflag', tiers: [0, 0] }).dmg >= 1, 'red flag has base mark damage');
+  eq(S.towerStats({ type: 'redflag', tiers: [0, 0] }).marks, 2, 'red flag marks two enemies at base');
+  assert(S.towerStats({ type: 'redflag', tiers: [4, 2], oc: 3 }).markAmp <= 80, 'red flag overclock 3 mark amp stays capped at 80');
   const v42 = S.towerStats({ type: 'verifier', tiers: [4, 2] });
   const vDps = v42.dmg / (v42.cd / 60);
   assert(vDps > 35, 'verifier 4/2 DPS is competitive for a sniper');

@@ -3,7 +3,7 @@
 // All gameplay state is integer. One tick = 1/60 s. Speed (1x/2x/3x) only changes
 // how many ticks run per frame, never the tick sequence.
 
-export const SIM_VERSION = 'rw-td-focus-7';
+export const SIM_VERSION = 'rw-td-focus-8';
 export const TARGET_MODES = ['first', 'strong', 'last', 'close'];
 export const ROTATING_TURRETS = ['fact', 'source', 'correction', 'verifier'];
 export const TICK_HZ = 60;
@@ -224,7 +224,7 @@ export const TOWERS = {
   },
   redflag: {
     name: 'Red Flag Desk', role: 'Armor strip and damage mark', cost: 340, accent: '#F87171',
-    base: { range: 84, cd: 62, dmg: 1, markAmp: 28, markTicks: 130, strip: 0, marks: 1, camo: false, slow: 0 },
+    base: { range: 84, cd: 62, dmg: 1, markAmp: 28, markTicks: 130, strip: 0, marks: 2, camo: false, slow: 0 },
     paths: [
       { name: 'Hard Flag', tiers: [
         { name: 'Sharper Mark', desc: 'Marked enemies take more damage', cost: 180, mod: { markAmp: 12, dmg: 1 } },
@@ -420,6 +420,12 @@ export const BOOST_INCOME_WEIGHTS = [100, 100, 70, 50, 35, 25];
 export const INTEREST_RATE_CAP = 160;
 export const OVERCLOCK_COSTS = [3200, 8200, 14000];
 export const MOVE_FEE = 45;
+export const MOVE_CD = 8 * 60;
+export function moveFee(g) {
+  if (!g || g.phase !== 'wave') return 0;
+  const w = Math.max(1, g.wave || 1);
+  return MOVE_FEE + Math.floor((w - 1) * 1.6);
+}
 export const LATE_INCOME_START = 60;
 export const ABILITIES = {
   orbital: { name: 'Orbital Strike', cost: 1800, cd: 40 * 60, radius: 82 },
@@ -443,6 +449,7 @@ export function createGame(opts) {
     log: [], events: [], livesLostThisWave: 0, peakEnemies: 0,
     padsUnlocked: BASE_PAD_COUNT,
     abilityCd: { orbital: 0, emp: 0, repair: 0 },
+    moveCd: 0,
   };
 }
 
@@ -501,7 +508,8 @@ export function canMove(g, from, to) {
   if (!padOpen(g, to)) return { ok: false, why: 'Pad locked' };
   if (from === to) return { ok: false, why: 'Same pad' };
   if (padTower(g, to)) return { ok: false, why: 'Pad occupied' };
-  const cost = g.phase === 'wave' ? MOVE_FEE : 0;
+  if (g.phase === 'wave' && (g.moveCd || 0) > 0) return { ok: false, why: 'Move cooling down', cost: moveFee(g), cd: g.moveCd };
+  const cost = moveFee(g);
   if (g.focus < cost) return { ok: false, why: 'Not enough Focus', cost };
   return { ok: true, cost };
 }
@@ -579,6 +587,7 @@ export function applyAction(g, a, record) {
     const c = canMove(g, from, to);
     if (t && c.ok) {
       g.focus -= c.cost; t.spent += c.cost; t.pad = to; ok = true;
+      if (g.phase === 'wave') g.moveCd = MOVE_CD;
       ev(g, { k: 'move', from, to, cost: c.cost });
     }
   } else if (a.op === 'start') {
@@ -1099,6 +1108,7 @@ function endOfWave(g) {
 function tickCooldowns(g) {
   if (!g.abilityCd) g.abilityCd = { orbital: 0, emp: 0, repair: 0 };
   for (const id of ABILITY_IDS) if (g.abilityCd[id] > 0) g.abilityCd[id]--;
+  if (g.moveCd > 0) g.moveCd--;
 }
 
 function applyAbility(g, id) {
@@ -1213,6 +1223,7 @@ export function validateState(o) {
   if (!intIn(o.padsUnlocked, BASE_PAD_COUNT, PADS.length)) return false;
   if (!isObj(o.abilityCd)) return false;
   for (const id of ABILITY_IDS) if (!intIn(o.abilityCd[id], 0, 100000)) return false;
+  if (!optNum(o.moveCd, 0, 100000)) return false;
   // towers: at most one per pad, valid pad and type, sane tiers
   if (!Array.isArray(o.towers) || o.towers.length > PADS.length) return false;
   const pads = new Set();
