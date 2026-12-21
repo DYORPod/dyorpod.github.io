@@ -3,7 +3,9 @@
 // All gameplay state is integer. One tick = 1/60 s. Speed (1x/2x/3x) only changes
 // how many ticks run per frame, never the tick sequence.
 
-export const SIM_VERSION = 'rw-td-focus-5';
+export const SIM_VERSION = 'rw-td-focus-6';
+export const TARGET_MODES = ['first', 'strong', 'last', 'close'];
+export const ROTATING_TURRETS = ['fact', 'source', 'correction', 'verifier'];
 export const TICK_HZ = 60;
 export const WORLD_W = 360;
 export const WORLD_H = 560;
@@ -204,7 +206,7 @@ export const TOWERS = {
   },
   correction: {
     name: 'Correction Notice', role: 'Thermal burn projector', cost: 380, accent: '#FB923C',
-    base: { range: 88, dmg: 1, cd: 46, burn: 1, burnTicks: 90, burnEvery: 18, splash: 0, melt: 0, spread: 0, slowBurn: 0, pierce: false, camo: false },
+    base: { range: 88, dmg: 3, cd: 46, burn: 1, burnTicks: 90, burnEvery: 18, splash: 0, melt: 0, spread: 0, slowBurn: 0, pierce: true, camo: false, vsArmor: 1 },
     paths: [
       { name: 'Deep Burn', tiers: [
         { name: 'Hotter Notice', desc: 'Burn deals more damage over time', cost: 180, mod: { burn: 1 } },
@@ -222,13 +224,13 @@ export const TOWERS = {
   },
   redflag: {
     name: 'Red Flag Desk', role: 'Armor strip and damage mark', cost: 340, accent: '#F87171',
-    base: { range: 84, cd: 68, markAmp: 25, markTicks: 120, strip: 0, marks: 1, camo: false, slow: 0 },
+    base: { range: 84, cd: 62, dmg: 1, markAmp: 28, markTicks: 130, strip: 0, marks: 1, camo: false, slow: 0 },
     paths: [
       { name: 'Hard Flag', tiers: [
-        { name: 'Sharper Mark', desc: 'Marked enemies take more damage', cost: 180, mod: { markAmp: 10 } },
+        { name: 'Sharper Mark', desc: 'Marked enemies take more damage', cost: 180, mod: { markAmp: 12, dmg: 1 } },
         { name: 'Armor Strip', desc: 'Marks strip 1 armor', cost: 380, mod: { strip: 1 } },
-        { name: 'Expose', desc: 'Scans reveal hidden enemies', cost: 1100, mod: { camo: true, markAmp: 5 } },
-        { name: 'Full Flag', desc: 'Max damage amp and deeper armor strip', cost: 3600, mod: { markAmp: 10, strip: 1 } },
+        { name: 'Expose', desc: 'Scans reveal hidden enemies', cost: 1100, mod: { camo: true, markAmp: 6 } },
+        { name: 'Full Flag', desc: 'Max damage amp and deeper armor strip', cost: 3600, mod: { markAmp: 12, strip: 1, dmg: 1 } },
       ] },
       { name: 'Wide Scan', tiers: [
         { name: 'Wider Scan', desc: 'Larger scan radius', cost: 190, mod: { range: 16 } },
@@ -240,19 +242,19 @@ export const TOWERS = {
   },
   verifier: {
     name: 'Source Verifier', role: 'Long range railgun sniper', cost: 480, accent: '#A3E635',
-    base: { range: 142, dmg: 4, cd: 92, pierce: true, camo: true, crit: 0, vsBoss: 0, line: 0, shred: 0 },
+    base: { range: 142, dmg: 8, cd: 80, pierce: true, camo: true, crit: 0, vsBoss: 0, line: 0, shred: 0 },
     paths: [
       { name: 'Heavy Rail', tiers: [
-        { name: 'Heavy Round', desc: 'Adds 2 rail damage', cost: 220, mod: { dmg: 2 } },
-        { name: 'Boss Sight', desc: 'Bonus damage to bosses', cost: 480, mod: { vsBoss: 4, dmg: 1 } },
-        { name: 'Critical Rail', desc: 'Rail shots can crit', cost: 1400, mod: { crit: 4, dmg: 2 } },
-        { name: 'Final Check', desc: 'Huge boss killer damage', cost: 5200, mod: { dmg: 8, vsBoss: 6 } },
+        { name: 'Heavy Round', desc: 'Adds 4 rail damage', cost: 220, mod: { dmg: 4 } },
+        { name: 'Boss Sight', desc: 'Bonus damage to bosses', cost: 480, mod: { vsBoss: 6, dmg: 2 } },
+        { name: 'Critical Rail', desc: 'Rail shots can crit', cost: 1400, mod: { crit: 5, dmg: 4 } },
+        { name: 'Final Check', desc: 'Huge boss killer damage', cost: 5200, mod: { dmg: 14, vsBoss: 10 } },
       ] },
       { name: 'Rapid Verify', tiers: [
-        { name: 'Faster Cycle', desc: 'Fires faster', cost: 200, mod: { cdMul: 75 } },
-        { name: 'Line Pierce', desc: 'Rail hits enemies along the shot line', cost: 460, mod: { line: 1, cdMul: 90 } },
-        { name: 'Shield Shred', desc: 'Shreds shields and fires faster', cost: 1350, mod: { shred: 1, cdMul: 85 } },
-        { name: 'Rapid Rail', desc: 'Very fast fire and stronger line pierce', cost: 4400, mod: { cdMul: 70, line: 1, shred: 1 } },
+        { name: 'Faster Cycle', desc: 'Fires faster and adds 1 damage', cost: 200, mod: { cdMul: 70, dmg: 1 } },
+        { name: 'Line Pierce', desc: 'Rail hits enemies along the shot line', cost: 460, mod: { line: 1, cdMul: 85, dmg: 2 } },
+        { name: 'Shield Shred', desc: 'Shreds shields and fires faster', cost: 1350, mod: { shred: 1, cdMul: 80, dmg: 2 } },
+        { name: 'Rapid Rail', desc: 'Very fast fire and stronger line pierce', cost: 4400, mod: { cdMul: 65, line: 1, shred: 1, dmg: 3 } },
       ] },
     ],
   },
@@ -283,9 +285,9 @@ export function towerStats(t) {
     else if (t.type === 'arc') { s.dmg += oc; s.chains += oc; }
     else if (t.type === 'boost') { s.auraRate = (s.auraRate || 0) + 3 * oc; if (oc >= 2) s.auraDmg = (s.auraDmg || 0) + 1; s.income += 12 * oc; }
     else if (t.type === 'research') { s.income += 18 * oc; if (s.trickle) s.trickle += oc; }
-    else if (t.type === 'correction') { s.burn = (s.burn || 0) + oc; s.dmg += oc; }
-    else if (t.type === 'redflag') { s.markAmp = Math.min(60, (s.markAmp || 0) + 5 * oc); s.range += 4 * oc; }
-    else if (t.type === 'verifier') { s.dmg += 2 * oc; s.cd = Math.max(4, Math.round((s.cd * (100 - 6 * oc)) / 100)); }
+    else if (t.type === 'correction') { s.burn = (s.burn || 0) + oc; s.dmg += oc + (oc >= 2 ? 1 : 0); s.vsArmor = (s.vsArmor || 0) + oc; }
+    else if (t.type === 'redflag') { s.markAmp = Math.min(80, (s.markAmp || 0) + 6 * oc); s.range += 4 * oc; s.dmg = (s.dmg || 0) + (oc >= 3 ? 1 : 0); if (oc >= 3) s.marks = (s.marks || 1) + 1; }
+    else if (t.type === 'verifier') { s.dmg += 4 * oc; s.cd = Math.max(4, Math.round((s.cd * (100 - 8 * oc)) / 100)); s.vsBoss = (s.vsBoss || 0) + 2 * oc; }
     s.range += oc * 2;
   }
   return s;
@@ -307,7 +309,7 @@ export const ENEMIES = {
   headline: { name: 'Fake Headline', hp: 8, speed: 30, leak: 4, reward: 6, r: 13, child: null, n: 0, armor: 2 },
   echo:     { name: 'Echo', hp: 6, speed: 34, leak: 3, reward: 5, r: 12, child: null, n: 0 },
   deepfake: { name: 'Deepfake', hp: 4, speed: 46, leak: 3, reward: 4, r: 11, child: null, n: 0, hidden: true },
-  botnet:   { name: 'Botnet Swarm', hp: 1, speed: 78, leak: 1, reward: 1, r: 8, child: null, n: 0 },
+  botnet:   { name: 'Botnet Swarm', hp: 2, speed: 74, leak: 1, reward: 1, r: 9, child: null, n: 0, swarm: true },
   astroturf:{ name: 'Astroturf Shield', hp: 5, speed: 32, leak: 2, reward: 3, r: 12, child: null, n: 0, shield: true },
   ragebait: { name: 'Rage Bait', hp: 10, speed: 28, leak: 4, reward: 5, r: 13, child: null, n: 0 },
   firewall: { name: 'Firewall', hp: 12, speed: 24, leak: 5, reward: 7, r: 14, child: null, n: 0, armor: 4 },
@@ -357,6 +359,10 @@ export function waveGroups(seed, wave) {
     if (w >= 45 && w % 3 !== 0) groups.push(['ragebait', Math.min(5, 1 + Math.floor((ew - 42) / 16)), 80]);
     if (w >= 58 && w % 2 === 1) groups.push(['firewall', Math.min(5, 1 + Math.floor((ew - 55) / 12)), 90]);
     if (w >= 66 && w % 4 === 2) groups.push(['copycat', Math.min(6, 1 + Math.floor((ew - 62) / 10)), 70]);
+    if (w === 13) { groups.push(['fud', 10, 32]); groups.push(['spam', 8, 20]); }
+    if (w === 15) { groups.push(['headline', 2, 80]); groups.push(['noise', 6, 36]); }
+    if (w === 19) { groups.push(['headline', 3, 70]); groups.push(['fud', 8, 28]); }
+    if (w === 35) { groups.push(['headline', 4, 58]); groups.push(['echo', 2, 110]); }
     if (boss) groups.push([boss, 1, 60]);
     if (w > 100) {
       // Endless Freeplay: keep growing, milestone bosses return every 10 waves.
@@ -384,12 +390,16 @@ export function hpScale(wave, type) {
     return e.hp;
   }
   let hp = e.hp;
-  if (wave > 30) {
+  if (wave > 12) {
     const w = Math.min(wave, 100);
-    const t = (w - 30) / 70;
-    // Smooth W30-100 ramp: no flat midgame and no post-55 cliff.
-    const mul = 1 + 1.5 * t + 12 * t * t * t;
-    hp = Math.round(hp * mul);
+    // Gentle non-boss ramp from Wave 13, then the existing late curve from Wave 30.
+    const earlyT = (Math.min(w, 30) - 12) / 18;
+    let mul = 1 + 0.55 * earlyT;
+    if (w > 30) {
+      const t = (w - 30) / 70;
+      mul *= 1 + 1.5 * t + 12 * t * t * t;
+    }
+    hp = Math.max(e.hp, Math.round(hp * mul));
   }
   if (wave > 100) hp = Math.round(hp * (1 + (wave - 100) * 0.085));
   return hp;
@@ -550,7 +560,7 @@ export function applyAction(g, a, record) {
     const pad = a.pad | 0;
     if (padOpen(g, pad) && TOWERS[a.type] && !padTower(g, pad) && g.focus >= TOWERS[a.type].cost) {
       g.focus -= TOWERS[a.type].cost;
-      g.towers.push({ id: g.nextTowerId++, pad, type: a.type, tiers: [0, 0], spent: TOWERS[a.type].cost, cd: 0, angle: 0, pulse: 0, pops: 0, oc: 0 });
+      g.towers.push({ id: g.nextTowerId++, pad, type: a.type, tiers: [0, 0], spent: TOWERS[a.type].cost, cd: 0, angle: 0, pulse: 0, pops: 0, oc: 0, target: 'first' });
       ok = true; ev(g, { k: 'place', pad, type: a.type });
     }
   } else if (a.op === 'upgrade') {
@@ -585,6 +595,10 @@ export function applyAction(g, a, record) {
     if (c.ok) { g.focus -= c.cost; g.padsUnlocked = pad + 1; ok = true; ev(g, { k: 'unlock', pad }); }
   } else if (a.op === 'ability') {
     ok = applyAbility(g, a.type);
+  } else if (a.op === 'target') {
+    const t = padTower(g, a.pad | 0);
+    const mode = TARGET_MODES[a.path | 0];
+    if (t && mode) { t.target = mode; ok = true; ev(g, { k: 'target', pad: t.pad, mode }); }
   }
   if (ok && record !== false) g.log.push([g.tick, a.op, a.pad === undefined ? -1 : a.pad | 0, a.type || '', a.path === undefined ? -1 : a.path | 0]);
   return ok;
@@ -613,7 +627,7 @@ function spawn(g, type, s, laneHint) {
   g.enemies.push({
     id: g.nextId++, type, s: s || 0, hp: hpScale(g.wave, type), maxHp: hpScale(g.wave, type), lane,
     slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: speedScale(g.wave, type),
-    burn: 0, burnDps: 0, burnEvery: 18, burnTick: 0, melt: 0, spread: 0,
+    burn: 0, burnDps: 0, burnEvery: 18, burnTick: 0, melt: 0, spread: 0, slowBurn: 0,
     mark: 0, markAmp: 0, strip: 0, shielded: 0, enraged: 0,
   });
 }
@@ -627,7 +641,11 @@ function applyBurn(e, st) {
   e.burnEvery = st.burnEvery || 18;
   e.melt = Math.max(e.melt || 0, st.melt || 0);
   e.spread = Math.max(e.spread || 0, st.spread || 0);
-  if (st.slowBurn) { e.slow = Math.max(e.slow || 0, 24); e.slowPct = Math.max(e.slowPct || 0, st.slowBurn); }
+  if (st.slowBurn) {
+    e.slowBurn = Math.max(e.slowBurn || 0, st.slowBurn);
+    e.slow = Math.max(e.slow || 0, e.burn || st.burnTicks || 90);
+    e.slowPct = Math.max(e.slowPct || 0, st.slowBurn);
+  }
 }
 function applyMark(e, st) {
   e.mark = Math.max(e.mark || 0, st.markTicks || 120);
@@ -644,7 +662,8 @@ function damageEnemy(g, e, dmg, opts) {
   const armor = Math.max(0, (def.armor || 0) - (e.strip || 0) - (e.burn > 0 ? (e.melt || 0) : 0));
   if (armor && !opts.pierce) dmg = Math.max(0, dmg - armor);
   if (armor && opts.vsArmor) dmg += opts.vsArmor;
-  e.flash = 6;
+  e.flash = 2;
+  if (opts.src) ev(g, { k: 'hit', x: ex(e), y: ey(e), src: opts.src });
   if (dmg <= 0) { ev(g, { k: 'clank', x: ex(e), y: ey(e) }); return; }
   while (dmg > 0 && !e.dead) {
     e.hp--; dmg--;
@@ -663,6 +682,12 @@ function damageEnemy(g, e, dmg, opts) {
         if ((ex(e) - rx) ** 2 + (ey(e) - ry) ** 2 <= (rs.range * FP) ** 2) { g.focus += rs.popBonus; break; }
       }
       if (def.boss) g.bossKills++;
+      if (def.swarm) {
+        for (const o of g.enemies) {
+          if (o.dead || o === e || o.type !== 'botnet') continue;
+          if (Math.abs(o.s - e.s) < 70 * FP) o.boosted = Math.max(o.boosted || 0, 36);
+        }
+      }
       if (e.spread && e.burn > 0) {
         const [sx, sy] = [ex(e), ey(e)];
         for (const o of g.enemies) {
@@ -716,19 +741,46 @@ function auraFor(g, t) {
 
 function visible(e, camo) { return !ENEMIES[e.type].hidden || camo; }
 
+function betterTarget(mode, e, best, tx, ty) {
+  if (!best) return true;
+  if (mode === 'last') return e.s < best.s || (e.s === best.s && e.id < best.id);
+  if (mode === 'strong') return e.hp > best.hp || (e.hp === best.hp && (e.s > best.s || (e.s === best.s && e.id < best.id)));
+  if (mode === 'close') {
+    const d = (ex(e) - tx) ** 2 + (ey(e) - ty) ** 2;
+    const bd = (ex(best) - tx) ** 2 + (ey(best) - ty) ** 2;
+    return d < bd || (d === bd && (e.s > best.s || (e.s === best.s && e.id < best.id)));
+  }
+  return e.s > best.s || (e.s === best.s && e.id < best.id);
+}
+
 function pickTarget(g, t, st, range) {
-  // "first": furthest along the path, deterministic tie break by id
   let best = null;
   const [tx, ty] = towerPos(t);
   const r2 = range * range;
+  const mode = TARGET_MODES.includes(t.target) ? t.target : 'first';
   for (const e of g.enemies) {
     if (e.dead) continue;
     if (!visible(e, st.camo)) continue;
     const dx = ex(e) - tx, dy = ey(e) - ty;
     if (dx * dx + dy * dy > r2) continue;
-    if (!best || e.s > best.s || (e.s === best.s && e.id < best.id)) best = e;
+    if (betterTarget(mode, e, best, tx, ty)) best = e;
   }
   return best;
+}
+
+function towerRange(g, t, st) {
+  const aura = t.type === 'note' ? { rate: 0, range: 0, dmg: 0 } : auraFor(g, t);
+  return { aura, range: Math.round((st.range * (100 + aura.range)) / 100) * FP };
+}
+
+function trackTurrets(g) {
+  for (const t of g.towers) {
+    if (!ROTATING_TURRETS.includes(t.type) || t.jammed > 0) continue;
+    const st = towerStats(t);
+    const { range } = towerRange(g, t, st);
+    const target = pickTarget(g, t, st, range);
+    t.aim = target ? target.id : 0;
+  }
 }
 
 function fireTowers(g) {
@@ -757,16 +809,14 @@ function fireTowers(g) {
           for (const e of g.enemies) {
             if (e.dead) continue;
             const dx = ex(e) - tx, dy = ey(e) - ty;
-            if (dx * dx + dy * dy <= ((st.range + 20) * FP) ** 2) { damageEnemy(g, e, st.pulse + 0, { pierce: false }); hits++; }
+            if (dx * dx + dy * dy <= ((st.range + 20) * FP) ** 2) { damageEnemy(g, e, st.pulse + 0, { pierce: false, src: 'boost' }); hits++; }
           }
           ev(g, { k: 'pulse', pad: t.pad, r: st.range + 20 });
         }
       }
       continue;
     }
-    if (t.cd > 0) { t.cd--; continue; }
-    const aura = t.type === 'note' ? { rate: 0, range: 0, dmg: 0 } : auraFor(g, t);
-    const range = Math.round((st.range * (100 + aura.range)) / 100) * FP;
+    const { aura, range } = towerRange(g, t, st);
     if (t.type === 'note' && st.auraSlow) {
       const [tx, ty] = towerPos(t);
       for (const e of g.enemies) {
@@ -776,6 +826,8 @@ function fireTowers(g) {
       }
     }
     const target = pickTarget(g, t, st, range);
+    if (ROTATING_TURRETS.includes(t.type)) t.aim = target ? target.id : 0;
+    if (t.cd > 0) { t.cd--; continue; }
     if (!target) continue;
     const cd = Math.max(3, Math.round((st.cd * (100 - aura.rate)) / 100));
     t.cd = cd;
@@ -784,7 +836,7 @@ function fireTowers(g) {
     if (t.type === 'fact') {
       let dmg = st.dmg + aura.dmg;
       if (st.crit && (rngNext(g) % 100) < 20) dmg *= st.crit > 0 ? 2 : 1;
-      damageEnemy(g, target, dmg, { pierce: st.pierce, vsArmor: st.vsArmor });
+      damageEnemy(g, target, dmg, { pierce: st.pierce, vsArmor: st.vsArmor, src: t.type });
       if (st.slowOnHit) { target.slow = 60; target.slowPct = st.slowOnHit; }
       g.shots.push({ k: 'ping', x0: tx, y0: ty, id: target.id, x1: ex(target), y1: ey(target), life: 7, type: t.type });
       ev(g, { k: 'fire', type: t.type, pad: t.pad });
@@ -796,7 +848,7 @@ function fireTowers(g) {
         if (!visible(e, true)) continue;
         const dx = ex(e) - cx, dy = ey(e) - cy;
         if (dx * dx + dy * dy <= sr2) {
-          damageEnemy(g, e, st.dmg + aura.dmg, { pierce: true });
+          damageEnemy(g, e, st.dmg + aura.dmg, { pierce: true, src: t.type });
           if (st.stun && !ENEMIES[e.type].boss) e.stun = Math.max(e.stun, st.stun);
           if (st.knock && !ENEMIES[e.type].boss) e.s = Math.max(0, e.s - st.knock * FP / 4 | 0);
         }
@@ -824,7 +876,7 @@ function fireTowers(g) {
         const def = ENEMIES[e.type];
         let dmg = st.dmg + aura.dmg;
         if (st.vsBig && (e.type === 'fud' || def.armor || def.boss)) dmg += st.vsBig;
-        damageEnemy(g, e, dmg, { pierce: st.pierce });
+        damageEnemy(g, e, dmg, { pierce: st.pierce, src: 'arc' });
         if (st.stun && !e.dead) {
           if (def.boss) { e.slow = Math.max(e.slow, st.stun); e.slowPct = Math.max(e.slowPct, 30); }
           else e.stun = Math.max(e.stun, st.stun);
@@ -835,7 +887,7 @@ function fireTowers(g) {
       ev(g, { k: 'fire', type: 'arc', pad: t.pad });
     } else if (t.type === 'correction') {
       let dmg = st.dmg + aura.dmg;
-      damageEnemy(g, target, dmg, { pierce: st.pierce });
+      damageEnemy(g, target, dmg, { pierce: st.pierce, vsArmor: st.vsArmor, src: t.type });
       applyBurn(target, st);
       if (st.splash) {
         const sr2 = (st.splash * FP) ** 2;
@@ -843,7 +895,7 @@ function fireTowers(g) {
         for (const e of g.enemies) {
           if (e.dead || e === target) continue;
           const dx = ex(e) - cx, dy = ey(e) - cy;
-          if (dx * dx + dy * dy <= sr2) { damageEnemy(g, e, Math.max(1, dmg - 1), { pierce: false }); applyBurn(e, st); }
+          if (dx * dx + dy * dy <= sr2) { damageEnemy(g, e, Math.max(1, dmg - 1), { pierce: st.pierce, vsArmor: st.vsArmor, src: t.type }); applyBurn(e, st); }
         }
       }
       g.shots.push({ k: 'ember', x0: tx, y0: ty, id: target.id, x1: ex(target), y1: ey(target), life: 8, type: t.type });
@@ -857,16 +909,24 @@ function fireTowers(g) {
         const dx = ex(e) - tx2, dy = ey(e) - ty2;
         if (dx * dx + dy * dy <= range * range) marked.push(e);
       }
-      marked.sort((a, b) => b.s - a.s || a.id - b.id);
+      const mode = TARGET_MODES.includes(t.target) ? t.target : 'first';
+      marked.sort((a, b) => {
+        if (betterTarget(mode, a, b, tx2, ty2) && !betterTarget(mode, b, a, tx2, ty2)) return -1;
+        if (betterTarget(mode, b, a, tx2, ty2) && !betterTarget(mode, a, b, tx2, ty2)) return 1;
+        return a.id - b.id;
+      });
       const n = Math.max(1, st.marks || 1);
-      for (let i = 0; i < marked.length && i < n; i++) applyMark(marked[i], st);
+      for (let i = 0; i < marked.length && i < n; i++) {
+        applyMark(marked[i], st);
+        if (st.dmg) damageEnemy(g, marked[i], st.dmg + aura.dmg, { pierce: false, src: t.type });
+      }
       ev(g, { k: 'flag', pad: t.pad, r: range / FP });
       ev(g, { k: 'fire', type: t.type, pad: t.pad });
     } else if (t.type === 'verifier') {
       let dmg = st.dmg + aura.dmg;
       if (ENEMIES[target.type].boss) dmg += st.vsBoss || 0;
       if (st.crit && (rngNext(g) % 100) < 20) dmg *= 2;
-      damageEnemy(g, target, dmg, { pierce: true, shred: !!st.shred, vsArmor: st.shred ? 2 : 0 });
+      damageEnemy(g, target, dmg, { pierce: true, shred: !!st.shred, vsArmor: st.shred ? 2 : 0, src: t.type });
       if (st.line) {
         const ax = tx, ay = ty, bx = ex(target), by = ey(target);
         const vx = bx - ax, vy = by - ay;
@@ -878,7 +938,7 @@ function fireTowers(g) {
           const tline = Math.max(0, Math.min(1, (wx * vx + wy * vy) / len2));
           const px = ax + vx * tline, py = ay + vy * tline;
           const dx = ex(e) - px, dy = ey(e) - py;
-          if (dx * dx + dy * dy <= (10 * FP) ** 2) damageEnemy(g, e, Math.max(1, Math.round(dmg * 0.6)), { pierce: true, shred: !!st.shred });
+          if (dx * dx + dy * dy <= (10 * FP) ** 2) damageEnemy(g, e, Math.max(1, Math.round(dmg * 0.6)), { pierce: true, shred: !!st.shred, src: t.type });
         }
       }
       g.shots.push({ k: 'rail', x0: tx, y0: ty, id: target.id, x1: ex(target), y1: ey(target), life: 8, type: t.type });
@@ -889,7 +949,7 @@ function fireTowers(g) {
         if (e.dead) continue;
         const dx = ex(e) - tx2, dy = ey(e) - ty2;
         if (dx * dx + dy * dy <= range * range) {
-          if (st.dmg) damageEnemy(g, e, st.dmg, { pierce: false });
+          if (st.dmg) damageEnemy(g, e, st.dmg, { pierce: false, src: t.type });
           if (canSlow(e, st)) {
             e.slow = Math.max(e.slow, st.slowTicks); e.slowPct = Math.max(e.slowPct, st.slowPct);
             if (st.freeze && !ENEMIES[e.type].boss) e.frozen = Math.max(e.frozen, st.freeze);
@@ -918,13 +978,18 @@ function tickStatuses(g) {
     }
   }
   for (const e of g.enemies) {
-    if (e.dead || !(e.burn > 0)) continue;
+    if (e.dead) continue;
+    if (!(e.burn > 0)) { e.slowBurn = 0; continue; }
     e.burn--;
     e.burnTick = (e.burnTick || 0) + 1;
     if (e.burnTick >= (e.burnEvery || 18)) {
       e.burnTick = 0;
-      damageEnemy(g, e, e.burnDps || 1, { pierce: true });
+      damageEnemy(g, e, e.burnDps || 1, { pierce: true, src: 'correction' });
     }
+    if (e.burn > 0 && e.slowBurn) {
+      e.slow = Math.max(e.slow || 0, e.burn);
+      e.slowPct = Math.max(e.slowPct || 0, e.slowBurn);
+    } else if (e.burn <= 0) e.slowBurn = 0;
   }
 }
 function canSlow(e, st) { return !ENEMIES[e.type].armor || st.pierceSlow; }
@@ -969,6 +1034,11 @@ function moveEnemies(g) {
     if (e.boosted > 0) speed = Math.round(speed * 1.4);
     if (e.type === 'ragebait' && e.hp * 2 < e.maxHp) e.enraged = 1;
     if (e.enraged) speed = Math.round(speed * 1.45);
+    if (e.type === 'botnet') {
+      let near = 0;
+      for (const o of g.enemies) if (!o.dead && o !== e && o.type === 'botnet' && Math.abs(o.s - e.s) < 48 * FP) near++;
+      if (near >= 2) speed = Math.round(speed * 1.18);
+    }
     // speed is logical units per second; per tick = speed * FP / 60
     e.acc = (e.acc || 0) + speed * FP;
     const step = Math.floor(e.acc / 60);
@@ -996,12 +1066,15 @@ function endOfWave(g) {
   let income = 120 + Math.floor(g.wave * 2);
   let interest = 0;
   const boostPays = [];
+  const researchPays = [];
   const lateMul = g.wave > LATE_INCOME_START ? Math.max(60, 100 - Math.round((g.wave - LATE_INCOME_START) * 1.15)) : 100;
   for (const t of g.towers) {
     if (t.type === 'research') {
       const rs = towerStats(t);
-      income += Math.floor((rs.income * lateMul) / 100);
-      if (rs.compound) income += Math.min(180, Math.floor((g.focus * rs.compound) / 100));
+      let pay = Math.floor((rs.income * lateMul) / 100);
+      if (rs.compound) pay += Math.min(180, Math.floor((g.focus * rs.compound) / 100));
+      income += pay;
+      researchPays.push({ pad: t.pad, amount: pay });
       continue;
     }
     if (t.type !== 'boost') continue;
@@ -1017,7 +1090,7 @@ function endOfWave(g) {
   if (interest) income += Math.min(INTEREST_RATE_CAP, Math.floor((g.focus * interest) / 100));
   g.focus += income;
   g.score += 50 + g.wave * 5 + (g.livesLostThisWave === 0 ? 25 : 0);
-  ev(g, { k: 'waveclear', wave: g.wave, income });
+  ev(g, { k: 'waveclear', wave: g.wave, income, researchPays });
   if (g.lives <= 0) { g.lives = 0; g.phase = 'lost'; ev(g, { k: 'lost' }); return; }
   if (g.wave === TOTAL_WAVES && !g.endless) { g.phase = 'won'; g.score += g.lives * 10; ev(g, { k: 'won' }); return; }
   g.phase = 'build';
@@ -1071,7 +1144,7 @@ function applyAbility(g, id) {
   for (const e of live) {
     if (e.dead) continue;
     const dx = ex(e) - cx, dy = ey(e) - cy;
-    if (dx * dx + dy * dy <= r2) damageEnemy(g, e, ENEMIES[e.type].boss ? bossDmg : dmg, { pierce: true });
+    if (dx * dx + dy * dy <= r2) damageEnemy(g, e, ENEMIES[e.type].boss ? bossDmg : dmg, { pierce: true, src: 'orbital' });
   }
   ev(g, { k: 'orbital', x: cx, y: cy, r: def.radius });
   return true;
@@ -1084,6 +1157,7 @@ export function step(g) {
   if (g.phase === 'wave') {
     g.waveTick++;
     while (g.spawnQueue.length && g.spawnQueue[0][0] <= g.waveTick) { const [, type] = g.spawnQueue.shift(); spawn(g, type); }
+    trackTurrets(g);
     fireTowers(g);
     tickStatuses(g);
     for (const e of g.enemies) bossAbilities(g, e);
@@ -1113,7 +1187,7 @@ export function serialize(g) {
 // tower ids, unique valid pads, enemy types, spawn queue and action log shape.
 const MODES = ['daily', 'free', 'endless'];
 const PHASES = ['build', 'wave', 'won', 'lost'];
-const LOG_OPS = ['place', 'upgrade', 'recycle', 'move', 'start', 'endless', 'overclock', 'unlock', 'ability'];
+const LOG_OPS = ['place', 'upgrade', 'recycle', 'move', 'start', 'endless', 'overclock', 'unlock', 'ability', 'target'];
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const intIn = (x, lo, hi) => typeof x === 'number' && Number.isInteger(x) && x >= lo && x <= hi;
 const numIn = (x, lo, hi) => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi;
@@ -1154,6 +1228,7 @@ export function validateState(o) {
     if (!optNum(t.oc, 0, 3) || (t.oc && !isTowerMaxed(t))) return false;
     if (!optNum(t.angle, -1e6, 1e6) || !optNum(t.pulse, -1e6, 1e6) || !optNum(t.pops, 0, BIG)) return false;
     if (!optNum(t.aim, 0, BIG) || !optNum(t.jammed, 0, 100000)) return false;
+    if (t.target !== undefined && !TARGET_MODES.includes(t.target)) return false;
   }
   // enemies
   if (!Array.isArray(o.enemies) || o.enemies.length > 5000) return false;
@@ -1161,7 +1236,7 @@ export function validateState(o) {
     if (!isObj(e) || !hasEnemy(e.type)) return false;
     if (!intIn(e.id, 1, BIG) || !intIn(e.lane, 0, 4)) return false;
     if (!numIn(e.s, -100000, PATH.total + 1000) || !numIn(e.hp, -1e6, 1e7) || !numIn(e.maxHp, 1, 1e7)) return false;
-    for (const k of ['slow', 'slowPct', 'frozen', 'stun', 'flash', 'bossTimer', 'jam', 'spd', 'acc', 'boosted', 'burn', 'burnDps', 'burnEvery', 'burnTick', 'melt', 'spread', 'mark', 'markAmp', 'strip', 'shielded', 'enraged']) if (!optNum(e[k], -1e6, BIG)) return false;
+    for (const k of ['slow', 'slowPct', 'frozen', 'stun', 'flash', 'bossTimer', 'jam', 'spd', 'acc', 'boosted', 'burn', 'burnDps', 'burnEvery', 'burnTick', 'melt', 'spread', 'slowBurn', 'mark', 'markAmp', 'strip', 'shielded', 'enraged']) if (!optNum(e[k], -1e6, BIG)) return false;
   }
   // spawn queue: [waveTick, enemyType]
   if (!Array.isArray(o.spawnQueue) || o.spawnQueue.length > 20000) return false;
@@ -1177,6 +1252,7 @@ export function validateState(o) {
     if (l[1] === 'ability' && !ABILITY_IDS.includes(l[3])) return false;
     if (l[1] !== 'ability' && l[1] !== 'move' && l[3] !== '' && !hasTower(l[3])) return false;
     if (l[1] === 'upgrade' && l[4] !== 0 && l[4] !== 1) return false;
+    if (l[1] === 'target' && (l[2] < 0 || l[4] < 0 || l[4] > 3)) return false;
     if (l[1] === 'move' && (l[2] < 0 || l[4] < 0 || l[2] === l[4])) return false;
     if ((l[1] === 'overclock' || l[1] === 'unlock' || l[1] === 'recycle') && l[2] < 0) return false;
   }
