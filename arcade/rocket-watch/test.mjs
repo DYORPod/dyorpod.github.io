@@ -19,7 +19,7 @@ function maxTower(g, pad, pathA, pathB) {
 }
 
 // Version and pads
-eq(S.SIM_VERSION, 'rw-td-focus-3', 'SIM_VERSION bumped');
+eq(S.SIM_VERSION, 'rw-td-focus-4', 'SIM_VERSION bumped');
 eq(S.PADS.length, 20, '20 pads including 2 unlockable');
 eq(S.BASE_PAD_COUNT, 18, '18 starting pads');
 
@@ -70,9 +70,15 @@ eq(S.towerStats({ type: 'boost', tiers: [4, 0] }).interest, 2, 'booster t4 inter
 assert(S.killReward(10, 'headline') === 6, 'early kill reward unchanged');
 assert(S.killReward(80, 'headline') > 6, 'late kill reward rises');
 assert(S.killReward(100, 'headline') - S.killReward(80, 'headline') <= 2, 'late kill reward tapers');
-assert(S.hpScale(80, 'headline') > Math.round(8 * (1 + 50 / 35) * (1 + 25 / 3)), 'post-55 HP steeper than old /3 curve');
+assert(S.hpScale(30, 'headline') === 8, 'HP stays base through wave 30');
+assert(S.hpScale(40, 'headline') > S.hpScale(30, 'headline'), 'HP starts scaling after wave 30');
+assert(S.hpScale(56, 'headline') - S.hpScale(55, 'headline') <= 3, 'no post-55 HP cliff');
+assert(S.hpScale(80, 'headline') > S.hpScale(55, 'headline'), 'late HP keeps rising');
+assert(S.hpScale(100, 'headline') > S.hpScale(80, 'headline'), 'wave 100 HP above wave 80');
+assert(S.hpScale(100, 'headline') < 160, 'wave 100 trash HP stays beatable');
 eq(S.hpScale(25, 'drumbeat'), 460, 'wave 25 boss HP unchanged');
-eq(S.hpScale(75, 'juggernaut'), 6000, 'campaign boss HP stays readable');
+eq(S.hpScale(75, 'juggernaut'), 3000, 'wave 75 juggernaut HP toned down');
+eq(S.ENEMIES.juggernaut.armor, 2, 'wave 75 juggernaut armor toned down');
 
 // Unlockable pads
 {
@@ -106,7 +112,59 @@ eq(S.hpScale(75, 'juggernaut'), 6000, 'campaign boss HP stays readable');
   assert(S.applyAction(g, { op: 'overclock', pad: 0 }), 'overclock 2');
   assert(S.applyAction(g, { op: 'overclock', pad: 0 }), 'overclock 3');
   assert(!S.applyAction(g, { op: 'overclock', pad: 0 }), 'no fourth overclock');
-  eq(S.OVERCLOCK_COSTS.join(','), '5000,9000,14000', 'overclock costs');
+  eq(S.OVERCLOCK_COSTS.join(','), '2800,7000,12000', 'overclock costs');
+}
+
+// Crosspath unlock: 2/1, 1/2, 2/2 and 3/1 can still reach 4/2
+{
+  const g = S.createGame({ seed: 8, mode: 'free' });
+  g.focus = 200000;
+  S.applyAction(g, { op: 'place', pad: 0, type: 'fact' });
+  S.applyAction(g, { op: 'upgrade', pad: 0, path: 0 });
+  S.applyAction(g, { op: 'upgrade', pad: 0, path: 0 });
+  S.applyAction(g, { op: 'upgrade', pad: 0, path: 1 });
+  const t = S.padTower(g, 0);
+  eq(t.tiers.join('/'), '2/1', 'setup 2/1');
+  assert(S.canUpgrade(g, t, 0).ok, '2/1 can still take path A to tier 3');
+  S.applyAction(g, { op: 'upgrade', pad: 0, path: 0 });
+  eq(t.tiers.join('/'), '3/1', 'reached 3/1');
+  assert(S.canUpgrade(g, t, 0).ok, '3/1 can still take path A to tier 4');
+  assert(S.canUpgrade(g, t, 1).ok, '3/1 can still raise the crosspath to tier 2');
+  S.applyAction(g, { op: 'upgrade', pad: 0, path: 1 });
+  eq(t.tiers.join('/'), '3/2', 'crosspath reaches 2');
+  assert(!S.canUpgrade(g, t, 1).ok, '3/2 crosspath stays capped at 2');
+  S.applyAction(g, { op: 'upgrade', pad: 0, path: 0 });
+  eq(t.tiers.join('/'), '4/2', 'reached 4/2');
+  assert(S.isTowerMaxed(t), '4/2 is maxed');
+  assert(S.canOverclock(g, t).ok, '4/2 can overclock');
+}
+
+{
+  const g = S.createGame({ seed: 9, mode: 'free' });
+  g.focus = 200000;
+  S.applyAction(g, { op: 'place', pad: 1, type: 'source' });
+  S.applyAction(g, { op: 'upgrade', pad: 1, path: 0 });
+  S.applyAction(g, { op: 'upgrade', pad: 1, path: 1 });
+  S.applyAction(g, { op: 'upgrade', pad: 1, path: 1 });
+  const t = S.padTower(g, 1);
+  eq(t.tiers.join('/'), '1/2', 'setup 1/2');
+  assert(S.canUpgrade(g, t, 1).ok, '1/2 can still take path B to tier 3');
+  S.applyAction(g, { op: 'upgrade', pad: 1, path: 0 });
+  eq(t.tiers.join('/'), '2/2', 'setup 2/2');
+  assert(S.canUpgrade(g, t, 0).ok && S.canUpgrade(g, t, 1).ok, '2/2 can still advance either path');
+}
+
+{
+  const g = S.createGame({ seed: 10, mode: 'free' });
+  g.focus = 200000;
+  S.applyAction(g, { op: 'place', pad: 2, type: 'note' });
+  S.applyAction(g, { op: 'place', pad: 3, type: 'arc' });
+  assert(S.applyAction(g, { op: 'move', pad: 2, path: 4 }), 'free move between waves');
+  eq(S.padTower(g, 4).type, 'note', 'moved tower sits on new pad');
+  S.applyAction(g, { op: 'start' });
+  const focusBefore = g.focus;
+  assert(S.applyAction(g, { op: 'move', pad: 3, path: 5 }), 'paid move mid-wave');
+  eq(g.focus, focusBefore - S.MOVE_FEE, 'mid-wave move costs Focus');
 }
 
 // Abilities

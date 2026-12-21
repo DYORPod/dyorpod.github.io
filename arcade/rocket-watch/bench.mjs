@@ -2,7 +2,7 @@ import { pathToFileURL } from 'url';
 
 const simPath = process.argv[2] || new URL('./sim.js', import.meta.url).pathname;
 const S = await import(pathToFileURL(simPath).href);
-const SNAP = [24, 50, 80, 84, 100, 130];
+const SNAP = [24, 50, 75, 80, 84, 100, 130];
 
 function isMaxed(t) {
   const a = t.tiers[0], b = t.tiers[1];
@@ -78,7 +78,7 @@ function grow(g, t, reserve) {
 }
 function spendStrong(g) {
   const w = g.wavesCleared;
-  const reserve = [23, 24, 48, 49, 73, 74, 98, 99].includes(w) ? 2200 : 0;
+  const reserve = [24, 49, 74, 99].includes(w) ? 1500 : 0;
   const core = [[0, 'fact'], [1, 'source'], [3, 'note'], [2, 'arc'], [4, 'fact'], [5, 'source'], [6, 'note'], [8, 'fact']];
   for (const [pad, type] of core) place(g, pad, type);
   if (w >= 11) place(g, 7, 'boost');
@@ -91,9 +91,12 @@ function spendStrong(g) {
   }
   if (w >= 51) {
     for (const t of g.towers) grow(g, t, reserve);
-    if (g.towers.every((t) => t.tiers[primaryPath(t, 'strong')] >= 4)) {
-      for (const [pad, type] of [[9, 'arc'], [10, 'source'], [12, 'fact'], [13, 'note'], [14, 'research'], [15, 'source'], [16, 'fact'], [17, 'arc']]) {
-        if (g.focus > reserve + 800) place(g, pad, type);
+    if (w >= 51) {
+      if (w >= 68 && g.focus > reserve + 800) { place(g, 16, 'fact'); place(g, 17, 'arc'); place(g, 15, 'source'); place(g, 12, 'fact'); }
+      if (w >= 68 && g.towers.filter((t) => core.some(([p]) => p === t.pad)).every((t) => t.tiers[primaryPath(t, 'strong')] >= 3)) {
+        for (const [pad, type] of [[9, 'arc'], [10, 'source'], [13, 'note'], [14, 'research']]) {
+          if (g.focus > reserve + 800) place(g, pad, type);
+        }
       }
       for (const t of g.towers) grow(g, t, reserve);
     }
@@ -105,7 +108,7 @@ function spendStrong(g) {
       if (w >= 55 && b.ok && g.focus - b.cost >= reserve + 1000) S.applyAction(g, { op: 'unlock', pad: 19 });
       if (padOpen(g, 19)) { place(g, 19, 'fact'); const t = S.padTower(g, 19); if (t) grow(g, t, reserve); }
     }
-    if (typeof S.canOverclock === 'function' && w >= 60) {
+    if (typeof S.canOverclock === 'function' && w >= 55) {
       for (const t of g.towers) {
         while (true) {
           const c = S.canOverclock(g, t);
@@ -119,7 +122,25 @@ function spendStrong(g) {
 function spendCasual(g) {
   const w = g.wavesCleared;
   for (const [pad, type, when] of CASUAL_BUILD) if (w >= when) place(g, pad, type);
-  spendCheapest(g, 'casual', null, 2, true);
+  if (w >= 42) { place(g, 15, 'fact'); place(g, 16, 'source'); place(g, 17, 'arc'); }
+  if (w >= 55 && typeof S.canUnlockPad === 'function') {
+    const a = S.canUnlockPad(g, 18);
+    if (a.ok) S.applyAction(g, { op: 'unlock', pad: 18 });
+    if (padOpen(g, 18)) place(g, 18, 'note');
+    const b = S.canUnlockPad(g, 19);
+    if (w >= 70 && b.ok) S.applyAction(g, { op: 'unlock', pad: 19 });
+    if (padOpen(g, 19)) place(g, 19, 'arc');
+  }
+  spendCheapest(g, 'casual', null, w >= 36 ? 4 : 2, true);
+  if (w >= 62 && typeof S.canOverclock === 'function') {
+    for (const t of g.towers) {
+      while (true) {
+        const c = S.canOverclock(g, t);
+        if (!c.ok) break;
+        S.applyAction(g, { op: 'overclock', pad: t.pad });
+      }
+    }
+  }
 }
 function maybeAbility(g, kind) {
   if (kind !== 'strong' || typeof S.canAbility !== 'function' || g.phase !== 'wave') return;
@@ -197,10 +218,10 @@ for (const kind of ['strong', 'casual']) {
   for (const r of rows) {
     const s = (w) => r.snaps[w] ? `W${w} F${r.snaps[w].focus}/E${r.snaps[w].earned}/Sp${r.snaps[w].spent}/L${r.snaps[w].lives}` : `W${w} -`;
     console.log(`seed ${r.seed} clear ${r.cleared} ${r.phase} lives ${r.lives} lost ${r.livesLost} unspent ${r.focus} earned ${r.earned} spent ${r.spent} maxed ${r.maxed} oc ${r.oc} pads ${r.pads}`);
-    console.log(' ', [50, 80, 100, 130].map(s).join(' | '));
+    console.log(' ', [50, 75, 80, 100, 130].map(s).join(' | '));
   }
   console.log('avg clear', avg(rows, (r) => r.cleared), 'avg lost', avg(rows, (r) => r.livesLost), 'avg unspent', avg(rows, (r) => r.focus), 'avg earned', avg(rows, (r) => r.earned), 'avg spent', avg(rows, (r) => r.spent));
-  for (const w of [50, 80, 100, 130]) {
+  for (const w of [50, 75, 80, 100, 130]) {
     console.log('avg W' + w, 'unspent', avg(rows, (r) => r.snaps[w] && r.snaps[w].focus), 'earned', avg(rows, (r) => r.snaps[w] && r.snaps[w].earned), 'spent', avg(rows, (r) => r.snaps[w] && r.snaps[w].spent), 'lives', avg(rows, (r) => r.snaps[w] && r.snaps[w].lives));
   }
 }

@@ -20,7 +20,7 @@
       <h1>Rocket Watch</h1>
       <p class="subtitle">Defend the Signal</p>
       <p class="tagline">Research towers hold the line while noise, rumors and fake headlines march on the DYOR rocket. 100 waves, four milestone bosses, then Wave 101: Endless Bonus.</p>
-      <p class="fine mode-cue">Daily: one shared map each day, scored on the Daily board. Freeplay: fresh random maps, play as often as you like.</p>
+      <p class="fine mode-cue">Daily: one shared map each day, scored on the Daily board. Freeplay: Map 1 with a new wave seed each run, play as often as you like.</p>
       <div id="resumeBox" class="resume-box" hidden>
         <p id="resumeInfo" class="resume-info"></p>
         <button id="btnResume" class="btn primary big" type="button">Resume Run</button>
@@ -83,12 +83,15 @@
           <div><div id="inspectName" class="inspect-name"></div><div id="inspectRole" class="inspect-role"></div></div>
           <button id="btnCloseInspect" class="icon-btn" type="button" aria-label="Close tower panel">Close</button>
         </div>
+        <div class="inspect-actions">
+          <button id="btnMove" class="btn move" type="button">Move</button>
+          <button id="btnOverclock" class="btn overclock" type="button">Overclock</button>
+          <button id="btnRecycle" class="btn recycle" type="button">Recycle</button>
+        </div>
         <div class="paths">
           <div class="path" data-path="0"><div class="path-title"><span id="pathName0"></span><span id="pathTier0" class="pips"></span></div><div id="pathDesc0" class="path-desc"></div><button id="btnUp0" class="btn up-btn" type="button"></button></div>
           <div class="path" data-path="1"><div class="path-title"><span id="pathName1"></span><span id="pathTier1" class="pips"></span></div><div id="pathDesc1" class="path-desc"></div><button id="btnUp1" class="btn up-btn" type="button"></button></div>
         </div>
-        <button id="btnOverclock" class="btn overclock" type="button" hidden>Overclock</button>
-        <button id="btnRecycle" class="btn recycle" type="button">Recycle</button>
       </div>
 
       <div id="unlockBar" class="unlock-bar" hidden>
@@ -108,7 +111,7 @@
         <button id="btnPause" class="btn ctl" type="button">Pause</button>
         <button id="btnAuto" class="btn ctl" type="button" aria-pressed="false">Auto Wave Off</button>
       </div>
-      <p class="keys fine">Keys: 1 to 6 pick a tower, Q Strike, W EMP, E Repair, Space pauses, S changes speed, Esc cancels</p>
+      <p class="keys fine">Keys: 1 to 6 pick a tower, A and B upgrade paths, O Overclock, R Recycle, M Move, Q Strike, W EMP, E Repair, Space pauses, S changes speed, Esc cancels</p>
     </aside>
   </section>
 

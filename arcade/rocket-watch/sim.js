@@ -3,7 +3,7 @@
 // All gameplay state is integer. One tick = 1/60 s. Speed (1x/2x/3x) only changes
 // how many ticks run per frame, never the tick sequence.
 
-export const SIM_VERSION = 'rw-td-focus-3';
+export const SIM_VERSION = 'rw-td-focus-4';
 export const TICK_HZ = 60;
 export const WORLD_W = 360;
 export const WORLD_H = 560;
@@ -251,8 +251,8 @@ export const ENEMIES = {
   deepfake: { name: 'Deepfake', hp: 4, speed: 46, leak: 3, reward: 4, r: 11, child: null, n: 0, hidden: true },
   drumbeat:   { name: 'The Drumbeat', hp: 460, speed: 17, leak: 40, reward: 250, r: 24, child: null, n: 0, boss: true },
   echochamber:{ name: 'Echo Chamber', hp: 2400, speed: 15, leak: 60, reward: 600, r: 26, child: null, n: 0, boss: true },
-  juggernaut: { name: 'Deepfake Juggernaut', hp: 6000, speed: 14, leak: 80, reward: 1200, r: 28, child: null, n: 0, boss: true, armor: 3 },
-  blackout:   { name: 'Blackout Signal', hp: 16000, speed: 12, leak: 100, reward: 3000, r: 30, child: null, n: 0, boss: true, armor: 3 },
+  juggernaut: { name: 'Deepfake Juggernaut', hp: 3000, speed: 15, leak: 80, reward: 1200, r: 28, child: null, n: 0, boss: true, armor: 2 },
+  blackout:   { name: 'Blackout Signal', hp: 9000, speed: 13, leak: 100, reward: 3000, r: 30, child: null, n: 0, boss: true, armor: 2 },
 };
 
 // ---------- Waves ----------
@@ -315,8 +315,13 @@ export function hpScale(wave, type) {
     return e.hp;
   }
   let hp = e.hp;
-  if (wave > 30) hp = Math.round(hp * (1 + (Math.min(wave, 100) - 30) / 35));
-  if (wave > 55) hp = Math.round(hp * (1 + (Math.min(wave, 100) - 55) / 2.7));
+  if (wave > 30) {
+    const w = Math.min(wave, 100);
+    const t = (w - 30) / 70;
+    // Smooth W30-100 ramp: no flat midgame and no post-55 cliff.
+    const mul = 1 + 1.5 * t + 12 * t * t * t;
+    hp = Math.round(hp * mul);
+  }
   if (wave > 100) hp = Math.round(hp * (1 + (wave - 100) * 0.085));
   return hp;
 }
@@ -334,7 +339,9 @@ export function killReward(wave, type) {
 
 export const BOOST_INCOME_WEIGHTS = [100, 100, 70, 50, 35, 25];
 export const INTEREST_RATE_CAP = 200;
-export const OVERCLOCK_COSTS = [5000, 9000, 14000];
+export const OVERCLOCK_COSTS = [2800, 7000, 12000];
+export const MOVE_FEE = 45;
+export const LATE_INCOME_START = 60;
 export const ABILITIES = {
   orbital: { name: 'Orbital Strike', cost: 1500, cd: 40 * 60, radius: 82 },
   emp: { name: 'EMP Slow', cost: 750, cd: 30 * 60, slowPct: 55, ticks: 200 },
@@ -397,20 +404,32 @@ function dist2Pads(a, b) {
   return dx * dx + dy * dy;
 }
 
-// Crosspath rule: the second path can go to tier 2 only.
+// Crosspath rule: once one path reaches tier 3, the other path stops at tier 2.
 export function canUpgrade(g, t, path) {
   if (t.tiers[path] >= 4) return { ok: false, why: 'Max tier' };
   const other = 1 - path;
-  if (t.tiers[other] > 0 && t.tiers[path] >= 2) return { ok: false, why: 'Crosspath stops at tier 2' };
   if (t.tiers[other] >= 3 && t.tiers[path] >= 2) return { ok: false, why: 'Crosspath stops at tier 2' };
   const cost = upgradeCost(g, t, path);
   if (g.focus < cost) return { ok: false, why: 'Not enough Focus', cost };
   return { ok: true, cost };
 }
 
+export function canMove(g, from, to) {
+  from = from | 0; to = to | 0;
+  const t = padTower(g, from);
+  if (!t) return { ok: false, why: 'No tower' };
+  if (g.phase !== 'build' && g.phase !== 'wave') return { ok: false, why: 'Cannot move now' };
+  if (!padOpen(g, to)) return { ok: false, why: 'Pad locked' };
+  if (from === to) return { ok: false, why: 'Same pad' };
+  if (padTower(g, to)) return { ok: false, why: 'Pad occupied' };
+  const cost = g.phase === 'wave' ? MOVE_FEE : 0;
+  if (g.focus < cost) return { ok: false, why: 'Not enough Focus', cost };
+  return { ok: true, cost };
+}
+
 export function canOverclock(g, t) {
   if (!t) return { ok: false, why: 'No tower' };
-  if (!isTowerMaxed(t)) return { ok: false, why: 'Max the tower first' };
+  if (!isTowerMaxed(t)) return { ok: false, why: 'Max tower (4/2) to unlock' };
   const oc = t.oc || 0;
   if (oc >= 3) return { ok: false, why: 'Max Overclock' };
   const cost = OVERCLOCK_COSTS[oc];
@@ -475,6 +494,14 @@ export function applyAction(g, a, record) {
   } else if (a.op === 'recycle') {
     const t = padTower(g, a.pad | 0);
     if (t) { g.focus += recycleValue(t, g); g.towers = g.towers.filter((x) => x !== t); ok = true; ev(g, { k: 'recycle', pad: t.pad }); }
+  } else if (a.op === 'move') {
+    const from = a.pad | 0, to = a.path | 0;
+    const t = padTower(g, from);
+    const c = canMove(g, from, to);
+    if (t && c.ok) {
+      g.focus -= c.cost; t.spent += c.cost; t.pad = to; ok = true;
+      ev(g, { k: 'move', from, to, cost: c.cost });
+    }
   } else if (a.op === 'start') {
     if (g.phase === 'build') { startWave(g); ok = true; }
   } else if (a.op === 'endless') {
@@ -615,7 +642,12 @@ function fireTowers(g) {
     if (t.type === 'research') {
       if (st.trickle > 0) {
         t.pulse = (t.pulse || 0) + 1;
-        if (t.pulse >= st.trickleEvery) { t.pulse = 0; g.focus += st.trickle; ev(g, { k: 'trickle', pad: t.pad, amount: st.trickle }); }
+        if (t.pulse >= st.trickleEvery) {
+          t.pulse = 0;
+          const lateMul = g.wave > LATE_INCOME_START ? Math.max(60, 100 - Math.round((g.wave - LATE_INCOME_START) * 1.15)) : 100;
+          const amount = Math.max(1, Math.floor((st.trickle * lateMul) / 100));
+          g.focus += amount; ev(g, { k: 'trickle', pad: t.pad, amount });
+        }
       }
       continue;
     }
@@ -659,7 +691,7 @@ function fireTowers(g) {
       damageEnemy(g, target, dmg, { pierce: st.pierce, vsArmor: st.vsArmor });
       if (st.slowOnHit) { target.slow = 60; target.slowPct = st.slowOnHit; }
       g.shots.push({ k: 'ping', x0: tx, y0: ty, id: target.id, x1: ex(target), y1: ey(target), life: 7, type: t.type });
-      ev(g, { k: 'fire', type: t.type });
+      ev(g, { k: 'fire', type: t.type, pad: t.pad });
     } else if (t.type === 'source') {
       const cx = ex(target), cy = ey(target);
       const sr2 = (st.splash * FP) ** 2;
@@ -674,7 +706,7 @@ function fireTowers(g) {
         }
       }
       g.shots.push({ k: 'blast', x0: tx, y0: ty, x1: cx, y1: cy, life: 12, r: st.splash, type: t.type });
-      ev(g, { k: 'fire', type: t.type });
+      ev(g, { k: 'fire', type: t.type, pad: t.pad });
     } else if (t.type === 'arc') {
       const chain = [target];
       let cur = target;
@@ -704,7 +736,7 @@ function fireTowers(g) {
         pts.push([ex(e), ey(e)]);
       }
       g.shots.push({ k: 'arc', pts, life: 9, type: 'arc' });
-      ev(g, { k: 'fire', type: 'arc' });
+      ev(g, { k: 'fire', type: 'arc', pad: t.pad });
     } else if (t.type === 'note') {
       const [tx2, ty2] = towerPos(t);
       for (const e of g.enemies) {
@@ -720,7 +752,7 @@ function fireTowers(g) {
         }
       }
       ev(g, { k: 'note', pad: t.pad, r: range / FP });
-      ev(g, { k: 'fire', type: t.type });
+      ev(g, { k: 'fire', type: t.type, pad: t.pad });
     }
   }
 }
@@ -743,7 +775,7 @@ function bossAbilities(g, e) {
     ev(g, { k: 'beat', x: ex(e), y: ey(e) });
   } else if (e.type === 'blackout') {
     // Late bosses release fast sprinters partway down the track, so even strong builds can take chip damage.
-    for (let i = 0; i < 3; i++) spawn(g, 'spam', Math.round(0.858 * PATH.total) + i * 58 * FP, (e.bossTimer + i) % 5);
+    for (let i = 0; i < 3; i++) spawn(g, 'spam', Math.round(0.82 * PATH.total) + i * 52 * FP, (e.bossTimer + i) % 5);
     // jams the nearest tower for a short time
     let best = null, bd = Infinity;
     for (const t of g.towers) { const [tx, ty] = towerPos(t); const d = (tx - ex(e)) ** 2 + (ty - ey(e)) ** 2; if (d < bd) { bd = d; best = t; } }
@@ -791,16 +823,17 @@ function endOfWave(g) {
   let income = 120 + Math.floor(g.wave * 2);
   let interest = 0;
   const boostPays = [];
+  const lateMul = g.wave > LATE_INCOME_START ? Math.max(60, 100 - Math.round((g.wave - LATE_INCOME_START) * 1.15)) : 100;
   for (const t of g.towers) {
     if (t.type === 'research') {
       const rs = towerStats(t);
-      income += rs.income;
+      income += Math.floor((rs.income * lateMul) / 100);
       if (rs.compound) income += Math.min(180, Math.floor((g.focus * rs.compound) / 100));
       continue;
     }
     if (t.type !== 'boost') continue;
     const bs = towerStats(t);
-    boostPays.push(bs.income);
+    boostPays.push(Math.floor((bs.income * lateMul) / 100));
     interest = Math.max(interest, bs.interest);
   }
   boostPays.sort((a, b) => b - a);
@@ -906,7 +939,7 @@ export function serialize(g) {
 // tower ids, unique valid pads, enemy types, spawn queue and action log shape.
 const MODES = ['daily', 'free', 'endless'];
 const PHASES = ['build', 'wave', 'won', 'lost'];
-const LOG_OPS = ['place', 'upgrade', 'recycle', 'start', 'endless', 'overclock', 'unlock', 'ability'];
+const LOG_OPS = ['place', 'upgrade', 'recycle', 'move', 'start', 'endless', 'overclock', 'unlock', 'ability'];
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const intIn = (x, lo, hi) => typeof x === 'number' && Number.isInteger(x) && x >= lo && x <= hi;
 const numIn = (x, lo, hi) => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi;
@@ -965,12 +998,13 @@ export function validateState(o) {
   if (!Array.isArray(o.log) || o.log.length > 200000) return false;
   for (const l of o.log) {
     if (!Array.isArray(l) || l.length !== 5) return false;
-    if (!intIn(l[0], 0, BIG) || !LOG_OPS.includes(l[1]) || !intIn(l[2], -1, PADS.length - 1) || typeof l[3] !== 'string' || !intIn(l[4], -1, 1)) return false;
+    if (!intIn(l[0], 0, BIG) || !LOG_OPS.includes(l[1]) || !intIn(l[2], -1, PADS.length - 1) || typeof l[3] !== 'string' || !intIn(l[4], -1, PADS.length - 1)) return false;
     if (l[1] === 'place' && (l[2] < 0 || !hasTower(l[3]))) return false;
     if (l[1] === 'ability' && !ABILITY_IDS.includes(l[3])) return false;
-    if (l[1] !== 'ability' && l[3] !== '' && !hasTower(l[3])) return false;
+    if (l[1] !== 'ability' && l[1] !== 'move' && l[3] !== '' && !hasTower(l[3])) return false;
     if (l[1] === 'upgrade' && l[4] !== 0 && l[4] !== 1) return false;
-    if ((l[1] === 'overclock' || l[1] === 'unlock') && l[2] < 0) return false;
+    if (l[1] === 'move' && (l[2] < 0 || l[4] < 0 || l[2] === l[4])) return false;
+    if ((l[1] === 'overclock' || l[1] === 'unlock' || l[1] === 'recycle') && l[2] < 0) return false;
   }
   return true;
 }
