@@ -107,7 +107,7 @@ let bannerTimer = 0;
 let toastTimer = 0;
 let savedPillTimer = 0;
 let autoStartAt = -1;
-let recycleArm = 0;
+let recycleArm = -1;
 let chipTipTimer = 0;
 let lastCleared = 0;
 let runBest = 0;
@@ -1538,32 +1538,21 @@ function buildBackground() {
   x.strokeStyle = '#0A242C'; x.lineWidth = 22; tracePath(x); x.stroke();
   x.save(); x.translate(0, -1.2); x.strokeStyle = 'rgba(31,214,200,.12)'; x.lineWidth = 16; tracePath(x); x.stroke(); x.restore();
   x.strokeStyle = 'rgba(49,209,198,.55)'; x.lineWidth = 28; x.globalAlpha = 0.28; tracePath(x); x.stroke(); x.globalAlpha = 1;
-  x.strokeStyle = 'rgba(18,70,82,.95)'; x.lineWidth = 3.2;
-  x.beginPath();
-  for (let sIdx = 0; sIdx <= P.total; sIdx += 8) {
-    const px = P.xs[sIdx] / S.FP - P.hy[sIdx] * 15.2, py = P.ys[sIdx] / S.FP + P.hx[sIdx] * 15.2;
-    if (sIdx === 0) x.moveTo(px, py); else x.lineTo(px, py);
-  }
-  x.stroke();
-  x.beginPath();
-  for (let sIdx = 0; sIdx <= P.total; sIdx += 8) {
-    const px = P.xs[sIdx] / S.FP + P.hy[sIdx] * 15.2, py = P.ys[sIdx] / S.FP - P.hx[sIdx] * 15.2;
-    if (sIdx === 0) x.moveTo(px, py); else x.lineTo(px, py);
-  }
-  x.stroke();
-  x.strokeStyle = 'rgba(125,245,236,.55)'; x.lineWidth = 1.4;
-  x.beginPath();
-  for (let sIdx = 0; sIdx <= P.total; sIdx += 8) {
-    const px = P.xs[sIdx] / S.FP - P.hy[sIdx] * 14.2, py = P.ys[sIdx] / S.FP + P.hx[sIdx] * 14.2;
-    if (sIdx === 0) x.moveTo(px, py); else x.lineTo(px, py);
-  }
-  x.stroke();
-  x.beginPath();
-  for (let sIdx = 0; sIdx <= P.total; sIdx += 8) {
-    const px = P.xs[sIdx] / S.FP + P.hy[sIdx] * 14.2, py = P.ys[sIdx] / S.FP - P.hx[sIdx] * 14.2;
-    if (sIdx === 0) x.moveTo(px, py); else x.lineTo(px, py);
-  }
-  x.stroke();
+  x.lineJoin = 'round';
+  x.lineCap = 'round';
+  x.strokeStyle = 'rgba(18,70,82,.95)';
+  x.lineWidth = 33.6;
+  tracePath(x); x.stroke();
+  x.strokeStyle = '#0A242C';
+  x.lineWidth = 30.2;
+  tracePath(x); x.stroke();
+  x.strokeStyle = 'rgba(125,245,236,.62)';
+  x.lineWidth = 28.6;
+  tracePath(x); x.stroke();
+  x.strokeStyle = '#0A242C';
+  x.lineWidth = 25.8;
+  tracePath(x); x.stroke();
+  x.save(); x.translate(0, -1.2); x.strokeStyle = 'rgba(31,214,200,.12)'; x.lineWidth = 16; tracePath(x); x.stroke(); x.restore();
   bgCache = c;
 }
 
@@ -1912,7 +1901,7 @@ function tickEffects() {
   if (toastTimer > 0 && --toastTimer === 0) $('toast').hidden = true;
   if (savedPillTimer > 0 && --savedPillTimer === 0) $('savedPill').hidden = true;
   if (chipTipTimer > 0 && --chipTipTimer === 0 && $('chipTip')) $('chipTip').hidden = true;
-  if (recycleArm && inspectPad !== recycleArm) recycleArm = 0;
+  if (recycleArm >= 0 && inspectPad !== recycleArm) recycleArm = -1;
 }
 
 // ---------- Main loop ----------
@@ -2060,7 +2049,7 @@ for (let p = 0; p < 2; p++) {
 $('btnRecycle').addEventListener('click', () => {
   if (inspectPad < 0) return;
   if (recycleArm !== inspectPad) { recycleArm = inspectPad; syncHud(true); return; }
-  if (act({ op: 'recycle', pad: inspectPad })) { inspectPad = -1; movingPad = -1; recycleArm = 0; syncHud(true); }
+  if (act({ op: 'recycle', pad: inspectPad })) { inspectPad = -1; movingPad = -1; recycleArm = -1; syncHud(true); }
 });
 document.querySelectorAll('#targetRow .tgt').forEach((b) => {
   b.addEventListener('click', () => { if (inspectPad >= 0) act({ op: 'target', pad: inspectPad, path: +b.dataset.mode }); });
@@ -2113,7 +2102,7 @@ window.addEventListener('keydown', (ev) => {
       return;
     }
     if (selectedType || inspectPad >= 0 || unlockPad >= 0 || movingPad >= 0 || drag) {
-      selectedType = null; ghostPad = -1; inspectPad = -1; unlockPad = -1; movingPad = -1; drag = null; recycleArm = 0; syncHud(true);
+      selectedType = null; ghostPad = -1; inspectPad = -1; unlockPad = -1; movingPad = -1; drag = null; recycleArm = -1; syncHud(true);
       return;
     }
     if (g && g.phase !== 'lost' && g.phase !== 'won') showPause();
@@ -2128,7 +2117,7 @@ window.addEventListener('keydown', (ev) => {
   else if ((k === 'o' || k === 'O') && inspectPad >= 0) { act({ op: 'overclock', pad: inspectPad }); ev.preventDefault(); }
   else if ((k === 'r' || k === 'R') && inspectPad >= 0) {
     if (recycleArm !== inspectPad) { recycleArm = inspectPad; syncHud(true); }
-    else if (act({ op: 'recycle', pad: inspectPad })) { inspectPad = -1; movingPad = -1; recycleArm = 0; syncHud(true); }
+    else if (act({ op: 'recycle', pad: inspectPad })) { inspectPad = -1; movingPad = -1; recycleArm = -1; syncHud(true); }
     ev.preventDefault();
   }
   else if ((k === 'm' || k === 'M') && inspectPad >= 0) { movingPad = movingPad === inspectPad ? -1 : inspectPad; syncHud(true); ev.preventDefault(); }

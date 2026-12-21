@@ -112,12 +112,13 @@ h1 { font-family: 'Space Grotesk', sans-serif; font-size: 44px; line-height: 1; 
 .place-state { font-weight: 500; font-size: 12px; color: var(--t2); }
 .place-state.bad { color: var(--coral); }
 
-.inspect { display: grid; gap: 6px; padding: 6px; border-radius: 14px; background: #0A2630; border: 1px solid #2b5562; }
-.inspect-head { display: flex; align-items: center; gap: 8px; }
-#inspectIcon { width: 40px; height: 40px; }
+.inspect { display: grid; gap: 6px; padding: 8px; border-radius: 14px; background: #0A2630; border: 1px solid #2b5562; overflow: hidden; }
+.inspect-head { display: flex; align-items: center; gap: 8px; min-width: 0; padding-right: 2px; }
+#inspectIcon { width: 40px; height: 40px; flex: none; }
+.inspect-copy { min-width: 0; flex: 1 1 auto; }
 .inspect-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px; }
-.inspect-role { font-size: 12px; color: var(--t2); }
-.inspect-head .icon-btn { margin-left: auto; }
+.inspect-role { font-size: 12px; color: var(--t2); overflow-wrap: anywhere; }
+.inspect-head .icon-btn { margin-left: auto; flex-shrink: 0; }
 .paths { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .path { display: grid; gap: 3px; padding: 6px; border-radius: 12px; background: #0E2F3A; border: 1px solid #20404A; align-content: start; }
 .path-title { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-weight: 700; font-size: 12px; }
