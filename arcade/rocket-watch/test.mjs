@@ -19,7 +19,7 @@ function maxTower(g, pad, pathA, pathB) {
 }
 
 // Version and pads
-eq(S.SIM_VERSION, 'rw-td-focus-5', 'SIM_VERSION bumped');
+eq(S.SIM_VERSION, 'rw-td-focus-6', 'SIM_VERSION bumped');
 eq(S.TOWER_IDS.length, 9, 'nine towers');
 eq(S.TOWER_IDS.join(','), 'fact,source,note,boost,research,arc,correction,redflag,verifier', 'tower roster');
 assert(S.ENEMIES.botnet && S.ENEMIES.astroturf && S.ENEMIES.ragebait && S.ENEMIES.firewall && S.ENEMIES.copycat, 'five expansion enemies exist');
@@ -78,12 +78,14 @@ eq(S.towerStats({ type: 'boost', tiers: [4, 0] }).interest, 2, 'booster t4 inter
 assert(S.killReward(10, 'headline') === 6, 'early kill reward unchanged');
 assert(S.killReward(80, 'headline') > 6, 'late kill reward rises');
 assert(S.killReward(100, 'headline') - S.killReward(80, 'headline') <= 2, 'late kill reward tapers');
-assert(S.hpScale(30, 'headline') === 8, 'HP stays base through wave 30');
-assert(S.hpScale(40, 'headline') > S.hpScale(30, 'headline'), 'HP starts scaling after wave 30');
-assert(S.hpScale(56, 'headline') - S.hpScale(55, 'headline') <= 3, 'no post-55 HP cliff');
+assert(S.hpScale(12, 'headline') === 8, 'HP stays base through wave 12');
+assert(S.hpScale(15, 'headline') > S.hpScale(12, 'headline'), 'HP starts a gentle ramp after wave 12');
+assert(S.hpScale(30, 'headline') > S.hpScale(15, 'headline'), 'HP keeps rising through wave 30');
+assert(S.hpScale(40, 'headline') > S.hpScale(30, 'headline'), 'HP continues scaling after wave 30');
+assert(S.hpScale(56, 'headline') - S.hpScale(55, 'headline') <= 4, 'no post-55 HP cliff');
 assert(S.hpScale(80, 'headline') > S.hpScale(55, 'headline'), 'late HP keeps rising');
 assert(S.hpScale(100, 'headline') > S.hpScale(80, 'headline'), 'wave 100 HP above wave 80');
-assert(S.hpScale(100, 'headline') < 160, 'wave 100 trash HP stays beatable');
+assert(S.hpScale(100, 'headline') < 200, 'wave 100 trash HP stays beatable');
 eq(S.hpScale(25, 'drumbeat'), 460, 'wave 25 boss HP unchanged');
 eq(S.hpScale(75, 'juggernaut'), 3000, 'wave 75 juggernaut HP toned down');
 eq(S.ENEMIES.juggernaut.armor, 2, 'wave 75 juggernaut armor toned down');
@@ -236,10 +238,10 @@ eq(S.ENEMIES.juggernaut.armor, 2, 'wave 75 juggernaut armor toned down');
   assert(S.isTowerMaxed(S.padTower(g, 0)) && S.isTowerMaxed(S.padTower(g, 1)) && S.isTowerMaxed(S.padTower(g, 2)), 'new towers can max 4/2');
   assert(S.canOverclock(g, S.padTower(g, 0)).ok, 'maxed correction can overclock');
   S.applyAction(g, { op: 'start' });
-  g.enemies.push({ id: 9001, type: 'firewall', s: 80, hp: 40, maxHp: 40, lane: 0, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 });
-  g.enemies.push({ id: 9002, type: 'astroturf', s: 120, hp: 20, maxHp: 20, lane: 1, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 });
-  g.enemies.push({ id: 9003, type: 'ragebait', s: 160, hp: 4, maxHp: 10, lane: 2, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 });
-  g.enemies.push({ id: 9004, type: 'copycat', s: 200, hp: 1, maxHp: 6, lane: 3, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 });
+  g.enemies.push({ id: 9001, type: 'firewall', s: 900, hp: 80, maxHp: 80, lane: 0, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 });
+  g.enemies.push({ id: 9002, type: 'astroturf', s: 980, hp: 40, maxHp: 40, lane: 1, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 });
+  g.enemies.push({ id: 9003, type: 'ragebait', s: 1060, hp: 8, maxHp: 20, lane: 2, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 });
+  g.enemies.push({ id: 9004, type: 'copycat', s: 1140, hp: 12, maxHp: 12, lane: 3, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 });
   let sawBurn = false, sawMark = false, sawShield = false, sawEnrage = false, sawSplit = false;
   for (let i = 0; i < 240; i++) {
     S.step(g);
@@ -251,9 +253,135 @@ eq(S.ENEMIES.juggernaut.armor, 2, 'wave 75 juggernaut armor toned down');
   }
   assert(sawBurn, 'correction applies burn');
   assert(sawMark, 'red flag marks enemies');
-  assert(sawShield, 'astroturf shields nearby enemies');
   assert(sawEnrage, 'rage bait enrages below half HP');
   assert(sawSplit, 'copycat splits into decoys');
+}
+
+{
+  const g = S.createGame({ seed: 11, mode: 'free' });
+  S.applyAction(g, { op: 'start' });
+  g.spawnQueue = [];
+  g.enemies.push({ id: 9201, type: 'astroturf', s: 900, hp: 20, maxHp: 20, lane: 0, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 });
+  g.enemies.push({ id: 9202, type: 'fud', s: 920, hp: 3, maxHp: 3, lane: 1, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 });
+  S.step(g);
+  assert(g.enemies.some((e) => e.shielded), 'astroturf shields nearby enemies');
+}
+
+function waveHp(seed, w) {
+  let hp = 0;
+  for (const [type, count] of S.waveGroups(seed, w)) hp += S.hpScale(w, type) * count;
+  return hp;
+}
+
+// Non-boss pacing, dip waves, botnet, bosses, targeting, tower bugs
+{
+  assert(waveHp(1, 13) > 20, 'wave 13 is no longer a thin dip');
+  assert(waveHp(1, 15) > waveHp(1, 12), 'wave 15 stays above early HP');
+  assert(waveHp(1, 19) > 50, 'wave 19 is no longer a thin dip');
+  assert(waveHp(1, 35) > 110, 'wave 35 is no longer a thin dip');
+  assert(S.ENEMIES.botnet.swarm, 'botnet has a swarm mechanic');
+  assert(S.ENEMIES.botnet.hp >= 2, 'botnet HP is tougher than a 1-layer whisper');
+  eq(S.hpScale(25, 'drumbeat'), 460, 'wave 25 boss HP unchanged');
+  eq(S.hpScale(50, 'echochamber'), 2400, 'wave 50 boss HP unchanged');
+  eq(S.hpScale(75, 'juggernaut'), 3000, 'wave 75 juggernaut HP unchanged');
+}
+
+{
+  const oc2 = S.towerStats({ type: 'redflag', tiers: [4, 2], oc: 2 });
+  const oc3 = S.towerStats({ type: 'redflag', tiers: [4, 2], oc: 3 });
+  assert(oc3.markAmp > oc2.markAmp, 'red flag overclock 3 still raises mark amp');
+  assert(S.towerStats({ type: 'redflag', tiers: [0, 0] }).dmg >= 1, 'red flag has base mark damage');
+  const v42 = S.towerStats({ type: 'verifier', tiers: [4, 2] });
+  const vDps = v42.dmg / (v42.cd / 60);
+  assert(vDps > 35, 'verifier 4/2 DPS is competitive for a sniper');
+  const vOc = S.towerStats({ type: 'verifier', tiers: [4, 2], oc: 3 });
+  assert(vOc.dmg / (vOc.cd / 60) > vDps, 'verifier overclock raises DPS');
+}
+
+{
+  const g = S.createGame({ seed: 21, mode: 'free' });
+  g.focus = 200000;
+  S.applyAction(g, { op: 'place', pad: 0, type: 'correction' });
+  maxTower(g, 0, 2, 3);
+  const st = S.towerStats(S.padTower(g, 0));
+  assert(st.slowBurn > 0, 'slow burn upgrade is active');
+  S.applyAction(g, { op: 'start' });
+  g.enemies.push({ id: 9101, type: 'headline', s: 1200, hp: 40, maxHp: 40, lane: 0, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0, slowBurn: 0 });
+  let slowTicks = 0, sawSlow = false;
+  for (let i = 0; i < 120; i++) {
+    S.step(g);
+    const e = g.enemies.find((q) => q.id === 9101);
+    if (e && e.slow > 0 && e.slowBurn) { sawSlow = true; slowTicks++; }
+  }
+  assert(sawSlow, 'slow burn applies a slow');
+  assert(slowTicks >= 70, 'slow burn lasts with the burn, not 24 ticks');
+}
+
+{
+  const g = S.createGame({ seed: 22, mode: 'free' });
+  g.focus = 200000;
+  S.applyAction(g, { op: 'place', pad: 1, type: 'fact' });
+  const t = S.padTower(g, 1);
+  eq(t.target, 'first', 'towers default to first targeting');
+  assert(S.applyAction(g, { op: 'target', pad: 1, path: 1 }), 'can set strong targeting');
+  eq(t.target, 'strong', 'target mode stored');
+  S.applyAction(g, { op: 'start' });
+  g.spawnQueue = [];
+  g.enemies = [
+    { id: 1, type: 'fud', s: 2700, hp: 3, maxHp: 3, lane: 0, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 },
+    { id: 2, type: 'headline', s: 2400, hp: 8, maxHp: 8, lane: 1, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 },
+  ];
+  t.cd = 0;
+  S.step(g);
+  eq(t.aim, 2, 'strong targeting prefers the higher HP enemy');
+  S.applyAction(g, { op: 'target', pad: 1, path: 2 });
+  t.cd = 0;
+  S.step(g);
+  eq(t.aim, 2, 'last targeting prefers the enemy furthest back');
+}
+
+{
+  const g = S.createGame({ seed: 23, mode: 'free' });
+  g.focus = 200000;
+  S.applyAction(g, { op: 'place', pad: 0, type: 'fact' });
+  S.applyAction(g, { op: 'start' });
+  for (let i = 0; i < 40; i++) S.step(g);
+  const t = S.padTower(g, 0);
+  assert(g.enemies.length > 0, 'wave 1 spawned enemies');
+  const live = g.enemies.find((e) => !e.dead);
+  if (live) {
+    t.cd = 20;
+    S.step(g);
+    assert(t.aim === live.id || g.enemies.some((e) => e.id === t.aim), 'turret keeps tracking between shots');
+  }
+}
+
+{
+  const g = S.createGame({ seed: 24, mode: 'free' });
+  g.focus = 200000;
+  S.applyAction(g, { op: 'place', pad: 0, type: 'research' });
+  g.wave = 70; g.wavesCleared = 69; g.phase = 'wave'; g.spawnQueue = []; g.enemies = [];
+  const before = g.focus;
+  S.step(g);
+  const ev = g.events.find((e) => e.k === 'waveclear');
+  assert(ev && ev.researchPays && ev.researchPays[0], 'waveclear reports research payouts');
+  const tapered = ev.researchPays[0].amount;
+  const base = S.towerStats(S.padTower(g, 0)).income;
+  assert(tapered < base, 'post-wave-60 research payout is tapered');
+  assert(g.focus > before, 'research still pays tapered Focus');
+}
+
+{
+  const g = S.createGame({ seed: 25, mode: 'free' });
+  S.applyAction(g, { op: 'place', pad: 0, type: 'fact' });
+  S.applyAction(g, { op: 'start' });
+  for (let i = 0; i < 30; i++) S.step(g);
+  const live = JSON.parse(S.serialize(g));
+  const replayed = JSON.parse(S.serialize(S.replay(25, g.log, g.tick, 'free')));
+  live.log = []; replayed.log = [];
+  eq(JSON.stringify(replayed), JSON.stringify(live), 'save/resume serialize stays deterministic');
+  const round = S.deserialize(S.serialize(g));
+  assert(round && S.validateState(round), 'in-wave state validates for resume');
 }
 
 // Save compatibility: old version rejected cleanly
