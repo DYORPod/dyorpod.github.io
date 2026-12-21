@@ -19,7 +19,15 @@ function maxTower(g, pad, pathA, pathB) {
 }
 
 // Version and pads
-eq(S.SIM_VERSION, 'rw-td-focus-4', 'SIM_VERSION bumped');
+eq(S.SIM_VERSION, 'rw-td-focus-5', 'SIM_VERSION bumped');
+eq(S.TOWER_IDS.length, 9, 'nine towers');
+eq(S.TOWER_IDS.join(','), 'fact,source,note,boost,research,arc,correction,redflag,verifier', 'tower roster');
+assert(S.ENEMIES.botnet && S.ENEMIES.astroturf && S.ENEMIES.ragebait && S.ENEMIES.firewall && S.ENEMIES.copycat, 'five expansion enemies exist');
+assert(S.waveGroups(1, 20).some((g) => g[0] === 'botnet'), 'botnet debuts by wave 20');
+assert(S.waveGroups(1, 32).some((g) => g[0] === 'astroturf'), 'astroturf debuts by wave 32');
+assert(S.waveGroups(1, 45).some((g) => g[0] === 'ragebait') || S.waveGroups(1, 46).some((g) => g[0] === 'ragebait'), 'rage bait debuts around wave 45');
+assert(S.waveGroups(1, 59).some((g) => g[0] === 'firewall'), 'firewall debuts by wave 59');
+assert(S.waveGroups(1, 66).some((g) => g[0] === 'copycat'), 'copycat debuts by wave 66');
 eq(S.PADS.length, 20, '20 pads including 2 unlockable');
 eq(S.BASE_PAD_COUNT, 18, '18 starting pads');
 
@@ -212,6 +220,40 @@ eq(S.ENEMIES.juggernaut.armor, 2, 'wave 75 juggernaut armor toned down');
   eq(JSON.stringify(replayed), JSON.stringify(live), 'replay matches live state');
   const round = S.deserialize(S.serialize(g));
   assert(round && S.validateState(round), 'new state validates');
+}
+
+// Expansion towers and enemy mechanics
+{
+  const g = S.createGame({ seed: 11, mode: 'free' });
+  g.focus = 200000;
+  assert(S.applyAction(g, { op: 'place', pad: 0, type: 'correction' }), 'place correction');
+  assert(S.applyAction(g, { op: 'place', pad: 1, type: 'redflag' }), 'place redflag');
+  assert(S.applyAction(g, { op: 'place', pad: 2, type: 'verifier' }), 'place verifier');
+  eq(S.towerStats(S.padTower(g, 2)).camo, true, 'verifier sees hidden from tier 1');
+  maxTower(g, 0, 4, 2);
+  maxTower(g, 1, 4, 2);
+  maxTower(g, 2, 4, 2);
+  assert(S.isTowerMaxed(S.padTower(g, 0)) && S.isTowerMaxed(S.padTower(g, 1)) && S.isTowerMaxed(S.padTower(g, 2)), 'new towers can max 4/2');
+  assert(S.canOverclock(g, S.padTower(g, 0)).ok, 'maxed correction can overclock');
+  S.applyAction(g, { op: 'start' });
+  g.enemies.push({ id: 9001, type: 'firewall', s: 80, hp: 40, maxHp: 40, lane: 0, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 });
+  g.enemies.push({ id: 9002, type: 'astroturf', s: 120, hp: 20, maxHp: 20, lane: 1, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 });
+  g.enemies.push({ id: 9003, type: 'ragebait', s: 160, hp: 4, maxHp: 10, lane: 2, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 });
+  g.enemies.push({ id: 9004, type: 'copycat', s: 200, hp: 1, maxHp: 6, lane: 3, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 });
+  let sawBurn = false, sawMark = false, sawShield = false, sawEnrage = false, sawSplit = false;
+  for (let i = 0; i < 240; i++) {
+    S.step(g);
+    if (g.enemies.some((e) => e.burn > 0)) sawBurn = true;
+    if (g.enemies.some((e) => e.mark > 0)) sawMark = true;
+    if (g.enemies.some((e) => e.shielded)) sawShield = true;
+    if (g.enemies.some((e) => e.type === 'ragebait' && e.enraged)) sawEnrage = true;
+    if (g.enemies.some((e) => e.type === 'copydecoy')) sawSplit = true;
+  }
+  assert(sawBurn, 'correction applies burn');
+  assert(sawMark, 'red flag marks enemies');
+  assert(sawShield, 'astroturf shields nearby enemies');
+  assert(sawEnrage, 'rage bait enrages below half HP');
+  assert(sawSplit, 'copycat splits into decoys');
 }
 
 // Save compatibility: old version rejected cleanly

@@ -69,6 +69,10 @@ export function createAudio() {
       if (type === 'fact') throttled('fact', 110, () => tone(1180, 0.035, 'sine', 0.16, 900));
       else if (type === 'source') throttled('source', 140, () => tone(220, 0.09, 'triangle', 0.3, 120));
       else if (type === 'note') throttled('note', 200, () => tone(660, 0.08, 'sine', 0.18, 600));
+      else if (type === 'correction') throttled('correction', 140, () => tone(280, 0.08, 'sawtooth', 0.18, 160));
+      else if (type === 'redflag') throttled('redflag', 180, () => tone(740, 0.07, 'triangle', 0.16, 520));
+      else if (type === 'verifier') throttled('verifier', 160, () => tone(980, 0.05, 'square', 0.12, 420));
+      else if (type === 'arc') throttled('arc', 140, () => tone(860, 0.05, 'sawtooth', 0.14, 240));
     },
     pop(boss) {
       if (boss) { tone(180, 0.4, 'sawtooth', 0.4, 60); tone(520, 0.3, 'triangle', 0.3, 900, 0.1); return; }

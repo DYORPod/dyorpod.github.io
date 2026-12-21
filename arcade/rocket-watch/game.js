@@ -22,13 +22,17 @@ const TOWER_ROLE = {
   boost: 'Boosts nearby towers, adds Focus',
   research: 'Generates Focus, does not attack',
   arc: 'Chain lightning to several foes',
+  correction: 'Burns armor and high HP foes',
+  redflag: 'Marks foes and strips armor',
+  verifier: 'Long range railgun, sees hidden',
 };
-const TOWER_ACCENT = { fact: '#31D1C6', source: '#B39DFF', note: '#34D399', boost: '#F5C542', research: '#FB923C', arc: '#38BDF8' };
+const TOWER_ACCENT = { fact: '#31D1C6', source: '#B39DFF', note: '#34D399', boost: '#F5C542', research: '#FB923C', arc: '#38BDF8', correction: '#FB923C', redflag: '#F87171', verifier: '#A3E635' };
 const TOWER_RING = TOWER_ACCENT;
 const UNIT_SCALE = 1.18;
 const ENEMY_EDGE = {
   whisper: '#FFD2CD', rumor: COL.pink, noise: COL.coral, fud: COL.coral, spam: COL.pink, headline: COL.pink,
   echo: COL.coral, deepfake: COL.pink, drumbeat: COL.coral, echochamber: COL.coral, juggernaut: COL.pink, blackout: COL.coral,
+  botnet: '#F87171', astroturf: '#34D399', ragebait: '#FB923C', firewall: '#F5B942', copycat: '#C084FC', copydecoy: '#E9D5FF',
 };
 const BODY = '#223E48';
 
@@ -177,6 +181,7 @@ function refreshTitle() {
 const SPRITE_FILES = {
   fact: 'tower-fact-check', fact4: 'tower-fact-check-t4', source: 'tower-primary-source', source4: 'tower-primary-source-t4',
   note: 'tower-community-note', note4: 'tower-community-note-t4', boost: 'tower-signal-booster', boost4: 'tower-signal-booster-t4', research: 'tower-research-desk', research4: 'tower-research-desk-t4', arc: 'tower-signal-arc', arc4: 'tower-signal-arc-t4',
+  correction: 'tower-correction-notice', correction4: 'tower-correction-notice-t4', redflag: 'tower-red-flag-desk', redflag4: 'tower-red-flag-desk-t4', verifier: 'tower-source-verifier', verifier4: 'tower-source-verifier-t4',
   factBase: 'tower-fact-check-base', factTurret: 'tower-fact-check-turret', factTurretFire: 'tower-fact-check-turret-fire',
   fact4Base: 'tower-fact-check-t4-base', fact4Turret: 'tower-fact-check-t4-turret', fact4TurretFire: 'tower-fact-check-t4-turret-fire',
   sourceBase: 'tower-primary-source-base', sourceTurret: 'tower-primary-source-turret', sourceTurretFire: 'tower-primary-source-turret-fire',
@@ -185,7 +190,13 @@ const SPRITE_FILES = {
   boostFire: 'tower-signal-booster-fire', boost4Fire: 'tower-signal-booster-t4-fire',
   researchFire: 'tower-research-desk-fire', research4Fire: 'tower-research-desk-t4-fire',
   arcFire: 'tower-signal-arc-fire', arc4Fire: 'tower-signal-arc-t4-fire',
+  correctionBase: 'tower-correction-notice-base', correctionTurret: 'tower-correction-notice-turret', correctionTurretFire: 'tower-correction-notice-turret-fire',
+  correction4Base: 'tower-correction-notice-t4-base', correction4Turret: 'tower-correction-notice-t4-turret', correction4TurretFire: 'tower-correction-notice-t4-turret-fire',
+  verifierBase: 'tower-source-verifier-base', verifierTurret: 'tower-source-verifier-turret', verifierTurretFire: 'tower-source-verifier-turret-fire',
+  verifier4Base: 'tower-source-verifier-t4-base', verifier4Turret: 'tower-source-verifier-t4-turret', verifier4TurretFire: 'tower-source-verifier-t4-turret-fire',
+  redflagFire: 'tower-red-flag-desk-fire', redflag4Fire: 'tower-red-flag-desk-t4-fire',
   noise: 'enemy-noise', fud: 'enemy-fud-cloud', headline: 'enemy-fake-headline', echo: 'enemy-echo', deepfake: 'enemy-deepfake',
+  botnet: 'enemy-botnet-swarm', astroturf: 'enemy-astroturf-shield', ragebait: 'enemy-rage-bait', firewall: 'enemy-firewall', copycat: 'enemy-copycat', copydecoy: 'enemy-copycat',
   drumbeat: 'boss-w25-drumbeat', echochamber: 'boss-w50-echo-chamber', juggernaut: 'boss-w75-deepfake-juggernaut', blackout: 'boss-w100-blackout-signal',
   rocket: 'rocket-base', hero: 'title-hero',
 };
@@ -203,8 +214,14 @@ const FIRE_ART = {
   research4: { mode: 'frame2', fire: 'research4Fire', emitter: [125, 19] },
   arc: { mode: 'frame2', fire: 'arcFire', emitter: [128, 40] },
   arc4: { mode: 'frame2', fire: 'arc4Fire', emitter: [128, 34] },
+  correction: { mode: 'turret', base: 'correctionBase', turret: 'correctionTurret', turretFire: 'correctionTurretFire', basePivot: [128, 113], turretPivot: [128, 128], muzzles: [[226, 128]] },
+  correction4: { mode: 'turret', base: 'correction4Base', turret: 'correction4Turret', turretFire: 'correction4TurretFire', basePivot: [128, 113], turretPivot: [128, 128], muzzles: [[218, 111], [218, 143]] },
+  verifier: { mode: 'turret', base: 'verifierBase', turret: 'verifierTurret', turretFire: 'verifierTurretFire', basePivot: [128, 113], turretPivot: [128, 128], muzzles: [[250, 128]] },
+  verifier4: { mode: 'turret', base: 'verifier4Base', turret: 'verifier4Turret', turretFire: 'verifier4TurretFire', basePivot: [128, 113], turretPivot: [128, 128], muzzles: [[246, 112], [246, 140]] },
+  redflag: { mode: 'frame2', fire: 'redflagFire', emitter: [128, 24] },
+  redflag4: { mode: 'frame2', fire: 'redflag4Fire', emitter: [128, 30] },
 };
-const FIRE_MS = { turret: 90, note: 120, research: 120, arc: 120, boost: 160 };
+const FIRE_MS = { turret: 90, note: 120, research: 120, arc: 120, boost: 160, redflag: 120 };
 const FLASH_MS = 80;
 const RECOIL_KICK_MS = 60;
 const RECOIL_BACK_MS = 120;
@@ -586,6 +603,10 @@ function drainEvents() {
       const t = S.padTower(g, e.pad);
       const [px, py] = t ? emitterWorld(t) : S.PADS[e.pad];
       rings.push({ x: px, y: py, r: 8, max: e.r, life: 18, c: COL.emerald });
+    } else if (e.k === 'flag') {
+      const t = S.padTower(g, e.pad);
+      const [px, py] = t ? emitterWorld(t) : S.PADS[e.pad];
+      rings.push({ x: px, y: py, r: 8, max: e.r, life: 18, c: '#F87171' });
     } else if (e.k === 'pulse') {
       const t = S.padTower(g, e.pad);
       const [px, py] = t ? emitterWorld(t) : S.PADS[e.pad];
@@ -1160,7 +1181,7 @@ function drawBossRim(x, key, cx, cy, size, ts) {
 }
 
 function enemyDrawSize(type, sc) {
-  const map = { noise: 27, rumor: 22, whisper: 17, fud: 30, headline: 30, echo: 30, deepfake: 30, drumbeat: 64, echochamber: 68, juggernaut: 72, blackout: 76, spam: 22 };
+  const map = { noise: 27, rumor: 22, whisper: 17, fud: 30, headline: 30, echo: 30, deepfake: 30, drumbeat: 64, echochamber: 68, juggernaut: 72, blackout: 76, spam: 22, botnet: 22, astroturf: 30, ragebait: 32, firewall: 34, copycat: 30, copydecoy: 20 };
   const boss = S.ENEMIES[type] && S.ENEMIES[type].boss;
   return (map[type] || 28) * (boss ? 1.12 : UNIT_SCALE) * (sc || 1);
 }
@@ -1241,6 +1262,30 @@ function drawEnemyStatus(x, e, cx, cy, size, sc) {
     x.beginPath(); x.arc(cx + size * 0.22, cy - size * 0.2, 2.2 * sc, 0, Math.PI * 2); x.stroke();
     x.restore();
   }
+  if (e.burn > 0) {
+    x.save();
+    x.fillStyle = 'rgba(251,146,60,.28)';
+    x.beginPath(); x.arc(cx, cy, size * 0.4, 0, Math.PI * 2); x.fill();
+    x.restore();
+  }
+  if (e.mark > 0) {
+    x.save();
+    x.strokeStyle = 'rgba(248,113,113,.95)'; x.lineWidth = 1.6;
+    x.beginPath(); x.arc(cx, cy, size * 0.48, 0, Math.PI * 2); x.stroke();
+    x.restore();
+  }
+  if (e.shielded) {
+    x.save();
+    x.strokeStyle = 'rgba(52,211,153,.8)'; x.lineWidth = 1.5;
+    x.beginPath(); x.arc(cx, cy, size * 0.52, 0, Math.PI * 2); x.stroke();
+    x.restore();
+  }
+  if (e.enraged) {
+    x.save();
+    x.strokeStyle = 'rgba(251,146,60,.9)'; x.lineWidth = 1.6;
+    x.beginPath(); x.arc(cx, cy, size * 0.5, 0, Math.PI * 2); x.stroke();
+    x.restore();
+  }
   if (e.type === 'rumor' || e.type === 'whisper') {
     x.save();
     x.globalCompositeOperation = 'lighter';
@@ -1260,7 +1305,7 @@ function drawEnemySprite(x, key, cx, cy, size, rim, alpha, motion) {
   x.restore();
 }
 function drawEnemyShape(x, type, cx, cy, sc, flash, e) {
-  const map = { noise: ['noise', 27], rumor: ['noise', 22], whisper: ['noise', 17], fud: ['fud', 30], headline: ['headline', 30], echo: ['echo', 30], deepfake: ['deepfake', 30], drumbeat: ['drumbeat', 64], echochamber: ['echochamber', 68], juggernaut: ['juggernaut', 72], blackout: ['blackout', 76] };
+  const map = { noise: ['noise', 27], rumor: ['noise', 22], whisper: ['noise', 17], fud: ['fud', 30], headline: ['headline', 30], echo: ['echo', 30], deepfake: ['deepfake', 30], drumbeat: ['drumbeat', 64], echochamber: ['echochamber', 68], juggernaut: ['juggernaut', 72], blackout: ['blackout', 76], botnet: ['botnet', 22], astroturf: ['astroturf', 30], ragebait: ['ragebait', 32], firewall: ['firewall', 34], copycat: ['copycat', 30], copydecoy: ['copycat', 20] };
   const motion = enemyMotion(e, sc);
   const dx = cx + motion.jitterX, dy = cy + motion.bob + motion.jitterY;
   if (type !== 'spam' && map[type] && spriteReady(map[type][0])) {
@@ -1648,23 +1693,15 @@ function render(ts) {
   for (const s of g.shots) {
     const origin = shotOriginWorld(s);
     const x0 = origin[0], y0 = origin[1], x1 = (s.x1 || 0) / S.FP, y1 = (s.y1 || 0) / S.FP;
-    if (s.k === 'ping') {
-      const a = s.life / 7;
-      ctx.strokeStyle = 'rgba(31,214,200,' + (0.28 * a).toFixed(2) + ')'; ctx.lineWidth = 6;
+    if (s.k === 'ping' || s.k === 'ember' || s.k === 'rail') {
+      const ember = s.k === 'ember', rail = s.k === 'rail';
+      const a = s.life / 8;
+      const glow = ember ? '251,146,60' : rail ? '163,230,53' : '31,214,200';
+      ctx.strokeStyle = 'rgba(' + glow + ',' + (0.28 * a).toFixed(2) + ')'; ctx.lineWidth = rail ? 7 : 6;
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-      ctx.strokeStyle = 'rgba(31,214,200,' + (0.95 * a).toFixed(2) + ')'; ctx.lineWidth = 2.2;
+      ctx.strokeStyle = 'rgba(' + glow + ',' + (0.95 * a).toFixed(2) + ')'; ctx.lineWidth = rail ? 2.6 : 2.2;
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-      ctx.strokeStyle = 'rgba(214,255,251,' + (0.9 * a).toFixed(2) + ')'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x0 + (x1 - x0) * 0.55, y0 + (y1 - y0) * 0.55); ctx.lineTo(x1, y1); ctx.stroke();
-      if (s.life >= 5) {
-        const m = (s.life - 4) / 3;
-        const mg = ctx.createRadialGradient(x0, y0, 0, x0, y0, 9);
-        mg.addColorStop(0, 'rgba(214,255,251,' + (0.9 * m).toFixed(2) + ')'); mg.addColorStop(1, 'rgba(127,245,236,0)');
-        ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(x0, y0, 9, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x1, y1, 2.6, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(31,214,200,' + (0.8 * a).toFixed(2) + ')'; ctx.lineWidth = 1.4;
-      for (let k = 0; k < 4; k++) { const an = k * Math.PI / 2 + 0.4; ctx.beginPath(); ctx.moveTo(x1 + Math.cos(an) * 3, y1 + Math.sin(an) * 3); ctx.lineTo(x1 + Math.cos(an) * (5 + 3 * (1 - a)), y1 + Math.sin(an) * (5 + 3 * (1 - a))); ctx.stroke(); }
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x1, y1, rail ? 3 : 2.6, 0, Math.PI * 2); ctx.fill();
     } else if (s.k === 'arc') {
       const a = s.life / 9;
       const pts = s.pts;
@@ -1917,7 +1954,7 @@ $('btnResume').addEventListener('click', () => { audio.unlock(); resumeRun(); })
 window.addEventListener('keydown', (ev) => {
   if (screen !== 'play') return;
   const k = ev.key;
-  if (k >= '1' && k <= '6') { selectTower(S.TOWER_IDS[+k - 1]); ev.preventDefault(); }
+  if (k >= '1' && k <= '9') { selectTower(S.TOWER_IDS[+k - 1]); ev.preventDefault(); }
   else if (k === ' ' || k === 'p' || k === 'P') { if (!$('overlay').hidden && paused) { /* resume via button */ } else togglePause(); ev.preventDefault(); }
   else if (k === 's' || k === 'S') { cycleSpeed(); ev.preventDefault(); }
   else if (k === 'Escape') {

@@ -59,6 +59,7 @@ const CASUAL_BUILD = [
   [4, 'fact', 7], [5, 'source', 9], [6, 'note', 11], [7, 'boost', 13],
   [8, 'fact', 16], [9, 'arc', 19], [10, 'source', 22], [11, 'fact', 26],
   [12, 'note', 30], [13, 'arc', 34], [14, 'research', 38],
+  [9, 'correction', 22], [10, 'redflag', 30], [17, 'verifier', 36],
 ];
 
 function grow(g, t, reserve) {
@@ -83,6 +84,9 @@ function spendStrong(g) {
   for (const [pad, type] of core) place(g, pad, type);
   if (w >= 11) place(g, 7, 'boost');
   if (w >= 15) place(g, 11, 'boost');
+  if (w >= 42) place(g, 9, 'correction');
+  if (w >= 48) place(g, 10, 'redflag');
+  if (w >= 54) place(g, 13, 'verifier');
   for (const t of g.towers) if (t.type === 'boost') grow(g, t, reserve);
   for (const t of g.towers.filter((t) => core.some(([p]) => p === t.pad))) grow(g, t, reserve);
   if (w >= 40) {

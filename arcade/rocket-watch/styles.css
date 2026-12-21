@@ -195,17 +195,19 @@ h1 { font-family: 'Space Grotesk', sans-serif; font-size: 44px; line-height: 1; 
 .share-status { margin: 0; font-size: 12px; color: var(--t2); line-height: 1.35; overflow-wrap: anywhere; }
 #titleArt { border-radius: 16px; }
 
-/* 6 tower picker: 3 columns x 2 rows on mobile, 2 columns x 3 rows on desktop */
-.dock { grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.dock .tower-card { min-height: 62px; padding: 3px 2px; }
-.dock .tower-card .ticon { width: 34px; height: 34px; }
-.dock .tower-card .tname { font-size: 10.5px; }
-.dock .tower-card .tcost { font-size: 11px; }
+/* 9 tower picker: 3x3 on mobile and desktop */
+.dock { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.dock .tower-card { min-height: 58px; padding: 3px 2px; }
+.dock .tower-card .ticon { width: 30px; height: 30px; }
+.dock .tower-card .tname { font-size: 10px; }
+.dock .tower-card .tcost { font-size: 10.5px; }
+.dock .tower-card .trole { display: none; }
 @media (min-width: 900px) {
-  .dock { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .dock .tower-card { min-height: 92px; }
-  .dock .tower-card .ticon { width: 50px; height: 50px; }
-  .dock .tower-card .tname { font-size: 13px; }
+  .dock { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .dock .tower-card { min-height: 78px; }
+  .dock .tower-card .ticon { width: 40px; height: 40px; }
+  .dock .tower-card .tname { font-size: 11px; }
+  .dock .tower-card .trole { display: block; font-size: 10px; }
 }
 
 /* title extras */
@@ -233,8 +235,8 @@ h1 { font-family: 'Space Grotesk', sans-serif; font-size: 44px; line-height: 1; 
 .mode-cue { margin-top: 0; }
 .code-box { overflow-y: hidden; }
 @media (min-width: 900px) {
-  .dock .tower-card { min-height: 104px; }
-  .tower-card .trole { font-size: 11px; }
+  .dock .tower-card { min-height: 78px; }
+  .tower-card .trole { font-size: 10px; }
 }
 @media (max-width: 480px) {
   .hud { gap: 3px; padding-left: 4px; padding-right: 4px; }
