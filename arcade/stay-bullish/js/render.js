@@ -19,6 +19,8 @@ export class Renderer {
     this.imgs = new Map(); this.stats = { requested: 0, ok: 0, failed: [] };
     this.wa = null; this.hz = {}; this.bossHit = 0; this.bossAtk = 0; this.lastProj = 0; this.fxs = [];
     this.hints = createHintQueue(); this.pulse = null; this.shieldBreak = 0; this.death = null; this.heat = 0; this.dt = 0;
+    this.sparkle = null; this.sparkleReady = false;
+    this.loadSparkle();
     this.setWorld(1, false);
   }
   resize(cssW, cssH, dpr) {
@@ -111,6 +113,14 @@ export class Renderer {
     return (this.tintCache[color] = c);
   }
   rocketPreview(color) { const t = this.tinted(color); return t ? t.toDataURL('image/png') : ''; }
+  loadSparkle() {
+    if (typeof Image !== 'function') return;
+    const img = new Image();
+    img.onload = () => { if (img.naturalWidth >= 512) this.sparkleReady = true; };
+    img.onerror = () => { this.sparkleReady = false; };
+    img.src = 'art/collect-sparkle-sheet.png';
+    this.sparkle = img;
+  }
   burst(x, y, n, color, spd) {
     n = Math.round(n * (this.reduced ? THEME.particles.reducedMotionScale : 1));
     for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = (0.3 + Math.random()) * (spd || 120); this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.45 + Math.random() * 0.35, t: 0, c: color, r: 2.2 + Math.random() * 2.2, shape: 'star' }); }
@@ -123,7 +133,7 @@ export class Renderer {
   events(run, rocket) {
     if (!run.events) return;
     for (const e of run.events) {
-      if (e.k === 'spark') { this.burst(e.x, e.y, THEME.particles.collectBurst, e.gold ? C.gold : C.bright, 110); this.fxs.push({ a: ART.common.fx.collect, x: e.x, y: e.y, t: 0 }); this.callout(e.x, e.y - 18, '+' + e.pts, e.gold ? C.gold : C.t1); if (e.truth) this.bossHit = 0.3; }
+      if (e.k === 'spark') { this.fxs.push({ kind: 'sparkle', x: e.x, y: e.y, t: 0 }); if (!this.sparkleReady) this.burst(e.x, e.y, THEME.particles.collectBurst, e.gold ? C.gold : C.bright, 110); this.callout(e.x, e.y - 18, '+' + e.pts, e.gold ? C.gold : C.t1); if (e.truth) this.bossHit = 0.3; }
       else if (e.k === 'near') { this.callout(ROCKET_X + 20, e.y - 18, 'NEAR MISS +' + e.pts, C.bright); this.burst(ROCKET_X, e.y, 5, C.bright, 70); }
       else if (e.k === 'chain') this.callout(e.x, e.y - 26, 'CHAIN +' + e.pts, C.violet);
       else if (e.k === 'hit') { this.flash = 1; if (this.shakeOn && !this.reduced) this.shake = THEME.motion.shakeMs / 1000; this.punch(1.2, 0.78); if (!this.reduced) this.shieldBreak = run.shields > 0 ? 0.2 : 0.34; this.burst(ROCKET_X, run.y, THEME.particles.hitBurst, C.coral, 160); this.fxs.push({ a: ART.common.fx.hit, x: ROCKET_X, y: run.y, t: 0 }); }
@@ -547,6 +557,8 @@ export class Renderer {
     }
   }
   attract(x, view) {
+    // The painted title banner is the only rocket on the title screen.
+    if (typeof document !== 'undefined' && document.querySelector('.sb-title-hero')) return;
     const short = typeof document !== 'undefined' && document.documentElement.classList.contains('short');
     const bob = this.reduced ? 0 : Math.sin(this.time * 2 * Math.PI / 1.6) * (short ? 2 : 5);
     const y = (short ? 62 : 118) + bob;
@@ -559,10 +571,30 @@ export class Renderer {
     const ps = this.parts; if (ps.length > THEME.particles.max) ps.splice(0, ps.length - THEME.particles.max);
     for (let i = ps.length - 1; i >= 0; i--) { const p = ps[i]; p.t += dt; if (p.t >= p.life) { ps.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.96; x.globalAlpha = 1 - p.t / p.life; x.fillStyle = p.c; if (p.shape === 'puff') { x.beginPath(); x.arc(p.x, p.y, p.r * (0.7 + p.t / p.life), 0, Math.PI * 2); x.fill(); } else drawStar(x, p.x, p.y, p.r); }
     x.globalAlpha = 1;
-    for (let i = this.fxs.length - 1; i >= 0; i--) { const f = this.fxs[i]; f.t += dt; const tot = f.a.ms.reduce((p, q) => p + q, 0) / 1000; if (f.t >= tot) { this.fxs.splice(i, 1); continue; } this.anim(f.a, f.t * 1000, f.x - f.a.anchor[0], f.y - f.a.anchor[1]); }
+    for (let i = this.fxs.length - 1; i >= 0; i--) {
+      const f = this.fxs[i]; f.t += dt;
+      if (f.kind === 'sparkle') { if (!this.drawSparkle(x, f)) this.fxs.splice(i, 1); continue; }
+      const tot = f.a.ms.reduce((p, q) => p + q, 0) / 1000; if (f.t >= tot) { this.fxs.splice(i, 1); continue; } this.anim(f.a, f.t * 1000, f.x - f.a.anchor[0], f.y - f.a.anchor[1]);
+    }
     for (let i = this.pops.length - 1; i >= 0; i--) { const p = this.pops[i]; p.t += dt; if (p.t > 0.8) { this.pops.splice(i, 1); continue; }
       x.globalAlpha = 1 - p.t / 0.8; x.fillStyle = p.c; x.font = '700 13px ' + DISPLAY; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(p.text, p.x, p.y - p.t * 30); }
     x.globalAlpha = 1;
+  }
+  // 4 frames of 128 px, 70 ms each. Falls back to the SVG burst until the sheet has loaded.
+  drawSparkle(x, f) {
+    const frameMs = 70, frames = 4, s = this.reduced ? 40 : 56;
+    const life = this.reduced ? frameMs / 1000 : (frames * frameMs) / 1000;
+    if (f.t >= life) return false;
+    const frame = this.reduced ? 0 : Math.min(frames - 1, Math.floor((f.t * 1000) / frameMs));
+    const img = this.sparkle;
+    if (img && img.complete && img.naturalWidth >= 512) {
+      x.drawImage(img, frame * 128, 0, 128, 128, f.x - s / 2, f.y - s / 2, s, s);
+      return true;
+    }
+    const svg = ART.common.fx && ART.common.fx.collect;
+    if (svg && this.anim(svg, f.t * 1000, f.x - 24, f.y - 24, 48, 48)) return true;
+    drawStar(x, f.x, f.y, 7);
+    return true;
   }
 }
 
