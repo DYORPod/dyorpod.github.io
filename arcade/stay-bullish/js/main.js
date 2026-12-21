@@ -7,8 +7,8 @@ import { ART } from './art.js';
 import { load, persist, wipe, defaults, sanitize } from './save.js?v=077';
 import { resultsHeadline } from './results.js';
 import { feelMs } from './feel.js';
-import { tapeFromRun, openGhost, stepGhost } from './ghost.js';
-import { readProfile, patchProfile, noteDailyPlayed, noteWeekly, challengeForDate } from '../../shared/profile.js';
+import { tapeFromRun, openGhost, stepGhost, shouldSaveGhost } from './ghost.js';
+import { readProfile, patchProfile, noteDailyPlayed, noteWeekly, challengeForDate, visibleStreak } from '../../shared/profile.js';
 import { createLeaderboard, cleanNickname } from './leaderboard.js';
 import { WORLDS, ROCKETS, UPGRADES, ACHIEVEMENTS, loadoutFrom, totalStars, worldStars } from './content.js';
 import { setSound, soundOn, soundDebug, play as sfx, playEvents, resetRunSound } from './sfx.js?v=075';
@@ -108,7 +108,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-go
 function metaLine() {
   const p = readProfile();
   const c = challengeForDate(new Date());
-  const streak = p.streak && p.streak.count ? p.streak.count : 0;
+  const streak = visibleStreak(p.streak, todayKey());
   const same = p.weekly && p.weekly.week === c.week;
   const prog = same ? Math.min(c.goal, Math.round(p.weekly.progress || 0)) : 0;
   const done = !!(same && p.weekly.done);
@@ -312,7 +312,7 @@ async function startDaily() {
 }
 async function startEndless(seedOverride) {
   const my = ++startSeq; const t = api.enabled ? await api.start('endless') : null; if (my !== startSeq) return;
-  const seed = (t && t.seed != null) ? (t.seed >>> 0) : ((seedOverride != null ? seedOverride : (Date.now() ^ 0x5bd1e995)) >>> 0);
+  const seed = (seedOverride != null) ? (seedOverride >>> 0) : ((t && t.seed != null) ? (t.seed >>> 0) : ((Date.now() ^ 0x5bd1e995) >>> 0));
   await lb.startRun({ game: 'stay-bullish', mode: 'endless', levelId: 'endless' }); if (my !== startSeq) return;
   begin(buildEndless(seed), STANDARD_LOADOUT, { mode: 'endless', seed, ticket: t, title: 'Endless', sub: 'Hold to launch', accent: THEME.palette.gold });
 }
@@ -505,7 +505,7 @@ function endRun() {
   meta.weekly = noteWeekly(profile.weekly, challengeForDate(new Date()), sum);
   if ((runCtx.mode === 'daily' || runCtx.mode === 'endless') && run.log) {
     const prev = runCtx.mode === 'daily' ? profile.ghosts.daily : profile.ghosts.endless;
-    if (!prev || sc >= (prev.score || 0)) {
+    if (shouldSaveGhost(prev, runCtx.key, sc)) {
       const tape = tapeFromRun(run, sc, { seed: level.seed >>> 0, key: runCtx.key });
       if (tape) meta.ghosts = runCtx.mode === 'daily' ? { daily: tape } : { endless: tape };
     }
@@ -547,7 +547,10 @@ function showResults(sum, newBest) {
   const shown = resultsHeadline({ mode: runCtx.mode, cleared: sum.cleared, score: sum.score, carry: carryIn() });
   $('#res-score').textContent = fmt(shown); $('#res-best').hidden = !newBest; $('#res-best').textContent = camp ? 'NEW LEVEL BEST' : 'NEW BEST';
   const rows = [];
-  if (camp) rows.push(['Level score', fmt(sum.score)], ['Run total', fmt(runTotal)]);
+  if (camp) {
+    rows.push(['Level score', fmt(sum.score)]);
+    if (sum.cleared || runTotal > 0) rows.push(['Run total', fmt(runTotal)]);
+  }
   if (runCtx.mode === 'endless') rows.push(['Distance', fmt(sum.meters) + ' m']);
   if (!level.boss && runCtx.mode !== 'endless') rows.push(['Sparks', sum.sparks + ' / ' + level.sparkCount]); else rows.push(['Sparks', fmt(sum.sparks)]);
   rows.push(['Near misses', sum.nearMisses], ['Top streak', 'x' + sum.bestMult], ['Hits', sum.hits]);
@@ -785,7 +788,7 @@ function loop(ts) {
       let stop = 0;
       if (!reduced()) {
         if (run.events) for (const e of run.events) if (e.k === 'hit' && run.shields > 0) stop = Math.max(stop, feelMs('hit', false) / 1000);
-        if (pressed && run.tick > 0 && !run.done) { stop = Math.max(stop, feelMs('boost', false) / 1000); R.punch(1.16, 0.86); }
+        if (pressed && run.tick > 0 && !run.done) R.punch(1.16, 0.86);
       }
       hitStop = stop;
       haptic(run);

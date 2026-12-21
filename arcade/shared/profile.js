@@ -256,6 +256,16 @@ export function prevDayKey(key) {
   return String(dt.getUTCFullYear()) + mm + dd;
 }
 
+// A streak still counts on the title only if the last Daily was today or yesterday.
+export function visibleStreak(streak, today) {
+  const count = streak && streak.count ? Math.floor(num(streak.count)) : 0;
+  const last = streak && typeof streak.lastKey === 'string' ? streak.lastKey : '';
+  const day = String(today || '');
+  if (!count || !DAY_RE.test(last) || !DAY_RE.test(day)) return 0;
+  if (last === day || last === prevDayKey(day)) return count;
+  return 0;
+}
+
 export function noteDailyPlayed(streak, dayKey) {
   const base = streak && typeof streak === 'object' ? streak : { count: 0, lastKey: '' };
   const key = String(dayKey || '');

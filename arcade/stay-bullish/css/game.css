@@ -569,9 +569,29 @@ html.embed.wide .sb-card.results-open #results #res-actions .btn{min-width:0;pad
 .arcade-meta{margin:0;color:var(--t2);font-size:12px;line-height:1.35}
 .sb-title-hero{position:absolute;top:0;left:0;width:100%;height:auto;margin:0;display:block;pointer-events:none;z-index:0}
 .sb-title-hero img{display:block;width:100%;height:auto}
-.screen.title:has(.sb-title-hero){background:#061821;justify-content:flex-start;padding-top:40%}
+.screen.title:has(.sb-title-hero){background:#061821;justify-content:flex-start;padding-top:40%;padding-bottom:4px;gap:6px}
 .screen.title:has(.sb-title-hero) > :not(.sb-title-hero):not(.brand-row){position:relative;z-index:1}
 @container (max-height:560px){.screen.title:has(.sb-title-hero){gap:6px;padding-top:36%;padding-bottom:8px}.screen.title:has(.sb-title-hero) h1{font-size:clamp(32px,11cqw,40px)}.screen.title:has(.sb-title-hero) .lede{margin-bottom:0}.screen.title:has(.sb-title-hero) .stack{gap:6px}}
 @container (max-height:520px){.screen.title .arcade-meta,.screen.title .disc{display:none}.screen.title:has(.sb-title-hero){gap:4px}}
+/* Homepage embed cards are short (about 456px on a phone, 533px on desktop). A full 5:2 banner
+   plus the standalone padding pushes the footer links past the card, so the embed uses a shorter crop. */
+html.embed .sb-title-hero{height:88px;overflow:hidden}
+html.embed .sb-title-hero img{width:100%;height:88px;object-fit:cover;object-position:center 34%}
+html.embed .screen.title:has(.sb-title-hero){padding:88px 10px 2px;gap:2px;justify-content:flex-start}
+html.embed .screen.title:has(.sb-title-hero) h1{font-size:24px;line-height:.95}
+html.embed .screen.title:has(.sb-title-hero) .lede{font-size:12px;line-height:1.25;margin:0}
+html.embed .screen.title:has(.sb-title-hero) .stack{gap:4px}
+html.embed .screen.title .disc{display:none}
+html.embed .screen.title .arcade-meta{display:block;margin:0;font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.embed .screen.title .title-stats{gap:4px}
+html.embed .screen.title .tchip{min-height:36px;padding:2px 4px}
+html.embed .screen.title .title-foot{margin:0}
+html.embed .title-foot>span{flex-wrap:nowrap;gap:0 6px}
+html.embed .title-foot .link{min-height:44px;padding:0 2px;font-size:12px}
+@container (min-height:500px){
+  html.embed .sb-title-hero,html.embed .sb-title-hero img{height:112px}
+  html.embed .screen.title:has(.sb-title-hero){padding-top:112px;gap:4px}
+  html.embed .screen.title:has(.sb-title-hero) h1{font-size:30px}
+}
 #results .dialog{animation:rise .28s var(--ease-out)}
 @keyframes rise{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}

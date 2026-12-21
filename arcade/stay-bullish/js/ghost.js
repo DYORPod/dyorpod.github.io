@@ -33,6 +33,13 @@ export function unpackLog(pack) {
   return out;
 }
 
+// A Daily ghost is replaced on a new day even when the new score is lower. Endless keeps the higher score.
+export function shouldSaveGhost(prev, key, score) {
+  if (!prev) return true;
+  if (prev.key !== key) return true;
+  return (score || 0) >= (prev.score || 0);
+}
+
 export function tapeFromRun(run, score, extra) {
   const ticks = run && run.tick ? run.tick >>> 0 : 0;
   if (!ticks) return null;

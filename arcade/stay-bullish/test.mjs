@@ -1,10 +1,10 @@
-import { readProfile, commitProfile, noteDailyPlayed, noteWeekly, challengeForDate, weekId, prevDayKey } from '../shared/profile.js';
+import { readProfile, commitProfile, noteDailyPlayed, noteWeekly, challengeForDate, weekId, prevDayKey, visibleStreak } from '../shared/profile.js';
 import { load, persist, defaults } from './js/save.js';
 import { createLeaderboard } from '../rocket-watch/leaderboard-ui.js';
 import { createHintQueue, clearCallout } from './js/hints.js';
 import { resultsHeadline } from './js/results.js';
 import { feelMs } from './js/feel.js';
-import { packLog, unpackLog, tapeFromRun, replay, openGhost, stepGhost } from './js/ghost.js';
+import { packLog, unpackLog, tapeFromRun, replay, openGhost, stepGhost, shouldSaveGhost } from './js/ghost.js';
 import { createRun, step } from './js/sim.js';
 import { buildDaily, buildEndless, buildLevel, campaignSpeed, bossSpeed, patternPack, densityBand } from './js/levels.js';
 
@@ -109,9 +109,9 @@ eq(resultsHeadline({ mode: 'endless', cleared: false, score: 518, carry: 0 }), 5
 
 // Hit-stop is 40 to 60 ms, and reduced motion skips the juice.
 assert(feelMs('hit', false) >= 40 && feelMs('hit', false) <= 60, 'hit-stop is 40 to 60 ms');
-assert(feelMs('boost', false) >= 40 && feelMs('boost', false) <= 60, 'boost stop is 40 to 60 ms');
+eq(feelMs('boost', false), 0, 'thrust press does not freeze the sim');
 eq(feelMs('hit', true), 0, 'reduced motion skips hit-stop');
-eq(feelMs('boost', true), 0, 'reduced motion skips boost stop');
+eq(feelMs('boost', true), 0, 'reduced motion keeps thrust immediate');
 eq(feelMs('death', true), 0, 'reduced motion skips the death beat');
 assert(feelMs('death', false) >= 400, 'death beat has time to read');
 
@@ -134,6 +134,23 @@ assert(feelMs('death', false) >= 400, 'death beat has time to read');
   for (let i = 0; i < 240 && ghost && !ghost.hidden; i++) { stepGhost(ghost); ys.push(ghost.run.y); }
   eq(ys[10], first.ys[10], 'live ghost steps with the sim');
   eq(ys[80], first.ys[80], 'live ghost stays on the recording');
+}
+
+// A new Daily day replaces yesterday's ghost even when the new score is lower.
+{
+  const yesterday = { key: '20261220', score: 900, pack: 'a', ticks: 10 };
+  assert(shouldSaveGhost(yesterday, '20261221', 120), 'a new day replaces the Daily ghost');
+  assert(!shouldSaveGhost({ key: '20261221', score: 900, pack: 'a' }, '20261221', 120), 'a lower score on the same day keeps the ghost');
+  assert(shouldSaveGhost({ key: '20261221', score: 100, pack: 'a' }, '20261221', 120), 'a higher score on the same day replaces the ghost');
+  assert(shouldSaveGhost(null, '20261221', 10), 'the first Daily ghost is saved');
+}
+
+// An old streak is not shown once a day has been missed.
+{
+  eq(visibleStreak({ count: 4, lastKey: '20261221' }, '20261221'), 4, 'today keeps the streak');
+  eq(visibleStreak({ count: 4, lastKey: '20261220' }, '20261221'), 4, 'yesterday keeps the streak');
+  eq(visibleStreak({ count: 4, lastKey: '20261219' }, '20261221'), 0, 'a missed day hides the streak');
+  eq(visibleStreak({ count: 0, lastKey: '20261221' }, '20261221'), 0, 'a zero streak stays zero');
 }
 
 // A direct sim with the same log matches replay, so the ghost uses the real step function.
