@@ -19,7 +19,7 @@ function maxTower(g, pad, pathA, pathB) {
 }
 
 // Version and pads
-eq(S.SIM_VERSION, 'rw-td-focus-6', 'SIM_VERSION bumped');
+eq(S.SIM_VERSION, 'rw-td-focus-7', 'SIM_VERSION bumped');
 eq(S.TOWER_IDS.length, 9, 'nine towers');
 eq(S.TOWER_IDS.join(','), 'fact,source,note,boost,research,arc,correction,redflag,verifier', 'tower roster');
 assert(S.ENEMIES.botnet && S.ENEMIES.astroturf && S.ENEMIES.ragebait && S.ENEMIES.firewall && S.ENEMIES.copycat, 'five expansion enemies exist');
@@ -36,7 +36,7 @@ eq(S.towerStats({ type: 'boost', tiers: [0, 0] }).income, 50, 'booster base inco
 eq(S.towerStats({ type: 'boost', tiers: [1, 0] }).income, 90, 'booster t1 income');
 eq(S.towerStats({ type: 'boost', tiers: [2, 0] }).income, 160, 'booster t2 income');
 eq(S.towerStats({ type: 'boost', tiers: [3, 0] }).income, 280, 'booster t3 income');
-eq(S.towerStats({ type: 'boost', tiers: [4, 0] }).income, 500, 'booster t4 income');
+eq(S.towerStats({ type: 'boost', tiers: [4, 0] }).income, 480, 'booster t4 income');
 eq(S.towerStats({ type: 'boost', tiers: [4, 0] }).interest, 2, 'booster t4 interest rate');
 
 // Diminishing returns and interest
@@ -66,12 +66,12 @@ eq(S.towerStats({ type: 'boost', tiers: [4, 0] }).interest, 2, 'booster t4 inter
 
 {
   // Isolated income math by constructing towers and reading stats through a fake end-of-wave:
-  const pays = [500, 500, 500, 500];
+  const pays = [480, 480, 480, 480];
   let sum = 0;
   pays.sort((a, b) => b - a);
   pays.forEach((v, i) => { sum += Math.floor(v * S.BOOST_INCOME_WEIGHTS[i] / 100); });
-  eq(sum, 1600, 'four max boosters pay 1600 after diminishing returns');
-  eq(Math.min(S.INTEREST_RATE_CAP, Math.floor(50000 * 2 / 100)), 200, 'interest cap 200');
+  eq(sum, 1536, 'four max boosters pay 1536 after diminishing returns');
+  eq(Math.min(S.INTEREST_RATE_CAP, Math.floor(50000 * 2 / 100)), 160, 'interest cap 160');
 }
 
 // Kill bounty taper and HP scaling
@@ -85,10 +85,10 @@ assert(S.hpScale(40, 'headline') > S.hpScale(30, 'headline'), 'HP continues scal
 assert(S.hpScale(56, 'headline') - S.hpScale(55, 'headline') <= 4, 'no post-55 HP cliff');
 assert(S.hpScale(80, 'headline') > S.hpScale(55, 'headline'), 'late HP keeps rising');
 assert(S.hpScale(100, 'headline') > S.hpScale(80, 'headline'), 'wave 100 HP above wave 80');
-assert(S.hpScale(100, 'headline') < 200, 'wave 100 trash HP stays beatable');
-eq(S.hpScale(25, 'drumbeat'), 460, 'wave 25 boss HP unchanged');
-eq(S.hpScale(75, 'juggernaut'), 3000, 'wave 75 juggernaut HP toned down');
-eq(S.ENEMIES.juggernaut.armor, 2, 'wave 75 juggernaut armor toned down');
+assert(S.hpScale(100, 'headline') < 260, 'wave 100 trash HP stays beatable');
+eq(S.hpScale(25, 'drumbeat'), 560, 'wave 25 boss HP raised');
+eq(S.hpScale(75, 'juggernaut'), 4000, 'wave 75 juggernaut HP raised');
+eq(S.ENEMIES.juggernaut.armor, 3, 'wave 75 juggernaut armor raised');
 
 // Unlockable pads
 {
@@ -122,7 +122,7 @@ eq(S.ENEMIES.juggernaut.armor, 2, 'wave 75 juggernaut armor toned down');
   assert(S.applyAction(g, { op: 'overclock', pad: 0 }), 'overclock 2');
   assert(S.applyAction(g, { op: 'overclock', pad: 0 }), 'overclock 3');
   assert(!S.applyAction(g, { op: 'overclock', pad: 0 }), 'no fourth overclock');
-  eq(S.OVERCLOCK_COSTS.join(','), '2800,7000,12000', 'overclock costs');
+  eq(S.OVERCLOCK_COSTS.join(','), '3200,8200,14000', 'overclock costs');
 }
 
 // Crosspath unlock: 2/1, 1/2, 2/2 and 3/1 can still reach 4/2
@@ -208,7 +208,7 @@ eq(S.ENEMIES.juggernaut.armor, 2, 'wave 75 juggernaut armor toned down');
   S.applyAction(g, { op: 'place', pad: 1, type: 'note' });
   S.applyAction(g, { op: 'start' });
   let guard = 0;
-  while (g.phase !== 'lost' && g.focus < 750 && guard++ < 20000) {
+  while (g.phase !== 'lost' && g.focus < 900 && guard++ < 20000) {
     if (g.phase === 'build') S.applyAction(g, { op: 'start' });
     else S.step(g);
   }
@@ -281,9 +281,9 @@ function waveHp(seed, w) {
   assert(waveHp(1, 35) > 110, 'wave 35 is no longer a thin dip');
   assert(S.ENEMIES.botnet.swarm, 'botnet has a swarm mechanic');
   assert(S.ENEMIES.botnet.hp >= 2, 'botnet HP is tougher than a 1-layer whisper');
-  eq(S.hpScale(25, 'drumbeat'), 460, 'wave 25 boss HP unchanged');
-  eq(S.hpScale(50, 'echochamber'), 2400, 'wave 50 boss HP unchanged');
-  eq(S.hpScale(75, 'juggernaut'), 3000, 'wave 75 juggernaut HP unchanged');
+  eq(S.hpScale(25, 'drumbeat'), 560, 'wave 25 boss HP raised');
+  eq(S.hpScale(50, 'echochamber'), 2800, 'wave 50 boss HP raised');
+  eq(S.hpScale(75, 'juggernaut'), 4000, 'wave 75 juggernaut HP raised');
 }
 
 {
