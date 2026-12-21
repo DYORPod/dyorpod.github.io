@@ -123,14 +123,9 @@ main .founder p:last-child{margin-bottom:0}
   .hero>.sunplay .platbtns .xfollow{padding:0 12px}
 }
 
-/* Stay Bullish arcade embed: its own block right after the Sunday show card (mock PR, not approved) */
-.hero>.dyor-arcade{grid-column:2;grid-row:2;min-width:0}
-.dyor-arcade-ph{display:block;width:100%;max-width:400px;aspect-ratio:3/4;height:auto;border:0;border-radius:20px;background:#061821;margin:0 auto}
-@media(max-width:820px){.hero>.dyor-arcade{grid-column:auto;grid-row:auto}}
-@media(min-width:821px){
-  /* Stay Bullish desktop landscape: full content width below the hero and Sunday row (draft, not approved) */
-  .hero>.dyor-arcade{grid-column:1 / -1}
-  .hero>.dyor-arcade iframe,.hero>.dyor-arcade .dyor-arcade-ph{max-width:none !important;aspect-ratio:16/9 !important}
-}
+/* Stay Bullish arcade embed: a 3:4 card, never wider than 400px, beside the Sunday show on desktop. */
+.hero>.dyor-arcade{grid-column:2;grid-row:2;min-width:0;max-width:400px;justify-self:center;width:100%}
+.dyor-arcade-ph,.dyor-arcade-frame{display:block;width:100%;max-width:400px;aspect-ratio:3/4;height:auto;border:0;border-radius:20px;background:#061821;margin:0 auto;color-scheme:dark}
+@media(max-width:820px){.hero>.dyor-arcade{grid-column:auto;grid-row:auto;max-width:400px}}
 /* Stay Bullish embed container: no text selection or iOS callout on a hold (draft, not approved) */
 .hero>.dyor-arcade,.hero>.dyor-arcade iframe{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

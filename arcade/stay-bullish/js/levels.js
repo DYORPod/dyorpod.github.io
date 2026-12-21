@@ -480,14 +480,43 @@ function makeLevel(id, name, speed, seconds, compose, meta) {
   }, meta || {});
 }
 
-function fill(b, end, list, dFrom, dTo) {
+function fill(b, end, list, dFrom, dTo, pack) {
   // Repeats the pattern list with difficulty rising from dFrom to dTo.
+  // pack below 1 pulls each pattern closer, used only on worlds 10 to 25.
+  const squeeze = typeof pack === 'number' && pack > 0 && pack < 1 ? pack : 1;
   let i = 0;
   while (b.x < end - 200) {
     const d = dFrom + (dTo - dFrom) * Math.min(1, b.x / end);
+    const x0 = b.x;
     PATTERNS[list[i % list.length]](b, d);
+    if (squeeze < 1) b.x = x0 + Math.max(80, Math.round((b.x - x0) * squeeze));
     i++;
   }
+}
+
+// Worlds 1 to 9 keep the original 190 cap. Worlds 10 to 25 climb past it.
+export function campaignSpeed(w, k) {
+  const base = 150 + 3 * w + 3 * (k || 0);
+  if (w < 10) return Math.min(190, base);
+  const late = w - 9;
+  const cap = 208 + late * 4;
+  const spice = 16 + late * 2;
+  return Math.min(cap, base + spice);
+}
+export function bossSpeed(w) {
+  if (w < 10) return 170;
+  return Math.min(230, 180 + (w - 10) * 3);
+}
+export function patternPack(w) {
+  if (w < 10) return 1;
+  return Math.max(0.78, +(0.93 - (w - 10) * 0.008).toFixed(3));
+}
+export function densityBand(w, k) {
+  const d0 = Math.min(0.5, 0.1 + 0.03 * (w - 2) + 0.03 * (k || 0));
+  const d1 = Math.min(0.85, d0 + 0.35);
+  if (w < 10) return [d0, d1];
+  const bump = Math.min(0.28, 0.08 + (w - 10) * 0.012);
+  return [Math.min(0.78, +(d0 + bump).toFixed(3)), Math.min(0.98, +(d1 + bump).toFixed(3))];
 }
 
 export const WORLD1 = [
@@ -743,14 +772,16 @@ function defsFor(w) {
   const out = [];
   NAMES[w].forEach((name, i) => {
     const n = i + 1, id = w + '.' + n;
-    if (n === 1) { out.push({ id, name, isNew: MECH_LABEL[w], speed: Math.min(190, 150 + 3 * w), seconds: 45, compose: OPENERS[w] }); return; }
+    if (n === 1) { out.push({ id, name, isNew: MECH_LABEL[w], speed: campaignSpeed(w, 0), seconds: 45, compose: OPENERS[w] }); return; }
     const mx = MIX[w], k = n - 2;
     const list = [mx.mech[k % 2], mx.old[k % mx.old.length], mx.mech[(k + 1) % 2], 'sparks', mx.old[(k + 2) % mx.old.length], mx.mech[k % 2]];
-    const d0 = Math.min(0.5, 0.1 + 0.03 * (w - 2) + 0.03 * k), d1 = Math.min(0.85, d0 + 0.35);
+    const band = densityBand(w, k);
+    const d0 = band[0], d1 = band[1];
+    const pack = patternPack(w);
     out.push({ id, name, isNew: MECH_LABEL[w] + ' with ' + list.filter((x) => !mx.mech.includes(x) && x !== 'sparks').map((x) => LABEL[x] || x).slice(0, 2).join(' and '),
-      speed: Math.min(190, 150 + 3 * w + 3 * k), seconds: 45 + k, compose: (b, L) => fill(b, L, list, d0, d1) });
+      speed: campaignSpeed(w, k), seconds: 45 + k, compose: (b, L) => fill(b, L, list, d0, d1, pack) });
   });
-  out.push({ id: w + '.10', name: BOSSES[w].name, isNew: 'Boss fight', speed: 170, seconds: 0, boss: true });
+  out.push({ id: w + '.10', name: BOSSES[w].name, isNew: 'Boss fight', speed: bossSpeed(w), seconds: 0, boss: true });
   return out;
 }
 const LABEL = { tape: 'barriers', cloud: 'clouds', sparks: 'sparks', bots: 'bots', wind: 'headwinds', orbs: 'echo orbs', static: 'static', doors: 'doors', spin: 'spin bars', popups: 'pop ups', bubbles: 'bubbles', lures: 'lure sparks', vents: 'vents', ghosts: 'mirror ghosts', flips: 'flip zones', tunnel: 'tunnels', tunnelZig: 'tunnels', schools: 'fish schools', jellies: 'jellies', darkness: 'darkness', lurkers: 'lurkers', wells: 'gravity wells', shocks: 'shockwaves', surge: 'surge zones', slow: 'slow zones', spamFan: 'spam volleys', spamLine: 'spam volleys', mazeGates: 'maze gates', icePatch: 'ice', crushers: 'crushers', grids: 'lightning grids', slings: 'slingshots', relays: 'relay gates', archive: 'archive blocks', trains: 'trains' };

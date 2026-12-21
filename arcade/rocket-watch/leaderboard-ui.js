@@ -65,10 +65,13 @@ function memoryStorage() {
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } };
 }
 
+import { readProfile, patchProfile, SB_SAVE_KEY, SB_USER_KEY, SB_BEST_KEYS } from '../shared/profile.js';
+
 const KEY_BOARDS = 'rw.lb.boards.v1';
 const KEY_NAME = 'rw.lb.username';
-// Stay Bullish stores its username and player token in its own save. Reuse them when present.
-const SB_SAVE_KEYS = ['dyor.stayBullish.save', 'stayBullish.save', 'sb.save'];
+// Stay Bullish writes dyor-stay-bullish-v1 (and a small -user record). Older builds looked at
+// names this game never stored. Read the real keys, then those legacy names, then the shared profile.
+const SB_SAVE_KEYS = [SB_SAVE_KEY, SB_USER_KEY, ...SB_BEST_KEYS];
 
 export function createLeaderboard(options = {}) {
   const store = safeStorage(options.storage);
@@ -82,6 +85,8 @@ export function createLeaderboard(options = {}) {
   const write = (k, v) => { try { store.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } };
 
   function getIdentity() {
+    const shared = readProfile(store);
+    if (shared.username) return { username: shared.username, playerToken: shared.playerToken || undefined, from: shared.username ? 'arcade' : '' };
     const mine = read(KEY_NAME, null);
     if (mine && mine.username) return mine;
     for (const k of SB_SAVE_KEYS) {
@@ -97,6 +102,9 @@ export function createLeaderboard(options = {}) {
     // Offline: names are only unique on this device, so a different name simply replaces the saved one.
     const next = { username: v.username, playerToken: cur.playerToken };
     write(KEY_NAME, next);
+    const patch = { username: v.username };
+    if (cur.playerToken) patch.playerToken = cur.playerToken;
+    patchProfile(patch, store);
     return { ok: true, username: v.username };
   }
 
@@ -172,8 +180,13 @@ export function createLeaderboard(options = {}) {
       const r = await call('/api/rocket-watch/submit', body, 6000);
       ticket = null;
       if (r.ok) {
-        if (r.playerToken) write(KEY_NAME, { username: r.username || v.username, playerToken: r.playerToken });
-        else write(KEY_NAME, { username: r.username || v.username, playerToken: id.playerToken });
+        const savedName = r.username || v.username;
+        const savedToken = r.playerToken || id.playerToken;
+        if (r.playerToken) write(KEY_NAME, { username: savedName, playerToken: r.playerToken });
+        else write(KEY_NAME, { username: savedName, playerToken: id.playerToken });
+        const patch = { username: savedName };
+        if (savedToken) patch.playerToken = savedToken;
+        patchProfile(patch, store);
         saveLocal(entry);
         return { ok: true, source: 'online', username: r.username || v.username, dailyRank: r.dailyRank, allTimeRank: r.allTimeRank, endlessRank: r.endlessRank, boards: r.boards || boards };
       }

@@ -4,6 +4,7 @@ import { THEME } from './theme.js';
 import { ART } from './art.js';
 import { W, H, ROCKET_X, TOP, BOT } from './levels.js';
 import { hazardY, spikeH, TICK, staticState, ventState, spinAngle, bubbleY, lureY, popupLive, POP_WARN, ghostY, tunnelCol, schoolSpread, jellyY, wellShards, shockR, shockY, trainX, SCHOOL_OFF, envPos, crushState, gridState, ringFrame } from './sim.js';
+import { createHintQueue, clearCallout } from './hints.js';
 
 const C = THEME.palette;
 const DISPLAY = THEME.fonts.display;
@@ -17,6 +18,7 @@ export class Renderer {
     this.tintCache = {}; this.reduced = false; this.shakeOn = true; this.accent = C.bright; this.scale = 1;
     this.imgs = new Map(); this.stats = { requested: 0, ok: 0, failed: [] };
     this.wa = null; this.hz = {}; this.bossHit = 0; this.bossAtk = 0; this.lastProj = 0; this.fxs = [];
+    this.hints = createHintQueue(); this.pulse = null; this.shieldBreak = 0; this.death = null; this.heat = 0; this.dt = 0;
     this.setWorld(1, false);
   }
   resize(cssW, cssH, dpr) {
@@ -24,14 +26,14 @@ export class Renderer {
     // Desktop landscape embed: fit the 360 x 480 playfield to the height and center it, so nothing is stretched or cropped.
     const root = document.documentElement;
     this.ox = 0;
-    if (root.classList.contains('embed') && cssH > 0 && cssW / cssH > W / H + 0.01) {
+    const wide = root.classList.contains('embed') && cssH > 0 && cssW / cssH > W / H + 0.01;
+    root.classList.toggle('wide', wide);
+    root.classList.toggle('short', cssH > 0 && cssH < 560);
+    if (wide) {
       this.scale = (cssH * dpr) / H;
       this.ox = Math.round(((cssW * dpr) / this.scale - W) / 2);
-      root.classList.add('wide');
-      root.style.setProperty('--sb-col', (cssH * W / H).toFixed(2) + 'px');
     } else {
       this.scale = (cssW * dpr) / W;
-      root.classList.remove('wide');
     }
     this.ctx.setTransform(this.scale, 0, 0, this.scale, this.ox * this.scale, 0);
   }
@@ -111,32 +113,44 @@ export class Renderer {
   rocketPreview(color) { const t = this.tinted(color); return t ? t.toDataURL('image/png') : ''; }
   burst(x, y, n, color, spd) {
     n = Math.round(n * (this.reduced ? THEME.particles.reducedMotionScale : 1));
-    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = (0.3 + Math.random()) * (spd || 120); this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.5 + Math.random() * 0.4, t: 0, c: color, r: 1.2 + Math.random() * 2 }); }
+    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = (0.3 + Math.random()) * (spd || 120); this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.45 + Math.random() * 0.35, t: 0, c: color, r: 2.2 + Math.random() * 2.2, shape: 'star' }); }
   }
   pop(x, y, text, color) { this.pops.push({ x, y, text, c: color, t: 0 }); }
+  callout(x, y, text, color) { const p = clearCallout(x, y, ROCKET_X, TOP, BOT); this.pop(p.x, p.y, text, color); }
+  punch(sx, sy) { if (this.reduced) return; this.pulse = { x: sx, y: sy, t: 0, dur: 0.16 }; }
+  resetRun() { this.hints.reset(); this.death = null; this.pulse = null; this.shieldBreak = 0; this.parts.length = 0; this.pops.length = 0; }
+  startDeath(run) { this.death = { t: 0, y: run ? run.y : MIDY, spin: 0 }; this.shieldBreak = this.reduced ? 0 : 0.34; }
   events(run, rocket) {
     if (!run.events) return;
     for (const e of run.events) {
-      if (e.k === 'spark') { this.burst(e.x, e.y, THEME.particles.collectBurst, e.gold ? C.gold : C.bright, 110); this.fxs.push({ a: ART.common.fx.collect, x: e.x, y: e.y, t: 0 }); this.pops.push({ x: e.x, y: e.y - 12, text: '+' + e.pts, c: e.gold ? C.gold : C.t1, t: 0 }); if (e.truth) this.bossHit = 0.3; }
-      else if (e.k === 'near') { this.pop(ROCKET_X + 20, e.y - 18, 'NEAR MISS +' + e.pts, C.bright); this.burst(ROCKET_X, e.y, 5, C.bright, 70); }
-      else if (e.k === 'chain') this.pop(e.x, e.y - 26, 'CHAIN +' + e.pts, C.violet);
-      else if (e.k === 'hit') { this.flash = 1; if (this.shakeOn && !this.reduced) this.shake = THEME.motion.shakeMs / 1000; this.burst(ROCKET_X, run.y, THEME.particles.hitBurst, C.coral, 160); this.fxs.push({ a: ART.common.fx.hit, x: ROCKET_X, y: run.y, t: 0 }); }
-      else if (e.k === 'streakLost') this.pop(ROCKET_X + 16, run.y - 24, 'STREAK LOST', C.coral);
-      else if (e.k === 'edge') this.pop(ROCKET_X + 10, e.top ? e.y + 30 : e.y - 26, e.top ? 'CEILING' : 'GROUND', C.coral);
-      else if (e.k === 'unlock') this.pop(ROCKET_X + 30, run.y - 26, 'DOOR OPEN', C.bright);
-      else if (e.k === 'relay') this.pop(ROCKET_X + 24, e.y - 26, 'RELAY ' + e.ord, C.bright);
-      else if (e.k === 'ring') this.pop(ROCKET_X + 24, e.y - 26, 'RING +' + e.pts, C.gold);
+      if (e.k === 'spark') { this.burst(e.x, e.y, THEME.particles.collectBurst, e.gold ? C.gold : C.bright, 110); this.fxs.push({ a: ART.common.fx.collect, x: e.x, y: e.y, t: 0 }); this.callout(e.x, e.y - 18, '+' + e.pts, e.gold ? C.gold : C.t1); if (e.truth) this.bossHit = 0.3; }
+      else if (e.k === 'near') { this.callout(ROCKET_X + 20, e.y - 18, 'NEAR MISS +' + e.pts, C.bright); this.burst(ROCKET_X, e.y, 5, C.bright, 70); }
+      else if (e.k === 'chain') this.callout(e.x, e.y - 26, 'CHAIN +' + e.pts, C.violet);
+      else if (e.k === 'hit') { this.flash = 1; if (this.shakeOn && !this.reduced) this.shake = THEME.motion.shakeMs / 1000; this.punch(1.2, 0.78); if (!this.reduced) this.shieldBreak = run.shields > 0 ? 0.2 : 0.34; this.burst(ROCKET_X, run.y, THEME.particles.hitBurst, C.coral, 160); this.fxs.push({ a: ART.common.fx.hit, x: ROCKET_X, y: run.y, t: 0 }); }
+      else if (e.k === 'streakLost') this.callout(ROCKET_X + 16, run.y - 36, 'STREAK LOST', C.coral);
+      else if (e.k === 'edge') this.callout(ROCKET_X + 10, e.top ? e.y + 36 : e.y - 36, e.top ? 'CEILING' : 'GROUND', C.coral);
+      else if (e.k === 'unlock') this.callout(ROCKET_X + 30, run.y - 26, 'DOOR OPEN', C.bright);
+      else if (e.k === 'relay') this.callout(ROCKET_X + 24, e.y - 26, 'RELAY ' + e.ord, C.bright);
+      else if (e.k === 'ring') this.callout(ROCKET_X + 24, e.y - 26, 'RING +' + e.pts, C.gold);
       else if (e.k === 'flipWarn') this.banner = { text: 'GRAVITY FLIP', t: 0 };
-      else if (e.k === 'flip' && e.on && !run.boss) this.pop(ROCKET_X + 20, run.y - 24, 'FLIP', C.violet);
-      else if (e.k === 'lift') this.pop(ROCKET_X + 20, e.y - 24, 'LIFT', C.gold);
-      else if (e.k === 'saved') this.pop(ROCKET_X + 10, run.y - 24, 'STREAK SAVED', C.gold);
+      else if (e.k === 'flip' && e.on && !run.boss) this.callout(ROCKET_X + 20, run.y - 24, 'FLIP', C.violet);
+      else if (e.k === 'lift') this.callout(ROCKET_X + 20, e.y - 24, 'LIFT', C.gold);
+      else if (e.k === 'saved') this.callout(ROCKET_X + 10, run.y - 24, 'STREAK SAVED', C.gold);
       else if (e.k === 'phase') this.banner = { text: e.phase === 1 ? 'PHASE 2' : 'FINAL PHASE', t: 0 };
       else if (e.k === 'bossIn') this.banner = { text: (this.wa.boss.name || 'BOSS').toUpperCase(), t: 0 };
     }
     run.events.length = 0;
   }
   frame(dt, view) {
-    const x = this.ctx; this.time += dt;
+    const x = this.ctx; this.time += dt; this.dt = dt;
+    if (this.death) {
+      this.death.t += dt;
+      if (!this.reduced) {
+        this.death.spin += dt * 2.6;
+        this.death.y = Math.min(BOT - 18, this.death.y + dt * 36);
+        if (this.parts.length < 48) this.parts.push({ x: ROCKET_X + (Math.random() - 0.5) * 18, y: this.death.y, vx: (Math.random() - 0.5) * 28, vy: -8 - Math.random() * 18, life: 0.55, t: 0, c: 'rgba(200,214,218,0.85)', r: 3 + Math.random() * 3, shape: 'puff' });
+      }
+    }
     const run = view.run;
     const d = run ? run.d : this.time * 60;
     x.save();
@@ -255,11 +269,45 @@ export class Renderer {
     if (run.boss) this.boss(x, run, ms);
     if (run.boss && run.level.boss.dark && run.boss.active) this.darkMask(x, this.hz.darkness_mask_boss, 0, W, W / 2, MIDY);
     this.near(x, d);
+    this.rails(x, run);
     this.rocket(x, run, view);
-    // Hints draw last on their own dark pill so wind streaks and hazards never overlap the text (Plumb, 1.4).
-    for (let k = 0; k < hintItems.length; k++) { const sx = hints[k], it = hintItems[k]; const a = Math.max(0, Math.min(1, (sx + 40) / 120)) * Math.max(0, Math.min(1, (W - sx) / 120)); if (a <= 0) continue;
-      x.globalAlpha = a; x.font = '700 15px ' + DISPLAY; x.textAlign = 'center'; x.textBaseline = 'middle'; const tw = x.measureText(it.text).width + 28;
-      x.fillStyle = 'rgba(4,15,20,0.82)'; rr(x, W / 2 - tw / 2, TOP + 12, tw, 30, 15); x.fill(); x.fillStyle = C.t1; x.fillText(it.text, W / 2, TOP + 27); x.globalAlpha = 1; }
+    if (view.ghost && !view.ghost.done) {
+      x.save(); x.globalAlpha = 0.32;
+      this.drawRocket(x, ROCKET_X, view.ghost.y, 0, !!view.ghost.thrust, { id: 'signal', color: C.bright, trail: C.bright }, THEME.rocketSize * 0.92, false);
+      x.restore();
+    }
+    // One hint at a time, below the HUD and clear of the rocket.
+    for (let k = 0; k < hintItems.length; k++) { const sx = hints[k]; if (sx < -30 || sx > W + 30) continue; this.hints.offer(hintItems[k], hintItems[k].text); }
+    const shown = this.hints.tick(this.dt || 0);
+    if (shown) {
+      const fade = shown.t < 0.12 ? shown.t / 0.12 : shown.t > shown.life - 0.28 ? Math.max(0, (shown.life - shown.t) / 0.28) : 1;
+      x.save(); x.globalAlpha = fade; x.font = '700 15px ' + DISPLAY; x.textAlign = 'center'; x.textBaseline = 'middle';
+      const tw = Math.min(W - 28, x.measureText(shown.text).width + 28);
+      let hy = TOP + 50;
+      if (Math.abs(run.y - hy) < 34) hy = Math.min(BOT - 36, Math.max(TOP + 50, run.y + 44));
+      x.fillStyle = 'rgba(4,15,20,0.9)'; rr(x, W / 2 - tw / 2, hy - 15, tw, 30, 15); x.fill();
+      x.strokeStyle = 'rgba(49,209,198,0.45)'; x.lineWidth = 1; x.stroke();
+      x.fillStyle = C.t1; x.fillText(shown.text, W / 2, hy); x.restore();
+    }
+  }
+  rails(x, run) {
+    const band = 36;
+    const topD = run.y - TOP;
+    if (topD < band) {
+      const a = (1 - Math.max(0, topD) / band) * 0.5;
+      const g = x.createLinearGradient(0, TOP, 0, TOP + 26);
+      g.addColorStop(0, 'rgba(255,111,97,' + a.toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255,111,97,0)');
+      x.fillStyle = g; x.fillRect(0, TOP - 1, W, 28);
+    }
+    const botD = BOT - run.y;
+    if (botD < band) {
+      const a = (1 - Math.max(0, botD) / band) * 0.45;
+      const g = x.createLinearGradient(0, BOT - 24, 0, BOT + 2);
+      g.addColorStop(0, 'rgba(255,170,80,0)');
+      g.addColorStop(1, 'rgba(255,150,60,' + a.toFixed(3) + ')');
+      x.fillStyle = g; x.fillRect(0, BOT - 24, W, 28);
+    }
   }
   // Key sparks (World 3) and lure sparks (World 5) use Reel's own pickup art.
   special(x, it, sx, y, ms) {
@@ -411,26 +459,64 @@ export class Renderer {
     x.restore();
   }
   rocket(x, run, view) {
-    const y = run.y; this.lastY = y; const target = Math.max(THEME.motion.tiltDownDeg, Math.min(THEME.motion.tiltUpDeg, -run.vy / 300 * 22));
+    const dead = this.death && run.done;
+    const y = dead ? this.death.y : run.y; this.lastY = y;
+    const target = Math.max(THEME.motion.tiltDownDeg, Math.min(THEME.motion.tiltUpDeg, -run.vy / 300 * 22));
     this.tilt += (target - this.tilt) * 0.4;
-    if (run.thrust && !run.done) {
-      const n = this.reduced ? 0 : THEME.particles.exhaustPerTick;
-      for (let i = 0; i < n; i++) this.parts.push({ x: ROCKET_X - 30, y: y + 2, vx: -110 - Math.random() * 80, vy: (Math.random() - 0.3) * 40, life: 0.3 + Math.random() * 0.2, t: 0, c: Math.random() < 0.6 ? view.trail : C.t1, r: 1.5 + Math.random() * 2 });
-    }
-    if (run.inv > 0 && !run.done) { const a = ART.common.fx.shield_bubble; x.globalAlpha = 0.85; this.anim(a, this.time * 1000, ROCKET_X - 44, y - 28, 88, 56); x.globalAlpha = 1; }
-    // No blink while invulnerable (a blink would flash over 3 times a second); the shield bubble shows it.
-    this.drawRocket(x, ROCKET_X, y, this.tilt, run.thrust && !run.done, view, THEME.rocketSize);
+    const thrusting = run.thrust && !run.done && !dead;
+    if (thrusting) this.heat = Math.min(1, this.heat + 0.18);
+    else this.heat = Math.max(0, this.heat - 0.06);
+    if (thrusting && !this.reduced && Math.random() < 0.45) this.parts.push({ x: ROCKET_X - 36, y: y + (Math.random() - 0.5) * 5, vx: -60 - Math.random() * 30, vy: (Math.random() - 0.5) * 12, life: 0.2, t: 0, c: view.trail, r: 2, shape: 'star' });
+    if (run.inv > 0 && !run.done && this.shieldBreak <= 0) { const a = ART.common.fx.shield_bubble; x.globalAlpha = 0.85; this.anim(a, this.time * 1000, ROCKET_X - 44, y - 28, 88, 56); x.globalAlpha = 1; }
+    if (this.shieldBreak > 0) { this.drawShieldBreak(x, ROCKET_X, y, this.shieldBreak); this.shieldBreak = Math.max(0, this.shieldBreak - (this.dt || 0.016)); }
+    const tilt = dead ? this.death.spin * 70 : this.tilt;
+    this.drawRocket(x, ROCKET_X, y, tilt, thrusting, view, THEME.rocketSize, true);
+  }
+  drawShieldBreak(x, cx, cy, life) {
+    const k = 1 - Math.max(0, Math.min(1, life / 0.34));
+    x.save(); x.globalAlpha = Math.max(0, Math.min(1, life * 3)); x.strokeStyle = C.bright; x.lineWidth = 2;
+    x.beginPath(); x.arc(cx, cy, 16 + k * 22, -0.2, 1.3); x.stroke();
+    x.beginPath(); x.arc(cx, cy, 16 + k * 22, 2.2, 3.6); x.stroke();
+    x.restore();
   }
   // Reel's logo rocket points right; anchor (33, 18.5); the flame's anchor (40, 10) sits on the nozzle (3, 18.3).
-  drawRocket(x, cx, cy, tiltDeg, thrusting, view, width) {
+  drawRocket(x, cx, cy, tiltDeg, thrusting, view, width, pose) {
     const s = width / RK.size[0]; const sk = this.skin(view.id);
-    x.save(); x.translate(cx, cy); x.rotate(-tiltDeg * Math.PI / 180); x.scale(s, s);
+    let sx = s, sy = s;
+    if (pose && this.pulse && !this.reduced) {
+      const k = Math.min(1, this.pulse.t / this.pulse.dur);
+      const e = 1 - k;
+      sx = s * (1 + (this.pulse.x - 1) * e);
+      sy = s * (1 + (this.pulse.y - 1) * e);
+      this.pulse.t += this.dt || 0.016;
+      if (k >= 1) this.pulse = null;
+    }
+    x.save(); x.translate(cx, cy); x.rotate(-tiltDeg * Math.PI / 180); x.scale(sx, sy);
     const nx = RK.nozzle[0] - RK.anchor[0], ny = RK.nozzle[1] - RK.anchor[1];
+    if (thrusting || this.heat > 0.08) this.plume(x, nx, ny, thrusting ? Math.max(0.72, this.heat) : this.heat * 0.45);
     const fl = thrusting ? (sk && sk.flame.length ? { frames: sk.flame, ms: [70, 70, 70] } : { frames: ART.common.skins.o.flame, ms: [70, 70, 70] }) : { frames: RK.glide, ms: [120, 120] };
     this.anim(fl, this.time * 1000, nx - RK.flameAnchor[0], ny - RK.flameAnchor[1], 40, 20);
     const body = sk ? this.ready(sk.body) : this.tinted(view.color);
     if (body) x.drawImage(body, -RK.anchor[0], -RK.anchor[1], RK.size[0], RK.size[1]); else circ(x, 0, 0, 12, view.color || C.mark);
     x.restore();
+  }
+  plume(x, nx, ny, heat) {
+    const h = Math.max(0, Math.min(1, heat));
+    if (h <= 0) return;
+    const len = 16 + 22 * h;
+    const glow = x.createRadialGradient(nx - 8, ny, 1, nx - 10, ny, 18);
+    glow.addColorStop(0, 'rgba(255,236,200,' + (0.55 * h).toFixed(3) + ')');
+    glow.addColorStop(0.45, 'rgba(255,150,64,' + (0.28 * h).toFixed(3) + ')');
+    glow.addColorStop(1, 'rgba(255,80,40,0)');
+    x.fillStyle = glow;
+    x.beginPath(); x.ellipse(nx - 12, ny, 8 + 10 * h, 5.5, 0, 0, Math.PI * 2); x.fill();
+    x.beginPath();
+    x.moveTo(nx + 4, ny - 3.2);
+    x.quadraticCurveTo(nx - len * 0.55, ny - 1.6, nx - len, ny);
+    x.quadraticCurveTo(nx - len * 0.55, ny + 1.6, nx + 4, ny + 3.2);
+    x.closePath();
+    x.fillStyle = 'rgba(255,198,120,' + (0.55 * h).toFixed(3) + ')';
+    x.fill();
   }
   boss(x, run, ms) {
     const b = run.boss; const bd = this.wa.boss; if (!b.active && run.tick < run.level.boss.introTicks - 90) return;
@@ -461,13 +547,17 @@ export class Renderer {
     }
   }
   attract(x, view) {
-    const y = 150 + Math.sin(this.time * 2 * Math.PI / 1.6) * 6;
-    if (!this.reduced && Math.random() < 0.9) this.parts.push({ x: 250 - 40, y: y + 2, vx: -120 - Math.random() * 60, vy: (Math.random() - 0.3) * 30, life: 0.4, t: 0, c: Math.random() < 0.6 ? view.trail : C.t1, r: 1.5 + Math.random() * 1.5 });
-    this.drawRocket(x, 250, y, 8, true, view, 92);
+    const short = typeof document !== 'undefined' && document.documentElement.classList.contains('short');
+    const bob = this.reduced ? 0 : Math.sin(this.time * 2 * Math.PI / 1.6) * (short ? 2 : 5);
+    const y = (short ? 62 : 118) + bob;
+    const cx = short ? 168 : 228;
+    if (!this.reduced && Math.random() < 0.35) this.parts.push({ x: cx - 28, y: y, vx: -40, vy: (Math.random() - 0.5) * 8, life: 0.25, t: 0, c: view.trail, r: 2, shape: 'star' });
+    this.heat = short ? 0.45 : 0.7;
+    this.drawRocket(x, cx, y, short ? 4 : 8, true, view, short ? 40 : 78, false);
   }
   fx(x, dt) {
     const ps = this.parts; if (ps.length > THEME.particles.max) ps.splice(0, ps.length - THEME.particles.max);
-    for (let i = ps.length - 1; i >= 0; i--) { const p = ps[i]; p.t += dt; if (p.t >= p.life) { ps.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.96; x.globalAlpha = 1 - p.t / p.life; x.fillStyle = p.c; x.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r); }
+    for (let i = ps.length - 1; i >= 0; i--) { const p = ps[i]; p.t += dt; if (p.t >= p.life) { ps.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.96; x.globalAlpha = 1 - p.t / p.life; x.fillStyle = p.c; if (p.shape === 'puff') { x.beginPath(); x.arc(p.x, p.y, p.r * (0.7 + p.t / p.life), 0, Math.PI * 2); x.fill(); } else drawStar(x, p.x, p.y, p.r); }
     x.globalAlpha = 1;
     for (let i = this.fxs.length - 1; i >= 0; i--) { const f = this.fxs[i]; f.t += dt; const tot = f.a.ms.reduce((p, q) => p + q, 0) / 1000; if (f.t >= tot) { this.fxs.splice(i, 1); continue; } this.anim(f.a, f.t * 1000, f.x - f.a.anchor[0], f.y - f.a.anchor[1]); }
     for (let i = this.pops.length - 1; i >= 0; i--) { const p = this.pops[i]; p.t += dt; if (p.t > 0.8) { this.pops.splice(i, 1); continue; }
@@ -477,5 +567,15 @@ export class Renderer {
 }
 
 function circ(x, cx, cy, r, c) { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); }
+function drawStar(x, cx, cy, r) {
+  x.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 4;
+    const rad = i % 2 ? r * 0.38 : r;
+    const px = cx + Math.cos(a) * rad, py = cy + Math.sin(a) * rad;
+    if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+  }
+  x.closePath(); x.fill();
+}
 function tri(x, x0, y0, w, h, c) { x.fillStyle = c; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x0 + w / 2, y0 + h); x.lineTo(x0 + w, y0); x.closePath(); x.fill(); }
 function rr(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }

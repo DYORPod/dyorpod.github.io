@@ -1,0 +1,204 @@
+import { readProfile, commitProfile, noteDailyPlayed, noteWeekly, challengeForDate, weekId, prevDayKey } from '../shared/profile.js';
+import { load, persist, defaults } from './js/save.js';
+import { createLeaderboard } from '../rocket-watch/leaderboard-ui.js';
+import { createHintQueue, clearCallout } from './js/hints.js';
+import { resultsHeadline } from './js/results.js';
+import { feelMs } from './js/feel.js';
+import { packLog, unpackLog, tapeFromRun, replay, openGhost, stepGhost } from './js/ghost.js';
+import { createRun, step } from './js/sim.js';
+import { buildDaily, buildEndless, buildLevel, campaignSpeed, bossSpeed, patternPack, densityBand } from './js/levels.js';
+
+let passed = 0, failed = 0;
+function assert(cond, msg) {
+  if (cond) { passed++; return; }
+  failed++;
+  console.error('FAIL:', msg);
+}
+function eq(a, b, msg) { assert(a === b, msg + ' (got ' + a + ', expected ' + b + ')'); }
+
+function memory() {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } };
+}
+const TOKEN = 'abcXYZ_0123456789abcXYZ_0123456789abcX';
+
+// Shared profile reads the real Stay Bullish save, not the unused legacy names.
+{
+  const store = memory();
+  store.setItem('dyor-stay-bullish-v1', JSON.stringify({
+    username: 'Pilot_One', playerToken: TOKEN, settings: { sound: false, reduced: true, shake: true },
+  }));
+  const id = createLeaderboard({ storage: store }).getIdentity();
+  eq(id.username, 'Pilot_One', 'Rocket Watch reads the Stay Bullish username');
+  eq(id.playerToken, TOKEN, 'player token carries with the username');
+  const profile = readProfile(store);
+  eq(profile.reduced, true, 'reduced motion migrates from Stay Bullish');
+  eq(profile.sound, false, 'sound stays off when the save says off');
+}
+
+// Legacy keys still work, and a Rocket Watch name fills an empty Stay Bullish save.
+{
+  const store = memory();
+  store.setItem('sb.save', JSON.stringify({ username: 'Legacy_One', playerToken: TOKEN }));
+  eq(createLeaderboard({ storage: store }).getIdentity().username, 'Legacy_One', 'legacy sb.save still hands off');
+}
+{
+  const store = memory();
+  store.setItem('rw.lb.username', JSON.stringify({ username: 'Watch_One', playerToken: TOKEN }));
+  store.setItem('dyor-rocket-watch-sfx', 'on');
+  const save = load(store);
+  eq(save.username, 'Watch_One', 'Stay Bullish load picks up a Rocket Watch username');
+  eq(save.settings.sound, true, 'sound on migrates from Rocket Watch');
+  eq(readProfile(store).soundSet, true, 'shared profile records an explicit sound choice');
+}
+{
+  const store = memory();
+  const fresh = load(store);
+  eq(fresh.username, '', 'new profile has no username');
+  eq(fresh.settings.sound, false, 'sound defaults off');
+  eq(readProfile(store).soundSet, false, 'a first visit has not chosen sound');
+}
+
+// Writing from either game updates the shared record the other one reads.
+{
+  const store = memory();
+  const named = createLeaderboard({ storage: store }).setUsername('Arcade_Pilot');
+  eq(named.ok, true, 'Rocket Watch accepts a shared username');
+  eq(load(store).username, 'Arcade_Pilot', 'Stay Bullish sees the Rocket Watch username');
+}
+{
+  const store = memory();
+  const save = defaults();
+  save.username = 'Pilot_One';
+  save.playerToken = TOKEN;
+  save.settings.sound = false;
+  save.settings.reduced = false;
+  assert(persist(save, store), 'Stay Bullish save persists');
+  eq(createLeaderboard({ storage: store }).getIdentity().username, 'Pilot_One', 'Rocket Watch sees a new Stay Bullish username');
+  eq(readProfile(store).reduced, false, 'explicit reduced motion off is shared');
+}
+
+// An existing shared username wins over an older game save.
+{
+  const store = memory();
+  commitProfile({ username: 'Shared_Name', playerToken: TOKEN, sound: false, soundSet: true, reduced: null, reducedSet: false }, store);
+  store.setItem('dyor-stay-bullish-v1', JSON.stringify({ username: 'Old_Name', playerToken: TOKEN, settings: { sound: false } }));
+  eq(load(store).username, 'Shared_Name', 'shared profile username wins');
+}
+
+// One hint on screen at a time. The next line waits.
+{
+  const q = createHintQueue(1);
+  assert(q.offer('a', 'Grab Research Sparks'), 'first hint is queued');
+  assert(q.offer('b', 'Let go to glide'), 'second hint waits');
+  assert(!q.offer('a', 'Grab Research Sparks'), 'the same hint is not queued twice');
+  eq(q.tick(0).text, 'Grab Research Sparks', 'only the first hint shows');
+  eq(q.waiting, 1, 'the other hint is still waiting');
+  q.tick(0.4);
+  eq(q.current.text, 'Grab Research Sparks', 'the first hint stays up');
+  eq(q.tick(0.7).text, 'Let go to glide', 'the next hint shows after the first finishes');
+  const away = clearCallout(96, 70, 96, 52, 396);
+  assert(away.x >= 96 + 80, 'callout moves clear of the rocket');
+  assert(away.y >= 52 + 46, 'callout stays below the HUD band');
+}
+
+// Failed world runs show the attempt. Clears keep the carried run total.
+eq(resultsHeadline({ mode: 'campaign', cleared: false, score: 518, carry: 0 }), 518, 'failed world headline is the attempt');
+eq(resultsHeadline({ mode: 'campaign', cleared: true, score: 518, carry: 1000 }), 1518, 'cleared world headline keeps the run total');
+eq(resultsHeadline({ mode: 'endless', cleared: false, score: 518, carry: 0 }), 518, 'endless headline is the run score');
+
+// Hit-stop is 40 to 60 ms, and reduced motion skips the juice.
+assert(feelMs('hit', false) >= 40 && feelMs('hit', false) <= 60, 'hit-stop is 40 to 60 ms');
+assert(feelMs('boost', false) >= 40 && feelMs('boost', false) <= 60, 'boost stop is 40 to 60 ms');
+eq(feelMs('hit', true), 0, 'reduced motion skips hit-stop');
+eq(feelMs('boost', true), 0, 'reduced motion skips boost stop');
+eq(feelMs('death', true), 0, 'reduced motion skips the death beat');
+assert(feelMs('death', false) >= 400, 'death beat has time to read');
+
+// Ghost tape replays the same 60 Hz flight.
+{
+  const level = buildDaily('20261221');
+  const log = [8, 30, 55, 90, 140, 200];
+  const first = replay(level, null, log, 240);
+  const tape = tapeFromRun({ log, tick: 240 }, first.run.score || 1, { seed: level.seed, key: '20261221' });
+  assert(tape && tape.pack && tape.pack.length < 400, 'ghost tape stays compact');
+  const back = unpackLog(tape.pack);
+  eq(back.join(','), log.join(','), 'pack and unpack keep the toggle ticks');
+  const second = replay(level, null, back, 240);
+  eq(second.ys.length, first.ys.length, 'replay length matches');
+  let same = true;
+  for (let i = 0; i < first.ys.length; i++) if (first.ys[i] !== second.ys[i]) same = false;
+  assert(same, 'ghost replay matches the recorded flight');
+  const ghost = openGhost(level, null, tape);
+  const ys = [];
+  for (let i = 0; i < 240 && ghost && !ghost.hidden; i++) { stepGhost(ghost); ys.push(ghost.run.y); }
+  eq(ys[10], first.ys[10], 'live ghost steps with the sim');
+  eq(ys[80], first.ys[80], 'live ghost stays on the recording');
+}
+
+// A direct sim with the same log matches replay, so the ghost uses the real step function.
+{
+  const level = buildEndless(99);
+  const run = createRun(level, null, { noEvents: true });
+  const log = [5, 20, 40];
+  let v = false, i = 0;
+  for (let n = 0; n < 80 && !run.done; n++) {
+    while (i < log.length && log[i] === run.tick) { v = !v; i++; }
+    step(run, v);
+  }
+  const again = replay(level, null, log, 80);
+  eq(again.run.y, run.y, 'replay uses the same sim as a live run');
+  eq(again.run.d, run.d, 'replay distance matches');
+}
+
+// Daily streaks and the rotating weekly challenge.
+{
+  eq(prevDayKey('20261221'), '20261220', 'previous day key');
+  let streak = noteDailyPlayed(null, '20261220');
+  eq(streak.count, 1, 'first daily starts a streak');
+  streak = noteDailyPlayed(streak, '20261220');
+  eq(streak.count, 1, 'playing the same day does not add a day');
+  streak = noteDailyPlayed(streak, '20261221');
+  eq(streak.count, 2, 'the next day continues the streak');
+  streak = noteDailyPlayed(streak, '20261223');
+  eq(streak.count, 1, 'a missed day starts the streak over');
+  const sparks = { week: '2026-W51', id: 'sparks', goal: 40, label: 'Grab 40 Research Sparks in one run', measure: (s) => s.sparks || 0 };
+  let week = noteWeekly(null, sparks, { sparks: 12, mode: 'daily' });
+  eq(week.progress, 12, 'weekly progress records the run');
+  eq(week.done, false, 'a short run does not finish the weekly');
+  week = noteWeekly(week, sparks, { sparks: 40, mode: 'endless' });
+  eq(week.done, true, 'reaching the goal finishes the weekly');
+  week = noteWeekly(week, sparks, { sparks: 1, mode: 'daily' });
+  eq(week.progress, 40, 'a finished weekly does not drop progress');
+  const dated = challengeForDate(new Date('2026-12-21T18:00:00Z'));
+  eq(dated.week, weekId(new Date('2026-12-21T18:00:00Z')).id, 'weekly id is deterministic');
+  assert(dated.goal > 0 && dated.label.indexOf('\u2014') === -1 && dated.label.indexOf('\u2013') === -1, 'weekly copy has no em or en dash');
+}
+
+// Worlds 1 to 3 stay on the old pace. Worlds 10 to 25 clear the old 190 cap and pack tighter.
+eq(buildLevel('1.1').speed, 140, 'world 1 opener speed is unchanged');
+eq(buildLevel('3.1').speed, campaignSpeed(3, 0), 'world 3 uses the early cap');
+eq(campaignSpeed(3, 7), 180, 'world 3 never hits the late spice');
+eq(campaignSpeed(9, 7), 190, 'world 9 still caps at 190');
+assert(campaignSpeed(10, 0) > 190, 'world 10 scroll speed clears 190');
+assert(campaignSpeed(25, 0) > campaignSpeed(10, 0), 'world 25 is faster than world 10');
+assert(campaignSpeed(25, 0) > 240, 'world 25 cap is well above 190');
+eq(bossSpeed(3), 170, 'early bosses stay at 170');
+assert(bossSpeed(10) > 170 && bossSpeed(25) > bossSpeed(10), 'late bosses speed up');
+eq(patternPack(2), 1, 'early worlds are not squeezed');
+assert(patternPack(10) < 1 && patternPack(25) < patternPack(10), 'late worlds pack hazards tighter');
+const early = densityBand(3, 1), late = densityBand(22, 4);
+assert(late[0] > early[0] && late[1] > early[1], 'late density band is higher');
+eq(buildLevel('10.10').speed, bossSpeed(10), 'world 10 boss uses the late boss speed');
+eq(buildLevel('25.8').speed, campaignSpeed(25, 6), 'a late level uses the spiced speed');
+
+function pace(id) {
+  const level = buildLevel(id);
+  const n = level.items.filter((it) => it.t !== 'hint' && it.t !== 'gate').length;
+  return n * level.speed / level.length;
+}
+assert(pace('20.6') > pace('3.6'), 'world 20 throws more hazards per second than world 3');
+assert(pace('12.4') > pace('2.4'), 'world 12 is spicier than world 2');
+
+console.log(passed + ' passed, ' + failed + ' failed');
+if (failed) process.exit(1);

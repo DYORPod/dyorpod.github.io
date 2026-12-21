@@ -2,7 +2,12 @@
 // load() type checks every field so a corrupt or tampered save falls back to defaults instead of breaking a screen.
 import { cleanNickname } from './leaderboard.js';
 import { formatUsername, cleanPlayerToken } from './username.js?v=075';
+import { readProfile, applyProfileToSave, commitProfile, mirrorFromSave, clearPlayProgress } from '../../shared/profile.js';
 const KEY = 'dyor-stay-bullish-v1';
+function storeOf(storage) {
+  if (storage) return storage;
+  try { return localStorage; } catch (e) { return null; }
+}
 export function defaults() {
   return { v: 1, levels: {}, endless: { best: 0, meters: 0 }, daily: {}, bank: 0,
     stats: { sparks: 0, nearMisses: 0, runs: 0, clears: 0 }, rockets: ['o'], rocket: 'o', upgrades: {}, achievements: {}, bestScore: 0,
@@ -64,29 +69,44 @@ function bestOf(s, levels, daily, en, bd, bdaily) {
   for (const rows of Object.values(bdaily)) for (const r of rows) m = Math.max(m, r.score);
   return m;
 }
-export function load() {
+export function load(storage) {
+  const store = storeOf(storage);
+  if (!store) return defaults();
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = store.getItem(KEY);
     const s = raw ? sanitize(JSON.parse(raw)) : defaults();
     if (!s.username || !s.playerToken) {
       try {
-        const u = JSON.parse(localStorage.getItem(KEY + '-user') || 'null');
+        const u = JSON.parse(store.getItem(KEY + '-user') || 'null');
         if (u && typeof u === 'object') {
           const claimed = formatUsername(u.username), tok = cleanPlayerToken(u.playerToken);
           if (claimed.ok && tok) { s.username = claimed.username; s.playerToken = tok; }
         }
       } catch (e) { /* ignore a corrupt handle record */ }
     }
+    // Shared arcade profile wins when it already has a handle, sound choice, or motion choice.
+    // readProfile also fills those from this save and from Rocket Watch when the profile is empty.
+    const profile = readProfile(store);
+    applyProfileToSave(s, profile);
+    commitProfile(profile, store);
     return s;
   } catch (e) { return defaults(); }
 }
-export function persist(s) {
+export function persist(s, storage) {
+  const store = storeOf(storage);
+  if (!store) return false;
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    store.setItem(KEY, JSON.stringify(s));
     // Claimed handle kept as { username, playerToken } for this device. No cookies, no email, no account.
-    if (s && s.username && s.playerToken) localStorage.setItem(KEY + '-user', JSON.stringify({ username: s.username, playerToken: s.playerToken }));
-    else localStorage.removeItem(KEY + '-user');
+    if (s && s.username && s.playerToken) store.setItem(KEY + '-user', JSON.stringify({ username: s.username, playerToken: s.playerToken }));
+    else store.removeItem(KEY + '-user');
+    mirrorFromSave(s, store);
     return true;
   } catch (e) { return false; }
 }
-export function wipe() { try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-user'); } catch (e) { /* storage blocked */ } }
+export function wipe(storage) {
+  const store = storeOf(storage);
+  if (!store) return;
+  try { store.removeItem(KEY); store.removeItem(KEY + '-user'); } catch (e) { /* storage blocked */ }
+  try { clearPlayProgress(store); } catch (e) { /* profile stays if storage rejects the write */ }
+}

@@ -3,12 +3,21 @@ import * as S from './sim.js';
 import { createAudio } from './audio.js';
 import { encodeSaveCode, decodeSaveCode } from './savecode.js';
 import { createLeaderboard, renderBoards, renderSubmitForm } from './leaderboard-ui.js';
+import { readProfile } from '../shared/profile.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'dyor-rocket-watch-run-v1';
 const BEST_KEY = 'dyor-rocket-watch-best-v1';
 const PREF_KEY = 'dyor-rocket-watch-prefs-v1';
-const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function motionReduced() {
+  const os = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try {
+    const profile = readProfile();
+    if (profile.reducedSet && typeof profile.reduced === 'boolean') return profile.reduced;
+  } catch (e) { /* use the device setting */ }
+  return !!os;
+}
+const reduceMotion = motionReduced();
 
 const COL = {
   bg: '#061821', deep: '#040F14', bg2: '#0A2630', el: '#0E2F3A', brand: '#13A9A6', bright: '#31D1C6',
