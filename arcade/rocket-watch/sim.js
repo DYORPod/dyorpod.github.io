@@ -3,7 +3,7 @@
 // All gameplay state is integer. One tick = 1/60 s. Speed (1x/2x/3x) only changes
 // how many ticks run per frame, never the tick sequence.
 
-export const SIM_VERSION = 'rw-td-focus-6';
+export const SIM_VERSION = 'rw-td-focus-9';
 export const TARGET_MODES = ['first', 'strong', 'last', 'close'];
 export const ROTATING_TURRETS = ['fact', 'source', 'correction', 'verifier'];
 export const TICK_HZ = 60;
@@ -12,7 +12,7 @@ export const WORLD_H = 560;
 export const TOTAL_WAVES = 100;
 export const START_FOCUS = 650;
 export const START_LIVES = 100;
-export const RECYCLE_PCT = 70;
+export const RECYCLE_PCT = 65;
 export const PATH_GAP = 150; // fixed point units between stacked path lanes
 export const BOSS_WAVES = { 25: 'drumbeat', 50: 'echochamber', 75: 'juggernaut', 100: 'blackout' };
 
@@ -50,7 +50,7 @@ export const WAYPOINTS = [
   [24, 406], [336, 406], [336, 468], [24, 468], [24, 530], [336, 530],
 ];
 export const BASE_PAD_COUNT = 18;
-export const EXTRA_PAD_COSTS = [4200, 7800];
+export const EXTRA_PAD_COSTS = [5000, 9000];
 export const EXTRA_PAD_WAVES = [22, 36];
 export const PADS = (() => {
   const pads = [];
@@ -98,55 +98,55 @@ function laneOffset(lane, hxv, hyv) {
 export const TOWERS = {
   fact: {
     name: 'Fact Check', role: 'Rapid single target', cost: 150, accent: '#31D1C6',
-    base: { range: 92, dmg: 1, cd: 33, shots: 1, pierce: false, camo: false, vsArmor: 0, slowOnHit: 0, crit: 0 },
+    base: { range: 92, dmg: 1, cd: 36, shots: 1, pierce: false, camo: false, vsArmor: 0, slowOnHit: 0, crit: 0 },
     paths: [
       { name: 'Rapid Checks', tiers: [
         { name: 'Quick Scan', desc: 'Fires 35 percent faster', cost: 120, mod: { cdMul: 65 } },
         { name: 'Rapid Checks', desc: 'Fires 35 percent faster again', cost: 260, mod: { cdMul: 65 } },
-        { name: 'Fact Storm', desc: 'Fires twice as fast and adds 1 damage', cost: 900, mod: { cdMul: 50, dmg: 1 } },
-        { name: 'Lightning Desk', desc: 'Extreme fire rate, 2 damage, sees hidden', cost: 3200, mod: { cdMul: 40, dmg: 1, camo: true } },
+        { name: 'Fact Storm', desc: 'Fires twice as fast and adds 1 damage', cost: 1050, mod: { cdMul: 50, dmg: 1 } },
+        { name: 'Lightning Desk', desc: 'Extreme fire rate, 2 damage, sees hidden', cost: 3800, mod: { cdMul: 40, dmg: 1, camo: true } },
       ] },
       { name: 'Deep Citation', tiers: [
         { name: 'Long Lens', desc: 'More range and sees hidden enemies', cost: 140, mod: { range: 22, camo: true } },
         { name: 'Deep Citation', desc: 'Adds 2 damage per ping', cost: 320, mod: { dmg: 2 } },
-        { name: 'Armor Pierce', desc: 'Pierces armor, adds 2 damage and crits', cost: 1100, mod: { pierce: true, dmg: 2, crit: 4 } },
-        { name: 'Final Verdict', desc: 'Huge damage, heavy armor bonus', cost: 4200, mod: { dmg: 8, vsArmor: 12 } },
+        { name: 'Armor Pierce', desc: 'Pierces armor, adds 2 damage and crits', cost: 1280, mod: { pierce: true, dmg: 2, crit: 4 } },
+        { name: 'Final Verdict', desc: 'Huge damage, heavy armor bonus', cost: 4900, mod: { dmg: 8, vsArmor: 12 } },
       ] },
     ],
   },
   source: {
     name: 'Primary Source', role: 'Archive splash blast', cost: 320, accent: '#B39DFF',
-    base: { range: 86, dmg: 1, cd: 78, splash: 34, pierce: true, camo: false, stun: 0, knock: 0 },
+    base: { range: 86, dmg: 1, cd: 86, splash: 34, pierce: true, camo: false, stun: 0, knock: 0 },
     paths: [
       { name: 'Wide Archive', tiers: [
         { name: 'Wider Blast', desc: 'Bigger blast radius', cost: 200, mod: { splash: 12 } },
         { name: 'Broad Archive', desc: 'Even bigger blast and more range', cost: 420, mod: { splash: 12, range: 10 } },
-        { name: 'Shock Stacks', desc: 'Blast stuns enemies briefly', cost: 1300, mod: { splash: 10, stun: 30, dmg: 1 } },
-        { name: 'Archive Quake', desc: 'Massive blast, adds 3 damage', cost: 4800, mod: { splash: 26, dmg: 3, stun: 20 } },
+        { name: 'Shock Stacks', desc: 'Blast stuns enemies briefly', cost: 1500, mod: { splash: 10, stun: 30, dmg: 1 } },
+        { name: 'Archive Quake', desc: 'Massive blast, adds 3 damage', cost: 5600, mod: { splash: 26, dmg: 3, stun: 20 } },
       ] },
       { name: 'Heavy Citation', tiers: [
         { name: 'Heavy Page', desc: 'Adds 1 splash damage', cost: 240, mod: { dmg: 1 } },
         { name: 'Bound Volume', desc: 'Adds 2 splash damage', cost: 520, mod: { dmg: 2 } },
-        { name: 'Source Hammer', desc: 'Adds 4 damage and knocks enemies back', cost: 1600, mod: { dmg: 4, knock: 40 } },
-        { name: 'Primary Impact', desc: 'Adds 12 damage, crushes bosses', cost: 5600, mod: { dmg: 12, knock: 30 } },
+        { name: 'Source Hammer', desc: 'Adds 4 damage and knocks enemies back', cost: 1850, mod: { dmg: 4, knock: 40 } },
+        { name: 'Primary Impact', desc: 'Adds 12 damage, crushes bosses', cost: 6500, mod: { dmg: 12, knock: 30 } },
       ] },
     ],
   },
   note: {
     name: 'Community Note', role: 'Slow and crowd control', cost: 260, accent: '#34D399',
-    base: { range: 80, dmg: 0, cd: 60, slowPct: 35, slowTicks: 90, freeze: 0, pierceSlow: false, auraSlow: 0, camo: true },
+    base: { range: 80, dmg: 0, cd: 66, slowPct: 35, slowTicks: 90, freeze: 0, pierceSlow: false, auraSlow: 0, camo: true },
     paths: [
       { name: 'Deep Note', tiers: [
         { name: 'Cool Note', desc: 'Stronger slow', cost: 180, mod: { slowPct: 10 } },
         { name: 'Slow Read', desc: 'Longer slow', cost: 360, mod: { slowTicks: 60, slowPct: 5 } },
-        { name: 'Deep Freeze', desc: 'Freezes enemies solid for a moment', cost: 1200, mod: { freeze: 50, slowPct: 10 } },
-        { name: 'Full Stop', desc: 'Freezes longer, slows armored enemies', cost: 3800, mod: { freeze: 50, pierceSlow: true, dmg: 1 } },
+        { name: 'Deep Freeze', desc: 'Freezes enemies solid for a moment', cost: 1400, mod: { freeze: 50, slowPct: 10 } },
+        { name: 'Full Stop', desc: 'Freezes longer, slows armored enemies', cost: 4500, mod: { freeze: 50, pierceSlow: true, dmg: 1 } },
       ] },
       { name: 'Wide Note', tiers: [
         { name: 'Wider Note', desc: 'Bigger note radius', cost: 200, mod: { range: 18 } },
         { name: 'Crowd Note', desc: 'Bigger radius and adds 1 damage', cost: 400, mod: { range: 16, dmg: 1 } },
-        { name: 'Note Field', desc: 'Constant slow aura around the tower', cost: 1250, mod: { auraSlow: 25, range: 10 } },
-        { name: 'Consensus', desc: 'Strong aura, slow lasts longer', cost: 4000, mod: { auraSlow: 20, slowTicks: 90, range: 20 } },
+        { name: 'Note Field', desc: 'Constant slow aura around the tower', cost: 1450, mod: { auraSlow: 25, range: 10 } },
+        { name: 'Consensus', desc: 'Strong aura, slow lasts longer', cost: 4700, mod: { auraSlow: 20, slowTicks: 90, range: 20 } },
       ] },
     ],
   },
@@ -157,14 +157,14 @@ export const TOWERS = {
       { name: 'Focus Relay', tiers: [
         { name: 'Small Boost', desc: 'More Focus at the end of each wave', cost: 300, mod: { income: 40 } },
         { name: 'Focus Stream', desc: 'Even more Focus per wave', cost: 650, mod: { income: 70 } },
-        { name: 'Focus Surge', desc: 'Solid Focus payout and cheaper upgrades nearby', cost: 1800, mod: { income: 120, discount: 10 } },
-        { name: 'Focus Beacon', desc: 'Strong payout and modest Focus interest', cost: 7000, mod: { income: 220, interest: 2 } },
+        { name: 'Focus Surge', desc: 'Solid Focus payout and cheaper upgrades nearby', cost: 2100, mod: { income: 120, discount: 10 } },
+        { name: 'Focus Beacon', desc: 'Strong payout and modest Focus interest', cost: 8200, mod: { income: 200, interest: 2 } },
       ] },
       { name: 'Amplify', tiers: [
         { name: 'Nearby Boost', desc: 'Nearby towers fire faster', cost: 280, mod: { auraRate: 8 } },
         { name: 'Signal Aura', desc: 'Nearby towers gain range', cost: 600, mod: { auraRange: 10, auraRate: 4 } },
-        { name: 'Strong Aura', desc: 'Nearby towers deal 1 more damage', cost: 1700, mod: { auraDmg: 1, auraRate: 6 } },
-        { name: 'Broadcast', desc: 'Damaging pulse and stronger aura', cost: 7500, mod: { pulse: 3, auraRate: 8, auraDmg: 1 } },
+        { name: 'Strong Aura', desc: 'Nearby towers deal 1 more damage', cost: 2000, mod: { auraDmg: 1, auraRate: 6 } },
+        { name: 'Broadcast', desc: 'Damaging pulse and stronger aura', cost: 8800, mod: { pulse: 3, auraRate: 8, auraDmg: 1 } },
       ] },
     ],
   },
@@ -175,86 +175,86 @@ export const TOWERS = {
       { name: 'Research Yield', tiers: [
         { name: 'Grant Draft', desc: 'More Focus at the end of each wave', cost: 350, mod: { income: 35 } },
         { name: 'Peer Review', desc: 'Even more Focus per wave', cost: 750, mod: { income: 60 } },
-        { name: 'Funded Study', desc: 'Big Focus payout each wave', cost: 1900, mod: { income: 120 } },
-        { name: 'Compound Findings', desc: 'Huge payout plus a compound bonus on saved Focus', cost: 5200, mod: { income: 220, compound: 4 } },
+        { name: 'Funded Study', desc: 'Big Focus payout each wave', cost: 2200, mod: { income: 110 } },
+        { name: 'Compound Findings', desc: 'Huge payout plus a compound bonus on saved Focus', cost: 6200, mod: { income: 200, compound: 4 } },
       ] },
       { name: 'Field Notes', tiers: [
-        { name: 'Trickle Grant', desc: 'Small Focus trickle during each wave', cost: 300, mod: { trickle: 3 } },
-        { name: 'Salvage Notes', desc: 'Recycled towers return 10 percent more', cost: 600, mod: { trickle: 3, recycleBonus: 10 } },
-        { name: 'Pop Bounty', desc: 'Nearby pops grant a little Focus', cost: 1500, mod: { popBonus: 1, trickle: 4 } },
-        { name: 'Open Archive', desc: 'Bigger trickle, recycle returns 15 percent more', cost: 4200, mod: { trickle: 8, recycleBonus: 15, popBonus: 1 } },
+        { name: 'Trickle Grant', desc: 'Small Focus trickle during each wave', cost: 300, mod: { trickle: 2 } },
+        { name: 'Salvage Notes', desc: 'Recycled towers return 10 percent more', cost: 600, mod: { trickle: 2, recycleBonus: 10 } },
+        { name: 'Pop Bounty', desc: 'Nearby pops grant a little Focus', cost: 1750, mod: { popBonus: 1, trickle: 3 } },
+        { name: 'Open Archive', desc: 'Bigger trickle, recycle returns 15 percent more', cost: 5000, mod: { trickle: 7, recycleBonus: 15, popBonus: 1 } },
       ] },
     ],
   },
   arc: {
     name: 'Signal Arc', role: 'Chain lightning crowd clearer', cost: 420, accent: '#7DD3FC',
-    base: { range: 86, dmg: 1, cd: 62, chains: 3, chainRange: 46, stun: 0, vsBig: 0, pierce: false, camo: false },
+    base: { range: 86, dmg: 1, cd: 68, chains: 3, chainRange: 46, stun: 0, vsBig: 0, pierce: false, camo: false },
     paths: [
       { name: 'Long Chain', tiers: [
         { name: 'Extra Link', desc: 'Chains to 1 more enemy', cost: 260, mod: { chains: 1 } },
         { name: 'Fast Arc', desc: 'Fires faster and chains 1 more', cost: 560, mod: { chains: 1, cdMul: 80 } },
-        { name: 'Storm Chain', desc: 'Chains to 2 more enemies, more range', cost: 1500, mod: { chains: 2, range: 10 } },
-        { name: 'Signal Storm', desc: 'Chains to 3 more, fires much faster, adds 1 damage', cost: 4500, mod: { chains: 3, cdMul: 65, dmg: 1 } },
+        { name: 'Storm Chain', desc: 'Chains to 2 more enemies, more range', cost: 1750, mod: { chains: 2, range: 10 } },
+        { name: 'Signal Storm', desc: 'Chains to 3 more, fires much faster, adds 1 damage', cost: 5300, mod: { chains: 3, cdMul: 65, dmg: 1 } },
       ] },
       { name: 'High Voltage', tiers: [
         { name: 'Static Shock', desc: 'Briefly stuns enemies it hits', cost: 280, mod: { stun: 14 } },
         { name: 'Cloud Breaker', desc: 'Heavy shock damage to FUD Clouds', cost: 620, mod: { vsBig: 2, stun: 6 } },
-        { name: 'Armor Surge', desc: 'Shock pierces armor and hits armored targets harder', cost: 1700, mod: { pierce: true, vsBig: 3, stun: 8 } },
-        { name: 'Overload', desc: 'Massive shock to bosses and armored targets, longer stun', cost: 4800, mod: { vsBig: 8, stun: 16, dmg: 2 } },
+        { name: 'Armor Surge', desc: 'Shock pierces armor and hits armored targets harder', cost: 1950, mod: { pierce: true, vsBig: 3, stun: 8 } },
+        { name: 'Overload', desc: 'Massive shock to bosses and armored targets, longer stun', cost: 5600, mod: { vsBig: 8, stun: 16, dmg: 2 } },
       ] },
     ],
   },
   correction: {
     name: 'Correction Notice', role: 'Thermal burn projector', cost: 380, accent: '#FB923C',
-    base: { range: 88, dmg: 3, cd: 46, burn: 1, burnTicks: 90, burnEvery: 18, splash: 0, melt: 0, spread: 0, slowBurn: 0, pierce: true, camo: false, vsArmor: 1 },
+    base: { range: 88, dmg: 3, cd: 52, burn: 1, burnTicks: 90, burnEvery: 18, splash: 0, melt: 0, spread: 0, slowBurn: 0, pierce: true, camo: false, vsArmor: 1 },
     paths: [
       { name: 'Deep Burn', tiers: [
         { name: 'Hotter Notice', desc: 'Burn deals more damage over time', cost: 180, mod: { burn: 1 } },
         { name: 'Lasting Ember', desc: 'Burn lasts longer and ticks faster', cost: 360, mod: { burnTicks: 50, burnEvery: -4 } },
-        { name: 'Armor Melt', desc: 'Burn melts 1 armor while it lasts', cost: 1200, mod: { melt: 1, burn: 1 } },
-        { name: 'Ember Spread', desc: 'Burning enemies spread embers on death', cost: 3800, mod: { spread: 1, burn: 1 } },
+        { name: 'Armor Melt', desc: 'Burn melts 1 armor while it lasts', cost: 1400, mod: { melt: 1, burn: 1 } },
+        { name: 'Ember Spread', desc: 'Burning enemies spread embers on death', cost: 4500, mod: { spread: 1, burn: 1 } },
       ] },
       { name: 'Thermal Field', tiers: [
         { name: 'Wider Heat', desc: 'Adds a small thermal splash', cost: 200, mod: { splash: 18 } },
         { name: 'Long Burn', desc: 'Burn duration and splash grow', cost: 420, mod: { burnTicks: 60, splash: 8 } },
-        { name: 'Slow Burn', desc: 'Burning enemies move slower', cost: 1300, mod: { slowBurn: 25, splash: 6 } },
-        { name: 'Thermal Bloom', desc: 'Large splash and a long slow burn', cost: 4200, mod: { splash: 16, burnTicks: 70, slowBurn: 15 } },
+        { name: 'Slow Burn', desc: 'Burning enemies move slower', cost: 1500, mod: { slowBurn: 25, splash: 6 } },
+        { name: 'Thermal Bloom', desc: 'Large splash and a long slow burn', cost: 5000, mod: { splash: 16, burnTicks: 70, slowBurn: 15 } },
       ] },
     ],
   },
   redflag: {
     name: 'Red Flag Desk', role: 'Armor strip and damage mark', cost: 340, accent: '#F87171',
-    base: { range: 84, cd: 62, dmg: 1, markAmp: 28, markTicks: 130, strip: 0, marks: 1, camo: false, slow: 0 },
+    base: { range: 84, cd: 68, dmg: 1, markAmp: 28, markTicks: 130, strip: 0, marks: 2, camo: false, slow: 0 },
     paths: [
       { name: 'Hard Flag', tiers: [
         { name: 'Sharper Mark', desc: 'Marked enemies take more damage', cost: 180, mod: { markAmp: 12, dmg: 1 } },
         { name: 'Armor Strip', desc: 'Marks strip 1 armor', cost: 380, mod: { strip: 1 } },
-        { name: 'Expose', desc: 'Scans reveal hidden enemies', cost: 1100, mod: { camo: true, markAmp: 6 } },
-        { name: 'Full Flag', desc: 'Max damage amp and deeper armor strip', cost: 3600, mod: { markAmp: 12, strip: 1, dmg: 1 } },
+        { name: 'Expose', desc: 'Scans reveal hidden enemies', cost: 1280, mod: { camo: true, markAmp: 6 } },
+        { name: 'Full Flag', desc: 'Max damage amp and deeper armor strip', cost: 4200, mod: { markAmp: 12, strip: 1, dmg: 1 } },
       ] },
       { name: 'Wide Scan', tiers: [
         { name: 'Wider Scan', desc: 'Larger scan radius', cost: 190, mod: { range: 16 } },
         { name: 'Crowd Flag', desc: 'Marks more enemies each pulse', cost: 400, mod: { marks: 2, range: 8 } },
-        { name: 'Disrupt', desc: 'Marked enemies are briefly slowed', cost: 1250, mod: { slow: 30, marks: 1 } },
-        { name: 'Wide Net', desc: 'Huge scan, more marks, stronger disrupt', cost: 3900, mod: { range: 18, marks: 3, slow: 15 } },
+        { name: 'Disrupt', desc: 'Marked enemies are briefly slowed', cost: 1450, mod: { slow: 30, marks: 1 } },
+        { name: 'Wide Net', desc: 'Huge scan, more marks, stronger disrupt', cost: 4600, mod: { range: 18, marks: 3, slow: 15 } },
       ] },
     ],
   },
   verifier: {
     name: 'Source Verifier', role: 'Long range railgun sniper', cost: 480, accent: '#A3E635',
-    base: { range: 142, dmg: 8, cd: 80, pierce: true, camo: true, crit: 0, vsBoss: 0, line: 0, shred: 0 },
+    base: { range: 142, dmg: 8, cd: 88, pierce: true, camo: true, crit: 0, vsBoss: 0, line: 0, shred: 0 },
     paths: [
       { name: 'Heavy Rail', tiers: [
         { name: 'Heavy Round', desc: 'Adds 4 rail damage', cost: 220, mod: { dmg: 4 } },
         { name: 'Boss Sight', desc: 'Bonus damage to bosses', cost: 480, mod: { vsBoss: 6, dmg: 2 } },
-        { name: 'Critical Rail', desc: 'Rail shots can crit', cost: 1400, mod: { crit: 5, dmg: 4 } },
-        { name: 'Final Check', desc: 'Huge boss killer damage', cost: 5200, mod: { dmg: 14, vsBoss: 10 } },
+        { name: 'Critical Rail', desc: 'Rail shots can crit', cost: 1600, mod: { crit: 5, dmg: 4 } },
+        { name: 'Final Check', desc: 'Huge boss killer damage', cost: 6100, mod: { dmg: 14, vsBoss: 10 } },
       ] },
       { name: 'Rapid Verify', tiers: [
         { name: 'Faster Cycle', desc: 'Fires faster and adds 1 damage', cost: 200, mod: { cdMul: 70, dmg: 1 } },
         { name: 'Line Pierce', desc: 'Rail hits enemies along the shot line', cost: 460, mod: { line: 1, cdMul: 85, dmg: 2 } },
-        { name: 'Shield Shred', desc: 'Shreds shields and fires faster', cost: 1350, mod: { shred: 1, cdMul: 80, dmg: 2 } },
-        { name: 'Rapid Rail', desc: 'Very fast fire and stronger line pierce', cost: 4400, mod: { cdMul: 65, line: 1, shred: 1, dmg: 3 } },
+        { name: 'Shield Shred', desc: 'Shreds shields and fires faster', cost: 1550, mod: { shred: 1, cdMul: 80, dmg: 2 } },
+        { name: 'Rapid Rail', desc: 'Very fast fire and stronger line pierce', cost: 5200, mod: { cdMul: 65, line: 1, shred: 1, dmg: 3 } },
       ] },
     ],
   },
@@ -283,8 +283,8 @@ export function towerStats(t) {
     else if (t.type === 'source') { s.dmg += 2 * oc; s.splash = (s.splash || 0) + 5 * oc; }
     else if (t.type === 'note') { s.slowPct = Math.min(80, (s.slowPct || 0) + 5 * oc); s.freeze = (s.freeze || 0) + 8 * oc; if (oc >= 2) s.pierceSlow = true; }
     else if (t.type === 'arc') { s.dmg += oc; s.chains += oc; }
-    else if (t.type === 'boost') { s.auraRate = (s.auraRate || 0) + 3 * oc; if (oc >= 2) s.auraDmg = (s.auraDmg || 0) + 1; s.income += 12 * oc; }
-    else if (t.type === 'research') { s.income += 18 * oc; if (s.trickle) s.trickle += oc; }
+    else if (t.type === 'boost') { s.auraRate = (s.auraRate || 0) + 3 * oc; if (oc >= 2) s.auraDmg = (s.auraDmg || 0) + 1; s.income += 10 * oc; }
+    else if (t.type === 'research') { s.income += 14 * oc; if (s.trickle) s.trickle += oc; }
     else if (t.type === 'correction') { s.burn = (s.burn || 0) + oc; s.dmg += oc + (oc >= 2 ? 1 : 0); s.vsArmor = (s.vsArmor || 0) + oc; }
     else if (t.type === 'redflag') { s.markAmp = Math.min(80, (s.markAmp || 0) + 6 * oc); s.range += 4 * oc; s.dmg = (s.dmg || 0) + (oc >= 3 ? 1 : 0); if (oc >= 3) s.marks = (s.marks || 1) + 1; }
     else if (t.type === 'verifier') { s.dmg += 4 * oc; s.cd = Math.max(4, Math.round((s.cd * (100 - 8 * oc)) / 100)); s.vsBoss = (s.vsBoss || 0) + 2 * oc; }
@@ -301,24 +301,24 @@ export function isTowerMaxed(t) {
 // ---------- Enemies ----------
 // hp is layers. On death a layered enemy releases its children (Bloons style peeling).
 export const ENEMIES = {
-  whisper:  { name: 'Whisper', hp: 1, speed: 64, leak: 1, reward: 1, r: 6, child: null, n: 0 },
-  rumor:    { name: 'Rumor', hp: 1, speed: 52, leak: 1, reward: 1, r: 8, child: 'whisper', n: 2 },
-  noise:    { name: 'Noise', hp: 1, speed: 42, leak: 2, reward: 2, r: 11, child: 'rumor', n: 2 },
-  fud:      { name: 'FUD Cloud', hp: 3, speed: 36, leak: 2, reward: 2, r: 12, child: null, n: 0 },
-  spam:     { name: 'Spam Bot', hp: 1, speed: 92, leak: 1, reward: 1, r: 7, child: null, n: 0 },
-  headline: { name: 'Fake Headline', hp: 8, speed: 30, leak: 4, reward: 6, r: 13, child: null, n: 0, armor: 2 },
-  echo:     { name: 'Echo', hp: 6, speed: 34, leak: 3, reward: 5, r: 12, child: null, n: 0 },
-  deepfake: { name: 'Deepfake', hp: 4, speed: 46, leak: 3, reward: 4, r: 11, child: null, n: 0, hidden: true },
-  botnet:   { name: 'Botnet Swarm', hp: 2, speed: 74, leak: 1, reward: 1, r: 9, child: null, n: 0, swarm: true },
-  astroturf:{ name: 'Astroturf Shield', hp: 5, speed: 32, leak: 2, reward: 3, r: 12, child: null, n: 0, shield: true },
-  ragebait: { name: 'Rage Bait', hp: 10, speed: 28, leak: 4, reward: 5, r: 13, child: null, n: 0 },
-  firewall: { name: 'Firewall', hp: 12, speed: 24, leak: 5, reward: 7, r: 14, child: null, n: 0, armor: 4 },
-  copycat:  { name: 'Copycat', hp: 6, speed: 40, leak: 3, reward: 4, r: 12, child: 'copydecoy', n: 2 },
-  copydecoy:{ name: 'Copycat Decoy', hp: 2, speed: 72, leak: 1, reward: 1, r: 8, child: null, n: 0 },
-  drumbeat:   { name: 'The Drumbeat', hp: 460, speed: 17, leak: 40, reward: 250, r: 24, child: null, n: 0, boss: true },
-  echochamber:{ name: 'Echo Chamber', hp: 2400, speed: 15, leak: 60, reward: 600, r: 26, child: null, n: 0, boss: true },
-  juggernaut: { name: 'Deepfake Juggernaut', hp: 3000, speed: 15, leak: 80, reward: 1200, r: 28, child: null, n: 0, boss: true, armor: 2 },
-  blackout:   { name: 'Blackout Signal', hp: 9000, speed: 13, leak: 100, reward: 3000, r: 30, child: null, n: 0, boss: true, armor: 2 },
+  whisper:  { name: 'Whisper', hp: 1, speed: 72, leak: 1, reward: 1, r: 6, child: null, n: 0 },
+  rumor:    { name: 'Rumor', hp: 1, speed: 58, leak: 1, reward: 1, r: 8, child: 'whisper', n: 2 },
+  noise:    { name: 'Noise', hp: 1, speed: 48, leak: 2, reward: 2, r: 11, child: 'rumor', n: 2 },
+  fud:      { name: 'FUD Cloud', hp: 3, speed: 40, leak: 2, reward: 2, r: 12, child: null, n: 0 },
+  spam:     { name: 'Spam Bot', hp: 1, speed: 104, leak: 1, reward: 1, r: 7, child: null, n: 0 },
+  headline: { name: 'Fake Headline', hp: 8, speed: 34, leak: 4, reward: 6, r: 13, child: null, n: 0, armor: 2 },
+  echo:     { name: 'Echo', hp: 6, speed: 38, leak: 3, reward: 5, r: 12, child: null, n: 0 },
+  deepfake: { name: 'Deepfake', hp: 4, speed: 52, leak: 3, reward: 4, r: 11, child: null, n: 0, hidden: true },
+  botnet:   { name: 'Botnet Swarm', hp: 2, speed: 90, leak: 1, reward: 1, r: 9, child: null, n: 0, swarm: true },
+  astroturf:{ name: 'Astroturf Shield', hp: 5, speed: 40, leak: 2, reward: 3, r: 12, child: null, n: 0, shield: true },
+  ragebait: { name: 'Rage Bait', hp: 12, speed: 38, leak: 4, reward: 5, r: 13, child: null, n: 0 },
+  firewall: { name: 'Firewall', hp: 14, speed: 30, leak: 5, reward: 7, r: 14, child: null, n: 0, armor: 5 },
+  copycat:  { name: 'Copycat', hp: 7, speed: 52, leak: 3, reward: 4, r: 12, child: 'copydecoy', n: 2 },
+  copydecoy:{ name: 'Copycat Decoy', hp: 2, speed: 92, leak: 1, reward: 1, r: 8, child: null, n: 0 },
+  drumbeat:   { name: 'The Drumbeat', hp: 560, speed: 20, leak: 40, reward: 250, r: 24, child: null, n: 0, boss: true },
+  echochamber:{ name: 'Echo Chamber', hp: 2800, speed: 20, leak: 60, reward: 600, r: 26, child: null, n: 0, boss: true },
+  juggernaut: { name: 'Deepfake Juggernaut', hp: 4000, speed: 21, leak: 80, reward: 1200, r: 28, child: null, n: 0, boss: true, armor: 3 },
+  blackout:   { name: 'Blackout Signal', hp: 11800, speed: 15, leak: 100, reward: 2800, r: 30, child: null, n: 0, boss: true, armor: 3 },
 };
 
 // ---------- Waves ----------
@@ -347,18 +347,18 @@ export function waveGroups(seed, wave) {
     groups = [];
     const boss = BOSS_WAVES[w];
     const ew = Math.min(w, 100);
-    groups.push(['noise', jit(6 + Math.floor(ew * 0.45), 2), Math.max(14, 40 - Math.floor(ew / 4))]);
-    if (w % 2 === 0) groups.push(['fud', jit(6 + Math.floor(ew * 0.25), 2), 26]);
-    if (w % 3 !== 1) groups.push(['spam', jit(8 + Math.floor(ew * 0.4), 3), Math.max(8, 18 - Math.floor(ew / 12))]);
-    if (w >= 14) groups.push(['headline', Math.min(14, 1 + Math.floor((ew - 6) / 6)), Math.max(40, 90 - ew)]);
-    if (w >= 16 && w % 4 === 0) groups.push(['echo', Math.min(8, 1 + Math.floor(ew / 16)), 120]);
-    if (w >= 18 && w % 3 === 0) groups.push(['deepfake', Math.min(16, 2 + Math.floor(ew / 9)), 50]);
-    if (w >= 20) groups.push(['botnet', jit(4 + Math.floor((ew - 16) * 0.18), 2), 18]);
-    if (w >= 32 && w % 2 === 0) groups.push(['astroturf', Math.min(6, 1 + Math.floor((ew - 30) / 14)), 70]);
-    if (w > 40) groups.push(['rumor', jit(10 + Math.floor(ew * 0.3), 3), 16]);
-    if (w >= 45 && w % 3 !== 0) groups.push(['ragebait', Math.min(5, 1 + Math.floor((ew - 42) / 16)), 80]);
-    if (w >= 58 && w % 2 === 1) groups.push(['firewall', Math.min(5, 1 + Math.floor((ew - 55) / 12)), 90]);
-    if (w >= 66 && w % 4 === 2) groups.push(['copycat', Math.min(6, 1 + Math.floor((ew - 62) / 10)), 70]);
+    groups.push(['noise', jit(7 + Math.floor(ew * 0.52), 2), Math.max(12, 38 - Math.floor(ew / 4))]);
+    if (w % 2 === 0) groups.push(['fud', jit(7 + Math.floor(ew * 0.3), 2), 24]);
+    if (w % 3 !== 1) groups.push(['spam', jit(10 + Math.floor(ew * 0.46), 3), Math.max(7, 17 - Math.floor(ew / 12))]);
+    if (w >= 14) groups.push(['headline', Math.min(16, 1 + Math.floor((ew - 6) / 5)), Math.max(36, 86 - ew)]);
+    if (w >= 16 && w % 4 === 0) groups.push(['echo', Math.min(10, 1 + Math.floor(ew / 14)), 110]);
+    if (w >= 18 && w % 3 === 0) groups.push(['deepfake', Math.min(18, 3 + Math.floor(ew / 8)), 46]);
+    if (w >= 20) groups.push(['botnet', jit(5 + Math.floor((ew - 16) * 0.22), 2), 16]);
+    if (w >= 32 && w % 2 === 0) groups.push(['astroturf', Math.min(8, 1 + Math.floor((ew - 28) / 12)), 64]);
+    if (w > 40) groups.push(['rumor', jit(12 + Math.floor(ew * 0.34), 3), 14]);
+    if (w >= 45 && w % 3 !== 0) groups.push(['ragebait', Math.min(7, 1 + Math.floor((ew - 40) / 14)), 72]);
+    if (w >= 58 && w % 2 === 1) groups.push(['firewall', Math.min(7, 1 + Math.floor((ew - 52) / 10)), 82]);
+    if (w >= 66 && w % 4 === 2) groups.push(['copycat', Math.min(8, 1 + Math.floor((ew - 60) / 9)), 64]);
     if (w === 13) { groups.push(['fud', 10, 32]); groups.push(['spam', 8, 20]); }
     if (w === 15) { groups.push(['headline', 2, 80]); groups.push(['noise', 6, 36]); }
     if (w === 19) { groups.push(['headline', 3, 70]); groups.push(['fud', 8, 28]); }
@@ -376,11 +376,24 @@ export function waveGroups(seed, wave) {
   return groups;
 }
 
-// Late game enemies move faster, so weak builds run out of time to finish them.
+// Waves 1-3 stay at base speed. The opening creeps, then the track accelerates
+// through the midgame so a sloppy board leaks before the late bosses.
+// Boss scales rise through wave 75. Wave 100 eases that multiplier so the
+// long Blackout fight stays beatable for a prepared board.
 export function speedScale(wave, type) {
-  if (ENEMIES[type].boss) return 100;
-  if (wave <= 55) return 100;
-  return 100 + Math.round((Math.min(wave, 100) - 55) * 2.2);
+  if (wave <= 3) return 100;
+  const w = Math.min(wave, 100);
+  if (ENEMIES[type].boss) {
+    if (w <= 25) return 110;
+    if (w <= 50) return 116;
+    if (w <= 75) return 120;
+    return 100;
+  }
+  if (w <= 16) return 100 + Math.floor((w - 3) / 2);
+  if (w <= 24) return 106 + (w - 16) * 2;
+  if (w <= 48) return 122 + (w - 24) * 4;
+  // Ease the late multiplier so wave 100 sprinters stay catchable.
+  return 218 - Math.floor((w - 48) * 28 / 52);
 }
 
 export function hpScale(wave, type) {
@@ -392,12 +405,12 @@ export function hpScale(wave, type) {
   let hp = e.hp;
   if (wave > 12) {
     const w = Math.min(wave, 100);
-    // Gentle non-boss ramp from Wave 13, then the existing late curve from Wave 30.
+    // Waves 1-12 stay at base HP. Mid and late ramps are steeper so thin layouts leak.
     const earlyT = (Math.min(w, 30) - 12) / 18;
-    let mul = 1 + 0.55 * earlyT;
+    let mul = 1 + 0.70 * earlyT;
     if (w > 30) {
       const t = (w - 30) / 70;
-      mul *= 1 + 1.5 * t + 12 * t * t * t;
+      mul *= 1 + 1.8 * t + 14 * t * t * t;
     }
     hp = Math.max(e.hp, Math.round(hp * mul));
   }
@@ -417,14 +430,20 @@ export function killReward(wave, type) {
 }
 
 export const BOOST_INCOME_WEIGHTS = [100, 100, 70, 50, 35, 25];
-export const INTEREST_RATE_CAP = 200;
-export const OVERCLOCK_COSTS = [2800, 7000, 12000];
+export const INTEREST_RATE_CAP = 160;
+export const OVERCLOCK_COSTS = [3200, 8200, 14000];
 export const MOVE_FEE = 45;
+export const MOVE_CD = 8 * 60;
+export function moveFee(g) {
+  if (!g || g.phase !== 'wave') return 0;
+  const w = Math.max(1, g.wave || 1);
+  return MOVE_FEE + Math.floor((w - 1) * 1.6);
+}
 export const LATE_INCOME_START = 60;
 export const ABILITIES = {
-  orbital: { name: 'Orbital Strike', cost: 1500, cd: 40 * 60, radius: 82 },
-  emp: { name: 'EMP Slow', cost: 750, cd: 30 * 60, slowPct: 55, ticks: 200 },
-  repair: { name: 'Signal Repair', cost: 1000, cd: 46 * 60, heal: 12 },
+  orbital: { name: 'Orbital Strike', cost: 1800, cd: 40 * 60, radius: 82 },
+  emp: { name: 'EMP Slow', cost: 900, cd: 30 * 60, slowPct: 55, ticks: 200 },
+  repair: { name: 'Signal Repair', cost: 1200, cd: 46 * 60, heal: 12 },
 };
 export const ABILITY_IDS = ['orbital', 'emp', 'repair'];
 
@@ -443,6 +462,7 @@ export function createGame(opts) {
     log: [], events: [], livesLostThisWave: 0, peakEnemies: 0,
     padsUnlocked: BASE_PAD_COUNT,
     abilityCd: { orbital: 0, emp: 0, repair: 0 },
+    moveCd: 0,
   };
 }
 
@@ -501,7 +521,8 @@ export function canMove(g, from, to) {
   if (!padOpen(g, to)) return { ok: false, why: 'Pad locked' };
   if (from === to) return { ok: false, why: 'Same pad' };
   if (padTower(g, to)) return { ok: false, why: 'Pad occupied' };
-  const cost = g.phase === 'wave' ? MOVE_FEE : 0;
+  if (g.phase === 'wave' && (g.moveCd || 0) > 0) return { ok: false, why: 'Move cooling down', cost: moveFee(g), cd: g.moveCd };
+  const cost = moveFee(g);
   if (g.focus < cost) return { ok: false, why: 'Not enough Focus', cost };
   return { ok: true, cost };
 }
@@ -579,6 +600,7 @@ export function applyAction(g, a, record) {
     const c = canMove(g, from, to);
     if (t && c.ok) {
       g.focus -= c.cost; t.spent += c.cost; t.pad = to; ok = true;
+      if (g.phase === 'wave') g.moveCd = MOVE_CD;
       ev(g, { k: 'move', from, to, cost: c.cost });
     }
   } else if (a.op === 'start') {
@@ -613,7 +635,7 @@ function startWave(g) {
   const q = [];
   let at = 30;
   for (const [type, count, gap] of groups) {
-    const gp = g.wave >= 76 && g.wave <= 100 ? Math.max(4, Math.round(gap * 94 / 100)) : gap;
+    const gp = g.wave >= 48 && g.wave <= 100 ? Math.max(4, Math.round(gap * 90 / 100)) : gap;
     for (let i = 0; i < count; i++) { q.push([at, type]); at += gp; }
     at += 40;
   }
@@ -792,7 +814,7 @@ function fireTowers(g) {
         t.pulse = (t.pulse || 0) + 1;
         if (t.pulse >= st.trickleEvery) {
           t.pulse = 0;
-          const lateMul = g.wave > LATE_INCOME_START ? Math.max(60, 100 - Math.round((g.wave - LATE_INCOME_START) * 1.15)) : 100;
+          const lateMul = g.wave > LATE_INCOME_START ? Math.max(58, 100 - Math.round((g.wave - LATE_INCOME_START) * 1.05)) : 100;
           const amount = Math.max(1, Math.floor((st.trickle * lateMul) / 100));
           g.focus += amount; ev(g, { k: 'trickle', pad: t.pad, amount });
         }
@@ -1067,12 +1089,12 @@ function endOfWave(g) {
   let interest = 0;
   const boostPays = [];
   const researchPays = [];
-  const lateMul = g.wave > LATE_INCOME_START ? Math.max(60, 100 - Math.round((g.wave - LATE_INCOME_START) * 1.15)) : 100;
+  const lateMul = g.wave > LATE_INCOME_START ? Math.max(58, 100 - Math.round((g.wave - LATE_INCOME_START) * 1.05)) : 100;
   for (const t of g.towers) {
     if (t.type === 'research') {
       const rs = towerStats(t);
       let pay = Math.floor((rs.income * lateMul) / 100);
-      if (rs.compound) pay += Math.min(180, Math.floor((g.focus * rs.compound) / 100));
+      if (rs.compound) pay += Math.min(120, Math.floor((g.focus * rs.compound) / 100));
       income += pay;
       researchPays.push({ pad: t.pad, amount: pay });
       continue;
@@ -1099,6 +1121,7 @@ function endOfWave(g) {
 function tickCooldowns(g) {
   if (!g.abilityCd) g.abilityCd = { orbital: 0, emp: 0, repair: 0 };
   for (const id of ABILITY_IDS) if (g.abilityCd[id] > 0) g.abilityCd[id]--;
+  if (g.moveCd > 0) g.moveCd--;
 }
 
 function applyAbility(g, id) {
@@ -1213,6 +1236,7 @@ export function validateState(o) {
   if (!intIn(o.padsUnlocked, BASE_PAD_COUNT, PADS.length)) return false;
   if (!isObj(o.abilityCd)) return false;
   for (const id of ABILITY_IDS) if (!intIn(o.abilityCd[id], 0, 100000)) return false;
+  if (!optNum(o.moveCd, 0, 100000)) return false;
   // towers: at most one per pad, valid pad and type, sane tiers
   if (!Array.isArray(o.towers) || o.towers.length > PADS.length) return false;
   const pads = new Set();

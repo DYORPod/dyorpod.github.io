@@ -19,7 +19,7 @@ function maxTower(g, pad, pathA, pathB) {
 }
 
 // Version and pads
-eq(S.SIM_VERSION, 'rw-td-focus-6', 'SIM_VERSION bumped');
+eq(S.SIM_VERSION, 'rw-td-focus-9', 'SIM_VERSION bumped');
 eq(S.TOWER_IDS.length, 9, 'nine towers');
 eq(S.TOWER_IDS.join(','), 'fact,source,note,boost,research,arc,correction,redflag,verifier', 'tower roster');
 assert(S.ENEMIES.botnet && S.ENEMIES.astroturf && S.ENEMIES.ragebait && S.ENEMIES.firewall && S.ENEMIES.copycat, 'five expansion enemies exist');
@@ -36,7 +36,7 @@ eq(S.towerStats({ type: 'boost', tiers: [0, 0] }).income, 50, 'booster base inco
 eq(S.towerStats({ type: 'boost', tiers: [1, 0] }).income, 90, 'booster t1 income');
 eq(S.towerStats({ type: 'boost', tiers: [2, 0] }).income, 160, 'booster t2 income');
 eq(S.towerStats({ type: 'boost', tiers: [3, 0] }).income, 280, 'booster t3 income');
-eq(S.towerStats({ type: 'boost', tiers: [4, 0] }).income, 500, 'booster t4 income');
+eq(S.towerStats({ type: 'boost', tiers: [4, 0] }).income, 480, 'booster t4 income');
 eq(S.towerStats({ type: 'boost', tiers: [4, 0] }).interest, 2, 'booster t4 interest rate');
 
 // Diminishing returns and interest
@@ -66,12 +66,12 @@ eq(S.towerStats({ type: 'boost', tiers: [4, 0] }).interest, 2, 'booster t4 inter
 
 {
   // Isolated income math by constructing towers and reading stats through a fake end-of-wave:
-  const pays = [500, 500, 500, 500];
+  const pays = [480, 480, 480, 480];
   let sum = 0;
   pays.sort((a, b) => b - a);
   pays.forEach((v, i) => { sum += Math.floor(v * S.BOOST_INCOME_WEIGHTS[i] / 100); });
-  eq(sum, 1600, 'four max boosters pay 1600 after diminishing returns');
-  eq(Math.min(S.INTEREST_RATE_CAP, Math.floor(50000 * 2 / 100)), 200, 'interest cap 200');
+  eq(sum, 1536, 'four max boosters pay 1536 after diminishing returns');
+  eq(Math.min(S.INTEREST_RATE_CAP, Math.floor(50000 * 2 / 100)), 160, 'interest cap 160');
 }
 
 // Kill bounty taper and HP scaling
@@ -85,10 +85,10 @@ assert(S.hpScale(40, 'headline') > S.hpScale(30, 'headline'), 'HP continues scal
 assert(S.hpScale(56, 'headline') - S.hpScale(55, 'headline') <= 4, 'no post-55 HP cliff');
 assert(S.hpScale(80, 'headline') > S.hpScale(55, 'headline'), 'late HP keeps rising');
 assert(S.hpScale(100, 'headline') > S.hpScale(80, 'headline'), 'wave 100 HP above wave 80');
-assert(S.hpScale(100, 'headline') < 200, 'wave 100 trash HP stays beatable');
-eq(S.hpScale(25, 'drumbeat'), 460, 'wave 25 boss HP unchanged');
-eq(S.hpScale(75, 'juggernaut'), 3000, 'wave 75 juggernaut HP toned down');
-eq(S.ENEMIES.juggernaut.armor, 2, 'wave 75 juggernaut armor toned down');
+assert(S.hpScale(100, 'headline') < 260, 'wave 100 trash HP stays beatable');
+eq(S.hpScale(25, 'drumbeat'), 560, 'wave 25 boss HP raised');
+eq(S.hpScale(75, 'juggernaut'), 4000, 'wave 75 juggernaut HP raised');
+eq(S.ENEMIES.juggernaut.armor, 3, 'wave 75 juggernaut armor raised');
 
 // Unlockable pads
 {
@@ -122,7 +122,7 @@ eq(S.ENEMIES.juggernaut.armor, 2, 'wave 75 juggernaut armor toned down');
   assert(S.applyAction(g, { op: 'overclock', pad: 0 }), 'overclock 2');
   assert(S.applyAction(g, { op: 'overclock', pad: 0 }), 'overclock 3');
   assert(!S.applyAction(g, { op: 'overclock', pad: 0 }), 'no fourth overclock');
-  eq(S.OVERCLOCK_COSTS.join(','), '2800,7000,12000', 'overclock costs');
+  eq(S.OVERCLOCK_COSTS.join(','), '3200,8200,14000', 'overclock costs');
 }
 
 // Crosspath unlock: 2/1, 1/2, 2/2 and 3/1 can still reach 4/2
@@ -173,8 +173,15 @@ eq(S.ENEMIES.juggernaut.armor, 2, 'wave 75 juggernaut armor toned down');
   eq(S.padTower(g, 4).type, 'note', 'moved tower sits on new pad');
   S.applyAction(g, { op: 'start' });
   const focusBefore = g.focus;
+  const waveFee = S.moveFee(g);
+  eq(waveFee, S.MOVE_FEE, 'wave 1 mid-wave move fee starts at the base fee');
   assert(S.applyAction(g, { op: 'move', pad: 3, path: 5 }), 'paid move mid-wave');
-  eq(g.focus, focusBefore - S.MOVE_FEE, 'mid-wave move costs Focus');
+  eq(g.focus, focusBefore - waveFee, 'mid-wave move costs Focus');
+  assert(!S.applyAction(g, { op: 'move', pad: 5, path: 6 }), 'mid-wave move cooldown blocks a second teleport');
+  g.wave = 50;
+  eq(S.moveFee(g), S.MOVE_FEE + Math.floor(49 * 1.6), 'mid-wave move fee scales with wave');
+  g.phase = 'build';
+  eq(S.moveFee(g), 0, 'between-wave move stays free');
 }
 
 // Abilities
@@ -206,16 +213,20 @@ eq(S.ENEMIES.juggernaut.armor, 2, 'wave 75 juggernaut armor toned down');
   const g = S.createGame({ seed: 99, mode: 'free' });
   S.applyAction(g, { op: 'place', pad: 0, type: 'fact' });
   S.applyAction(g, { op: 'place', pad: 1, type: 'note' });
-  S.applyAction(g, { op: 'start' });
   let guard = 0;
-  while (g.phase !== 'lost' && g.focus < 750 && guard++ < 20000) {
-    if (g.phase === 'build') S.applyAction(g, { op: 'start' });
-    else S.step(g);
+  let usedEmp = false;
+  while (!usedEmp && g.phase !== 'lost' && guard++ < 80000) {
+    if (g.phase === 'build') {
+      if (!S.padTower(g, 2) && g.focus >= S.TOWERS.source.cost) S.applyAction(g, { op: 'place', pad: 2, type: 'source' });
+      if (!S.padTower(g, 3) && g.focus >= S.TOWERS.arc.cost + S.ABILITIES.emp.cost) S.applyAction(g, { op: 'place', pad: 3, type: 'arc' });
+      S.applyAction(g, { op: 'start' });
+    } else {
+      if (g.enemies.length > 0 && g.focus >= S.ABILITIES.emp.cost) usedEmp = S.applyAction(g, { op: 'ability', type: 'emp' });
+      if (g.phase === 'wave') S.step(g);
+    }
   }
-  if (g.phase === 'build') S.applyAction(g, { op: 'start' });
-  for (let i = 0; i < 40; i++) S.step(g);
-  assert(S.applyAction(g, { op: 'ability', type: 'emp' }), 'emp during replay setup');
-  for (let i = 0; i < 80; i++) S.step(g);
+  assert(usedEmp, 'emp during replay setup');
+  for (let i = 0; i < 80; i++) if (g.phase === 'wave') S.step(g);
   const live = JSON.parse(S.serialize(g));
   const replayed = JSON.parse(S.serialize(S.replay(99, g.log, g.tick, 'free')));
   live.log = []; replayed.log = [];
@@ -281,9 +292,9 @@ function waveHp(seed, w) {
   assert(waveHp(1, 35) > 110, 'wave 35 is no longer a thin dip');
   assert(S.ENEMIES.botnet.swarm, 'botnet has a swarm mechanic');
   assert(S.ENEMIES.botnet.hp >= 2, 'botnet HP is tougher than a 1-layer whisper');
-  eq(S.hpScale(25, 'drumbeat'), 460, 'wave 25 boss HP unchanged');
-  eq(S.hpScale(50, 'echochamber'), 2400, 'wave 50 boss HP unchanged');
-  eq(S.hpScale(75, 'juggernaut'), 3000, 'wave 75 juggernaut HP unchanged');
+  eq(S.hpScale(25, 'drumbeat'), 560, 'wave 25 boss HP raised');
+  eq(S.hpScale(50, 'echochamber'), 2800, 'wave 50 boss HP raised');
+  eq(S.hpScale(75, 'juggernaut'), 4000, 'wave 75 juggernaut HP raised');
 }
 
 {
@@ -291,9 +302,12 @@ function waveHp(seed, w) {
   const oc3 = S.towerStats({ type: 'redflag', tiers: [4, 2], oc: 3 });
   assert(oc3.markAmp > oc2.markAmp, 'red flag overclock 3 still raises mark amp');
   assert(S.towerStats({ type: 'redflag', tiers: [0, 0] }).dmg >= 1, 'red flag has base mark damage');
+  eq(S.towerStats({ type: 'redflag', tiers: [0, 0] }).marks, 2, 'red flag marks two enemies at base');
+  assert(S.towerStats({ type: 'redflag', tiers: [4, 2], oc: 3 }).markAmp <= 80, 'red flag overclock 3 mark amp stays capped at 80');
   const v42 = S.towerStats({ type: 'verifier', tiers: [4, 2] });
   const vDps = v42.dmg / (v42.cd / 60);
-  assert(vDps > 35, 'verifier 4/2 DPS is competitive for a sniper');
+  assert(v42.cd > 48, 'verifier 4/2 fires slower than the previous balance');
+  assert(vDps > 30, 'verifier 4/2 DPS stays competitive for a sniper');
   const vOc = S.towerStats({ type: 'verifier', tiers: [4, 2], oc: 3 });
   assert(vOc.dmg / (vOc.cd / 60) > vDps, 'verifier overclock raises DPS');
 }
@@ -382,6 +396,51 @@ function waveHp(seed, w) {
   eq(JSON.stringify(replayed), JSON.stringify(live), 'save/resume serialize stays deterministic');
   const round = S.deserialize(S.serialize(g));
   assert(round && S.validateState(round), 'in-wave state validates for resume');
+}
+
+// Faster enemies and slower towers. Waves 1-3 stay on the base speed scale.
+{
+  eq(S.ENEMIES.fud.speed, 40, 'fud base speed increased');
+  eq(S.ENEMIES.noise.speed, 48, 'noise base speed increased');
+  eq(S.ENEMIES.spam.speed, 104, 'spam bot base speed increased');
+  eq(S.ENEMIES.headline.speed, 34, 'headline base speed increased');
+  eq(S.ENEMIES.deepfake.speed, 52, 'deepfake base speed increased');
+  eq(S.ENEMIES.botnet.speed, 90, 'botnet base speed increased');
+  eq(S.ENEMIES.firewall.speed, 30, 'firewall base speed increased');
+  eq(S.ENEMIES.drumbeat.speed, 20, 'drumbeat base speed increased');
+  eq(S.ENEMIES.echochamber.speed, 20, 'echo chamber base speed increased');
+  eq(S.ENEMIES.juggernaut.speed, 21, 'juggernaut base speed increased');
+  eq(S.ENEMIES.blackout.speed, 15, 'blackout base speed increased');
+  assert(S.ENEMIES.spam.speed > S.ENEMIES.fud.speed, 'spam bots stay faster than fud clouds');
+  assert(S.ENEMIES.whisper.speed > S.ENEMIES.noise.speed, 'whispers stay faster than noise');
+  assert(S.ENEMIES.blackout.speed < S.ENEMIES.drumbeat.speed, 'blackout stays slower than the first boss');
+  eq(S.speedScale(1, 'fud'), 100, 'wave 1 speed scale stays at base');
+  eq(S.speedScale(3, 'noise'), 100, 'wave 3 speed scale stays at base');
+  eq(S.speedScale(10, 'spam'), 103, 'speed scaling is active by wave 10');
+  eq(S.speedScale(24, 'headline'), 122, 'midgame speed scale climbs');
+  eq(S.speedScale(36, 'headline'), 170, 'wave 36 speed scale keeps climbing');
+  assert(S.speedScale(48, 'noise') > S.speedScale(24, 'noise'), 'speed keeps climbing into the late midgame');
+  eq(S.speedScale(80, 'noise'), 201, 'wave 80 trash speed scale');
+  eq(S.speedScale(100, 'noise'), 190, 'wave 100 trash speed scale eases so the finale stays beatable');
+  eq(S.speedScale(25, 'drumbeat'), 110, 'wave 25 boss speed scale');
+  eq(S.speedScale(50, 'echochamber'), 116, 'wave 50 boss speed scale');
+  eq(S.speedScale(75, 'juggernaut'), 120, 'wave 75 boss speed scale');
+  eq(S.speedScale(100, 'blackout'), 100, 'wave 100 boss speed scale stays readable');
+  eq(S.TOWERS.fact.base.cd, 36, 'fact check base cooldown increased');
+  eq(S.TOWERS.source.base.cd, 86, 'primary source base cooldown increased');
+  eq(S.TOWERS.note.base.cd, 66, 'community note base cooldown increased');
+  eq(S.TOWERS.arc.base.cd, 68, 'signal arc base cooldown increased');
+  eq(S.TOWERS.correction.base.cd, 52, 'correction notice base cooldown increased');
+  eq(S.TOWERS.redflag.base.cd, 68, 'red flag base cooldown increased');
+  eq(S.TOWERS.verifier.base.cd, 88, 'source verifier base cooldown increased');
+  const factBase = S.towerStats({ type: 'fact', tiers: [0, 0] });
+  const factRapid = S.towerStats({ type: 'fact', tiers: [2, 0] });
+  const lightning = S.towerStats({ type: 'fact', tiers: [4, 0] });
+  assert(factRapid.cd < factBase.cd, 'rapid checks still fire faster than a base fact check');
+  assert(lightning.cd < factRapid.cd && lightning.cd <= 6, 'lightning desk keeps an extreme fire rate');
+  assert(S.towerStats({ type: 'verifier', tiers: [0, 0] }).cd > factBase.cd, 'verifier stays slower than fact check');
+  assert(S.towerStats({ type: 'source', tiers: [0, 0] }).cd > S.towerStats({ type: 'arc', tiers: [0, 0] }).cd, 'splash stays slower than chain');
+  assert(S.TOWERS.note.base.cd < 90, 'note pulse still overlaps its base slow');
 }
 
 // Save compatibility: old version rejected cleanly

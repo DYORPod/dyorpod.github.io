@@ -17,8 +17,8 @@ function place(g, pad, type) {
   return S.applyAction(g, { op: 'place', pad, type });
 }
 function primaryPath(t, kind) {
-  if (kind === 'casual') return 0;
-  if (t.type === 'fact') return 1;
+  if (kind === 'casual' || kind === 'naive' || kind === 'lazy') return 0;
+  if (t.type === 'fact' || t.type === 'source' || t.type === 'arc') return 1;
   return 0;
 }
 function cheapest(g, kind, pred, primaryCap, allowSecondary) {
@@ -34,7 +34,7 @@ function cheapest(g, kind, pred, primaryCap, allowSecondary) {
       if (!best || c.cost < best.cost) best = { pad: t.pad, path, cost: c.cost };
     };
     consider(p, primaryCap);
-    if (allowSecondary && (kind === 'casual' || t.tiers[p] >= 4)) consider(s, 2);
+    if (allowSecondary && (kind !== 'strong' || t.tiers[p] >= 4)) consider(s, 2);
   }
   return best;
 }
@@ -46,13 +46,28 @@ function spendCheapest(g, kind, pred, primaryCap, allowSecondary) {
     S.applyAction(g, { op: 'upgrade', pad: u.pad, path: u.path });
   }
 }
+function maxOne(g, t, reserve, preferT4) {
+  let best = null;
+  for (const path of [0, 1]) {
+    const c = S.canUpgrade(g, t, path);
+    if (!c.ok || g.focus - c.cost < reserve) continue;
+    const other = 1 - path;
+    if (t.tiers[other] >= 3 && t.tiers[path] >= 2) continue;
+    const finishing = t.tiers[path] === 3;
+    if (preferT4 && !finishing) continue;
+    const score = finishing ? c.cost - 10000 : c.cost;
+    if (!best || score < best.score) best = { path, score };
+  }
+  if (!best) return false;
+  return S.applyAction(g, { op: 'upgrade', pad: t.pad, path: best.path });
+}
 
 const STRONG_BUILD = [
   [0, 'fact', 0], [1, 'source', 1], [3, 'note', 2], [2, 'fact', 4],
-  [4, 'arc', 6], [5, 'source', 8], [7, 'fact', 9], [6, 'boost', 10],
-  [8, 'note', 12], [9, 'arc', 13], [11, 'boost', 14], [10, 'source', 15],
-  [12, 'fact', 16], [13, 'arc', 17], [14, 'research', 18], [15, 'boost', 19],
-  [16, 'fact', 20], [17, 'source', 21],
+  [4, 'arc', 6], [5, 'source', 8], [6, 'note', 10], [7, 'fact', 12],
+  [8, 'arc', 16], [9, 'correction', 18], [10, 'redflag', 20], [11, 'verifier', 22],
+  [12, 'source', 26], [13, 'boost', 28], [14, 'fact', 34], [15, 'arc', 38],
+  [16, 'verifier', 42], [17, 'correction', 46],
 ];
 const CASUAL_BUILD = [
   [0, 'fact', 0], [1, 'source', 1], [3, 'note', 2], [2, 'arc', 5],
@@ -61,65 +76,60 @@ const CASUAL_BUILD = [
   [12, 'note', 30], [13, 'arc', 34], [14, 'research', 38],
   [9, 'correction', 22], [10, 'redflag', 30], [17, 'verifier', 36],
 ];
+const NAIVE_BUILD = [
+  [0, 'fact', 0], [1, 'source', 1], [3, 'note', 2], [2, 'arc', 5],
+  [4, 'fact', 7], [5, 'source', 9], [6, 'note', 11], [7, 'boost', 13],
+  [8, 'fact', 16], [9, 'arc', 19], [10, 'source', 22], [11, 'fact', 26],
+  [12, 'note', 30], [13, 'arc', 34], [14, 'research', 38],
+  [15, 'correction', 42], [16, 'redflag', 46], [17, 'verifier', 50],
+];
+const LAZY_BUILD = [
+  [0, 'fact', 0], [1, 'source', 1], [2, 'fact', 3], [3, 'note', 5],
+  [4, 'arc', 8], [5, 'fact', 11], [6, 'source', 14], [7, 'boost', 16],
+  [8, 'fact', 20], [9, 'arc', 24], [10, 'note', 28], [11, 'source', 32],
+  [12, 'fact', 38], [13, 'arc', 44], [14, 'research', 50],
+];
 
-function grow(g, t, reserve) {
-  const p = primaryPath(t, 'strong');
-  while (t.tiers[p] < 4) {
-    const c = S.canUpgrade(g, t, p);
-    if (!c.ok || g.focus - c.cost < reserve) break;
-    S.applyAction(g, { op: 'upgrade', pad: t.pad, path: p });
-  }
-  if (t.tiers[p] >= 4) {
-    while (t.tiers[1 - p] < 2) {
-      const c = S.canUpgrade(g, t, 1 - p);
-      if (!c.ok || g.focus - c.cost < reserve) break;
-      S.applyAction(g, { op: 'upgrade', pad: t.pad, path: 1 - p });
-    }
-  }
-}
 function spendStrong(g) {
   const w = g.wavesCleared;
-  const reserve = [24, 49, 74, 99].includes(w) ? 1500 : 0;
-  const core = [[0, 'fact'], [1, 'source'], [3, 'note'], [2, 'arc'], [4, 'fact'], [5, 'source'], [6, 'note'], [8, 'fact']];
-  for (const [pad, type] of core) place(g, pad, type);
-  if (w >= 11) place(g, 7, 'boost');
-  if (w >= 15) place(g, 11, 'boost');
-  if (w >= 42) place(g, 9, 'correction');
-  if (w >= 48) place(g, 10, 'redflag');
-  if (w >= 54) place(g, 13, 'verifier');
-  for (const t of g.towers) if (t.type === 'boost') grow(g, t, reserve);
-  for (const t of g.towers.filter((t) => core.some(([p]) => p === t.pad))) grow(g, t, reserve);
-  if (w >= 40) {
-    for (const t of g.towers) if (t.type === 'boost') grow(g, t, reserve);
-    for (const t of g.towers.filter((t) => core.some(([p]) => p === t.pad))) grow(g, t, reserve);
+  const strike = (S.ABILITIES && S.ABILITIES.orbital && S.ABILITIES.orbital.cost) || 1800;
+  const reserve = [24, 49, 74, 99].includes(w) ? strike : 0;
+  for (const [pad, type, when] of STRONG_BUILD) if (w >= when) place(g, pad, type);
+  for (const t of g.towers) {
+    if (t.type === 'fact' && t.tiers[1] < 1) {
+      const c = S.canUpgrade(g, t, 1);
+      if (c.ok) S.applyAction(g, { op: 'upgrade', pad: t.pad, path: 1 });
+    }
   }
-  if (w >= 51) {
-    for (const t of g.towers) grow(g, t, reserve);
-    if (w >= 51) {
-      if (w >= 68 && g.focus > reserve + 800) { place(g, 16, 'fact'); place(g, 17, 'arc'); place(g, 15, 'source'); place(g, 12, 'fact'); }
-      if (w >= 68 && g.towers.filter((t) => core.some(([p]) => p === t.pad)).every((t) => t.tiers[primaryPath(t, 'strong')] >= 3)) {
-        for (const [pad, type] of [[9, 'arc'], [10, 'source'], [13, 'note'], [14, 'research']]) {
-          if (g.focus > reserve + 800) place(g, pad, type);
-        }
+  const order = [...g.towers].sort((a, b) => (b.tiers[0] + b.tiers[1]) - (a.tiers[0] + a.tiers[1]));
+  let progressed = true;
+  while (progressed) {
+    progressed = false;
+    for (const t of order) if (maxOne(g, t, reserve, w >= 68)) progressed = true;
+  }
+  if (w >= 22 && typeof S.canUnlockPad === 'function') {
+    const a = S.canUnlockPad(g, 18);
+    if (a.ok && g.focus - a.cost >= reserve + 800) S.applyAction(g, { op: 'unlock', pad: 18 });
+    if (padOpen(g, 18) && !S.padTower(g, 18)) place(g, 18, 'note');
+  }
+  if (w >= 36 && typeof S.canUnlockPad === 'function') {
+    const b = S.canUnlockPad(g, 19);
+    if (b.ok && g.focus - b.cost >= reserve + 800) S.applyAction(g, { op: 'unlock', pad: 19 });
+    if (padOpen(g, 19) && !S.padTower(g, 19)) place(g, 19, 'arc');
+  }
+  if (w >= 55 && typeof S.canOverclock === 'function') {
+    for (const t of g.towers) {
+      while (true) {
+        const c = S.canOverclock(g, t);
+        if (!c.ok || g.focus - c.cost < reserve) break;
+        S.applyAction(g, { op: 'overclock', pad: t.pad });
       }
-      for (const t of g.towers) grow(g, t, reserve);
     }
-    if (typeof S.canUnlockPad === 'function' && g.towers.every((t) => isMaxed(t) || t.tiers[primaryPath(t, 'strong')] >= 4)) {
-      const a = S.canUnlockPad(g, 18);
-      if (a.ok && g.focus - a.cost >= reserve + 1000) S.applyAction(g, { op: 'unlock', pad: 18 });
-      if (padOpen(g, 18)) { place(g, 18, 'source'); const t = S.padTower(g, 18); if (t) grow(g, t, reserve); }
-      const b = S.canUnlockPad(g, 19);
-      if (w >= 55 && b.ok && g.focus - b.cost >= reserve + 1000) S.applyAction(g, { op: 'unlock', pad: 19 });
-      if (padOpen(g, 19)) { place(g, 19, 'fact'); const t = S.padTower(g, 19); if (t) grow(g, t, reserve); }
-    }
-    if (typeof S.canOverclock === 'function' && w >= 55) {
-      for (const t of g.towers) {
-        while (true) {
-          const c = S.canOverclock(g, t);
-          if (!c.ok || g.focus - c.cost < reserve) break;
-          S.applyAction(g, { op: 'overclock', pad: t.pad });
-        }
-      }
+  }
+  for (const t of g.towers) {
+    if (t.type === 'fact' || t.type === 'verifier' || t.type === 'source') {
+      const want = t.pad >= 14 ? 0 : 1;
+      if (t.target !== S.TARGET_MODES[want]) S.applyAction(g, { op: 'target', pad: t.pad, path: want });
     }
   }
 }
@@ -146,18 +156,63 @@ function spendCasual(g) {
     }
   }
 }
+function spendNaive(g) {
+  const w = g.wavesCleared;
+  for (const [pad, type, when] of NAIVE_BUILD) if (w >= when) place(g, pad, type);
+  if (w >= 22 && typeof S.canUnlockPad === 'function') {
+    const a = S.canUnlockPad(g, 18);
+    if (a.ok) S.applyAction(g, { op: 'unlock', pad: 18 });
+    if (padOpen(g, 18)) place(g, 18, 'fact');
+  }
+  if (w >= 36 && typeof S.canUnlockPad === 'function') {
+    const b = S.canUnlockPad(g, 19);
+    if (b.ok) S.applyAction(g, { op: 'unlock', pad: 19 });
+    if (padOpen(g, 19)) place(g, 19, 'arc');
+  }
+  spendCheapest(g, 'naive', null, w >= 28 ? 4 : 3, true);
+  if (w >= 62 && typeof S.canOverclock === 'function') {
+    for (const t of g.towers) {
+      while (true) {
+        const c = S.canOverclock(g, t);
+        if (!c.ok) break;
+        S.applyAction(g, { op: 'overclock', pad: t.pad });
+      }
+    }
+  }
+}
+function spendLazy(g) {
+  const w = g.wavesCleared;
+  for (const [pad, type, when] of LAZY_BUILD) if (w >= when) place(g, pad, type);
+  let n = 0;
+  while (n++ < 8) {
+    let best = null;
+    for (const t of g.towers) {
+      for (const path of [0, 1]) {
+        const cap = path === 0 ? (w >= 40 ? 3 : 2) : (w >= 50 ? 2 : 1);
+        if (t.tiers[path] >= cap) continue;
+        const c = S.canUpgrade(g, t, path);
+        if (!c.ok) continue;
+        if (!best || c.cost < best.cost) best = { pad: t.pad, path, cost: c.cost };
+      }
+    }
+    if (!best) break;
+    S.applyAction(g, { op: 'upgrade', pad: best.pad, path: best.path });
+  }
+}
 function maybeAbility(g, kind) {
   if (kind !== 'strong' || typeof S.canAbility !== 'function' || g.phase !== 'wave') return;
   if (g.lives <= 90) {
     const c = S.canAbility(g, 'repair');
     if (c.ok) S.applyAction(g, { op: 'ability', type: 'repair' });
   }
-  const danger = g.enemies.some((e) => S.ENEMIES[e.type].boss) || g.enemies.length >= 14;
-  if (!danger) return;
+  const boss = g.enemies.some((e) => S.ENEMIES[e.type].boss);
+  if (!boss && g.livesLostThisWave < 6) return;
   const emp = S.canAbility(g, 'emp');
   if (emp.ok) S.applyAction(g, { op: 'ability', type: 'emp' });
-  const orb = S.canAbility(g, 'orbital');
-  if (orb.ok) S.applyAction(g, { op: 'ability', type: 'orbital' });
+  if (boss) {
+    const orb = S.canAbility(g, 'orbital');
+    if (orb.ok) S.applyAction(g, { op: 'ability', type: 'orbital' });
+  }
 }
 
 function snapshot(g, earned, spent, startLives) {
@@ -168,9 +223,16 @@ function snapshot(g, earned, spent, startLives) {
   };
 }
 
+function spendFor(kind) {
+  if (kind === 'strong') return spendStrong;
+  if (kind === 'casual') return spendCasual;
+  if (kind === 'naive') return spendNaive;
+  return spendLazy;
+}
+
 function runBot(seed, kind, maxWave) {
   const g = S.createGame({ seed, mode: 'free' });
-  const spend = kind === 'strong' ? spendStrong : spendCasual;
+  const spend = spendFor(kind);
   const snaps = {};
   let earned = S.START_FOCUS, spent = 0, lastFocus = g.focus;
   const startLives = g.lives;
@@ -181,7 +243,7 @@ function runBot(seed, kind, maxWave) {
   };
   spend(g); track();
   let guard = 0;
-  while (g.phase !== 'lost' && guard++ < 2500000) {
+  while (g.phase !== 'lost' && guard++ < 8000000) {
     if (g.phase === 'won') {
       if (!snaps[100]) snaps[100] = snapshot(g, earned, spent, startLives);
       if (maxWave <= 100) break;
@@ -214,9 +276,9 @@ function avg(rows, fn) {
 }
 
 const seeds = (process.argv[3] || '1,7,42,99,123,2026').split(',').map(Number);
-const maxWave = Number(process.argv[4] || 130);
+const maxWave = Number(process.argv[4] || 100);
 console.log('sim', S.SIM_VERSION, 'seeds', seeds.join(','), 'maxWave', maxWave);
-for (const kind of ['strong', 'casual']) {
+for (const kind of ['strong', 'casual', 'naive', 'lazy']) {
   const rows = seeds.map((seed) => runBot(seed, kind, maxWave));
   console.log('\n==', kind, '==');
   for (const r of rows) {
@@ -224,7 +286,7 @@ for (const kind of ['strong', 'casual']) {
     console.log(`seed ${r.seed} clear ${r.cleared} ${r.phase} lives ${r.lives} lost ${r.livesLost} unspent ${r.focus} earned ${r.earned} spent ${r.spent} maxed ${r.maxed} oc ${r.oc} pads ${r.pads}`);
     console.log(' ', [50, 75, 80, 100, 130].map(s).join(' | '));
   }
-  console.log('avg clear', avg(rows, (r) => r.cleared), 'avg lost', avg(rows, (r) => r.livesLost), 'avg unspent', avg(rows, (r) => r.focus), 'avg earned', avg(rows, (r) => r.earned), 'avg spent', avg(rows, (r) => r.spent));
+  console.log('avg clear', avg(rows, (r) => r.cleared), 'avg lost', avg(rows, (r) => r.livesLost), 'avg unspent', avg(rows, (r) => r.focus), 'avg earned', avg(rows, (r) => r.earned), 'avg spent', avg(rows, (r) => r.spent), 'wins', rows.filter((r) => r.phase === 'won').length + '/' + rows.length);
   for (const w of [50, 75, 80, 100, 130]) {
     console.log('avg W' + w, 'unspent', avg(rows, (r) => r.snaps[w] && r.snaps[w].focus), 'earned', avg(rows, (r) => r.snaps[w] && r.snaps[w].earned), 'spent', avg(rows, (r) => r.snaps[w] && r.snaps[w].spent), 'lives', avg(rows, (r) => r.snaps[w] && r.snaps[w].lives));
   }
