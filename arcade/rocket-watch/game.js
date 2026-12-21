@@ -22,13 +22,17 @@ const TOWER_ROLE = {
   boost: 'Boosts nearby towers, adds Focus',
   research: 'Generates Focus, does not attack',
   arc: 'Chain lightning to several foes',
+  correction: 'Burns armor and high HP foes',
+  redflag: 'Marks foes and strips armor',
+  verifier: 'Long range railgun, sees hidden',
 };
-const TOWER_ACCENT = { fact: '#31D1C6', source: '#B39DFF', note: '#34D399', boost: '#F5C542', research: '#FB923C', arc: '#38BDF8' };
+const TOWER_ACCENT = { fact: '#31D1C6', source: '#B39DFF', note: '#34D399', boost: '#F5C542', research: '#FB923C', arc: '#38BDF8', correction: '#FB923C', redflag: '#F87171', verifier: '#A3E635' };
 const TOWER_RING = TOWER_ACCENT;
 const UNIT_SCALE = 1.18;
 const ENEMY_EDGE = {
   whisper: '#FFD2CD', rumor: COL.pink, noise: COL.coral, fud: COL.coral, spam: COL.pink, headline: COL.pink,
   echo: COL.coral, deepfake: COL.pink, drumbeat: COL.coral, echochamber: COL.coral, juggernaut: COL.pink, blackout: COL.coral,
+  botnet: '#F87171', astroturf: '#34D399', ragebait: '#FB923C', firewall: '#F5B942', copycat: '#C084FC', copydecoy: '#E9D5FF',
 };
 const BODY = '#223E48';
 
@@ -47,11 +51,16 @@ let ghostPad = -1;           // pad previewed for placement
 let hoverPad = -1;
 let inspectPad = -1;
 let unlockPad = -1;
+let movingPad = -1;
 let staleSaveNotice = '';
 let drag = null;             // { type, x, y, pointerId, moved, fromDock }
 let particles = [];
 let floats = [];
 let rings = [];
+let towerVis = {};
+let visClock = 0;
+let lastVisTs = 0;
+let holdFrame = false;
 let shake = 0;
 let bannerTimer = 0;
 let toastTimer = 0;
@@ -120,7 +129,7 @@ function loadSave() {
     const o = JSON.parse(raw);
     if (!o || typeof o !== "object" || o.v !== S.SIM_VERSION) {
       discardSave();
-      staleSaveNotice = 'Your previous run was from an older version and could not be resumed.';
+      staleSaveNotice = 'Your previous run was from an older version and could not be resumed. Start a new run to continue.';
       return null;
     }
     if (!o || typeof o !== 'object' || typeof o.state !== 'string') { discardSave(); return null; }
@@ -172,10 +181,51 @@ function refreshTitle() {
 const SPRITE_FILES = {
   fact: 'tower-fact-check', fact4: 'tower-fact-check-t4', source: 'tower-primary-source', source4: 'tower-primary-source-t4',
   note: 'tower-community-note', note4: 'tower-community-note-t4', boost: 'tower-signal-booster', boost4: 'tower-signal-booster-t4', research: 'tower-research-desk', research4: 'tower-research-desk-t4', arc: 'tower-signal-arc', arc4: 'tower-signal-arc-t4',
+  correction: 'tower-correction-notice', correction4: 'tower-correction-notice-t4', redflag: 'tower-red-flag-desk', redflag4: 'tower-red-flag-desk-t4', verifier: 'tower-source-verifier', verifier4: 'tower-source-verifier-t4',
+  factBase: 'tower-fact-check-base', factTurret: 'tower-fact-check-turret', factTurretFire: 'tower-fact-check-turret-fire',
+  fact4Base: 'tower-fact-check-t4-base', fact4Turret: 'tower-fact-check-t4-turret', fact4TurretFire: 'tower-fact-check-t4-turret-fire',
+  sourceBase: 'tower-primary-source-base', sourceTurret: 'tower-primary-source-turret', sourceTurretFire: 'tower-primary-source-turret-fire',
+  source4Base: 'tower-primary-source-t4-base', source4Turret: 'tower-primary-source-t4-turret', source4TurretFire: 'tower-primary-source-t4-turret-fire',
+  noteFire: 'tower-community-note-fire', note4Fire: 'tower-community-note-t4-fire',
+  boostFire: 'tower-signal-booster-fire', boost4Fire: 'tower-signal-booster-t4-fire',
+  researchFire: 'tower-research-desk-fire', research4Fire: 'tower-research-desk-t4-fire',
+  arcFire: 'tower-signal-arc-fire', arc4Fire: 'tower-signal-arc-t4-fire',
+  correctionBase: 'tower-correction-notice-base', correctionTurret: 'tower-correction-notice-turret', correctionTurretFire: 'tower-correction-notice-turret-fire',
+  correction4Base: 'tower-correction-notice-t4-base', correction4Turret: 'tower-correction-notice-t4-turret', correction4TurretFire: 'tower-correction-notice-t4-turret-fire',
+  verifierBase: 'tower-source-verifier-base', verifierTurret: 'tower-source-verifier-turret', verifierTurretFire: 'tower-source-verifier-turret-fire',
+  verifier4Base: 'tower-source-verifier-t4-base', verifier4Turret: 'tower-source-verifier-t4-turret', verifier4TurretFire: 'tower-source-verifier-t4-turret-fire',
+  redflagFire: 'tower-red-flag-desk-fire', redflag4Fire: 'tower-red-flag-desk-t4-fire',
   noise: 'enemy-noise', fud: 'enemy-fud-cloud', headline: 'enemy-fake-headline', echo: 'enemy-echo', deepfake: 'enemy-deepfake',
+  botnet: 'enemy-botnet-swarm', astroturf: 'enemy-astroturf-shield', ragebait: 'enemy-rage-bait', firewall: 'enemy-firewall', copycat: 'enemy-copycat', copydecoy: 'enemy-copycat',
   drumbeat: 'boss-w25-drumbeat', echochamber: 'boss-w50-echo-chamber', juggernaut: 'boss-w75-deepfake-juggernaut', blackout: 'boss-w100-blackout-signal',
   rocket: 'rocket-base', hero: 'title-hero',
 };
+// Pixel coordinates from the firing pack manifest (256x256 PNG space).
+const FIRE_ART = {
+  fact: { mode: 'turret', base: 'factBase', turret: 'factTurret', turretFire: 'factTurretFire', basePivot: [128, 113], turretPivot: [128, 128], muzzles: [[220, 128]] },
+  fact4: { mode: 'turret', base: 'fact4Base', turret: 'fact4Turret', turretFire: 'fact4TurretFire', basePivot: [128, 113], turretPivot: [128, 128], muzzles: [[220, 111], [220, 141]] },
+  source: { mode: 'turret', base: 'sourceBase', turret: 'sourceTurret', turretFire: 'sourceTurretFire', basePivot: [128, 113], turretPivot: [128, 128], muzzles: [[220, 128]] },
+  source4: { mode: 'turret', base: 'source4Base', turret: 'source4Turret', turretFire: 'source4TurretFire', basePivot: [128, 112], turretPivot: [128, 128], muzzles: [[220, 111], [220, 143]] },
+  note: { mode: 'frame2', fire: 'noteFire', emitter: [128, 20] },
+  note4: { mode: 'frame2', fire: 'note4Fire', emitter: [126, 19] },
+  boost: { mode: 'frame2', fire: 'boostFire', emitter: [128, 60] },
+  boost4: { mode: 'frame2', fire: 'boost4Fire', emitter: [129, 34] },
+  research: { mode: 'frame2', fire: 'researchFire', emitter: [127, 19] },
+  research4: { mode: 'frame2', fire: 'research4Fire', emitter: [125, 19] },
+  arc: { mode: 'frame2', fire: 'arcFire', emitter: [128, 40] },
+  arc4: { mode: 'frame2', fire: 'arc4Fire', emitter: [128, 34] },
+  correction: { mode: 'turret', base: 'correctionBase', turret: 'correctionTurret', turretFire: 'correctionTurretFire', basePivot: [128, 113], turretPivot: [128, 128], muzzles: [[226, 128]] },
+  correction4: { mode: 'turret', base: 'correction4Base', turret: 'correction4Turret', turretFire: 'correction4TurretFire', basePivot: [128, 113], turretPivot: [128, 128], muzzles: [[218, 111], [218, 143]] },
+  verifier: { mode: 'turret', base: 'verifierBase', turret: 'verifierTurret', turretFire: 'verifierTurretFire', basePivot: [128, 113], turretPivot: [128, 128], muzzles: [[250, 128]] },
+  verifier4: { mode: 'turret', base: 'verifier4Base', turret: 'verifier4Turret', turretFire: 'verifier4TurretFire', basePivot: [128, 113], turretPivot: [128, 128], muzzles: [[246, 112], [246, 140]] },
+  redflag: { mode: 'frame2', fire: 'redflagFire', emitter: [128, 24] },
+  redflag4: { mode: 'frame2', fire: 'redflag4Fire', emitter: [128, 30] },
+};
+const FIRE_MS = { turret: 90, note: 120, research: 120, arc: 120, boost: 160, redflag: 120 };
+const FLASH_MS = 80;
+const RECOIL_KICK_MS = 60;
+const RECOIL_BACK_MS = 120;
+const RECOIL_PX = 3;
 const SPR = {};
 let spritesLoaded = 0;
 const spriteReady = (k) => SPR[k] && SPR[k].complete && SPR[k].naturalWidth > 0;
@@ -189,6 +239,195 @@ for (const [k, f] of Object.entries(SPRITE_FILES)) {
 function redrawIcons() {
   document.querySelectorAll('.tower-card').forEach((b) => drawTowerIcon(b.querySelector('canvas'), b.dataset.tower));
 }
+function towerArtKey(type, tiers) {
+  return (Math.max(tiers[0] || 0, tiers[1] || 0) >= 3) ? type + '4' : type;
+}
+function towerDrawSize(type, tkey, sc) {
+  let size = 43 * UNIT_SCALE * sc * (tkey.endsWith('4') ? 1.06 : 1);
+  if ((type === 'research' || type === 'arc') && sc <= 1.2) size *= (window.innerWidth < 900 ? 1.16 : 1.08);
+  return size;
+}
+function lerpAngle(a, b, t) {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+}
+function ensureVis(pad) {
+  if (!towerVis[pad]) towerVis[pad] = { aim: 0, fireUntil: 0, flashUntil: 0, recoilAt: -1e9, muzzle: 0, pulseUntil: 0 };
+  return towerVis[pad];
+}
+function fireArtReady(tkey) {
+  const art = FIRE_ART[tkey];
+  if (!art) return false;
+  if (art.mode === 'turret') return spriteReady(art.base) && spriteReady(art.turret) && spriteReady(art.turretFire);
+  return spriteReady(art.fire);
+}
+function recoilOffset(vis, now) {
+  if (reduceMotion) return 0;
+  const elapsed = now - vis.recoilAt;
+  if (elapsed < 0) return 0;
+  if (elapsed < RECOIL_KICK_MS) {
+    const t = elapsed / RECOIL_KICK_MS;
+    return RECOIL_PX * (1 - (1 - t) * (1 - t));
+  }
+  if (elapsed < RECOIL_KICK_MS + RECOIL_BACK_MS) {
+    const t = (elapsed - RECOIL_KICK_MS) / RECOIL_BACK_MS;
+    return RECOIL_PX * (1 - t) * (1 - t);
+  }
+  return 0;
+}
+function spriteAnchor(cx, cy, size) {
+  return [cx, cy - size * 0.04];
+}
+function pngToWorld(ax, ay, size, px, py) {
+  const k = size / 256;
+  return [ax + (px - 128) * k, ay + (py - 128) * k];
+}
+function turretWorld(t, vis, now) {
+  const tkey = towerArtKey(t.type, t.tiers);
+  const art = FIRE_ART[tkey];
+  const [px, py] = S.PADS[t.pad];
+  const size = towerDrawSize(t.type, tkey, 1);
+  const [ax, ay] = spriteAnchor(px, py, size);
+  const k = size / 256;
+  const recoil = recoilOffset(vis, now);
+  const tx = ax + (art.basePivot[0] - art.turretPivot[0]) * k - Math.cos(vis.aim) * recoil;
+  const ty = ay + (art.basePivot[1] - art.turretPivot[1]) * k - Math.sin(vis.aim) * recoil;
+  return { tkey, art, size, ax, ay, tx, ty, k };
+}
+function muzzleWorld(t, vis, now, idx) {
+  const tw = turretWorld(t, vis, now);
+  const m = tw.art.muzzles[idx % tw.art.muzzles.length];
+  const lx = (m[0] - tw.art.turretPivot[0]) * tw.k;
+  const ly = (m[1] - tw.art.turretPivot[1]) * tw.k;
+  const c = Math.cos(vis.aim), s = Math.sin(vis.aim);
+  return [tw.tx + lx * c - ly * s, tw.ty + lx * s + ly * c];
+}
+function emitterWorld(t) {
+  const tkey = towerArtKey(t.type, t.tiers);
+  const art = FIRE_ART[tkey];
+  const [px, py] = S.PADS[t.pad];
+  const size = towerDrawSize(t.type, tkey, 1);
+  const [ax, ay] = spriteAnchor(px, py, size);
+  if (!art || !art.emitter) return [px, py];
+  return pngToWorld(ax, ay, size, art.emitter[0], art.emitter[1]);
+}
+function padFromShotXY(x, y) {
+  const px = x / S.FP, py = y / S.FP;
+  for (let i = 0; i < S.PADS.length; i++) {
+    if (S.PADS[i][0] === px && S.PADS[i][1] === py) return i;
+  }
+  return -1;
+}
+function shotOriginWorld(s) {
+  const x0 = s.k === 'arc' ? s.pts[0][0] : s.x0;
+  const y0 = s.k === 'arc' ? s.pts[0][1] : s.y0;
+  const pad = padFromShotXY(x0, y0);
+  const t = pad >= 0 && g ? S.padTower(g, pad) : null;
+  if (!t) return [x0 / S.FP, y0 / S.FP];
+  const vis = ensureVis(t.pad);
+  const tkey = towerArtKey(t.type, t.tiers);
+  const art = FIRE_ART[tkey];
+  if (art && art.mode === 'turret' && fireArtReady(tkey)) return muzzleWorld(t, vis, visClock, vis.muzzle);
+  if (art && art.mode === 'frame2') return emitterWorld(t);
+  return [x0 / S.FP, y0 / S.FP];
+}
+function triggerTowerAct(pad, kind) {
+  const t = g && S.padTower(g, pad);
+  if (!t) return;
+  const vis = ensureVis(pad);
+  const tkey = towerArtKey(t.type, t.tiers);
+  const art = FIRE_ART[tkey];
+  const now = visClock;
+  if (art && art.mode === 'turret') {
+    vis.fireUntil = now + FIRE_MS.turret;
+    vis.flashUntil = now + FLASH_MS;
+    vis.recoilAt = now;
+    vis.muzzle = art.muzzles.length > 1 ? (vis.muzzle + 1) % art.muzzles.length : 0;
+  } else {
+    const dur = FIRE_MS[t.type] || 120;
+    vis.fireUntil = now + dur;
+    vis.pulseUntil = now + dur;
+  }
+  vis.kind = kind || t.type;
+}
+function sparkFrom(x, y, color, n) {
+  const count = reduceMotion ? Math.min(2, n) : n;
+  for (let i = 0; i < count; i++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.4;
+    const sp = 0.6 + Math.random() * 1.1;
+    particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 16, max: 16, c: color });
+  }
+}
+function updateTowerAim(ts) {
+  if (!g) return;
+  const dt = lastVisTs ? Math.min(50, ts - lastVisTs) : 16;
+  lastVisTs = ts;
+  const k = reduceMotion ? 1 : 1 - Math.exp(-dt / 68);
+  for (const t of g.towers) {
+    const vis = ensureVis(t.pad);
+    let target = vis.aim;
+    if (t.aim) {
+      const e = g.enemies.find((q) => q.id === t.aim);
+      if (e) {
+        const [px, py] = S.PADS[t.pad];
+        const [ex, ey] = S.enemyXY(e);
+        target = Math.atan2(ey - py, ex - px);
+      }
+    }
+    vis.aim = lerpAngle(vis.aim, target, k);
+  }
+}
+function drawTurretSprite(x, key, cx, cy, size, aim) {
+  if (!spriteReady(key)) return false;
+  x.save();
+  x.translate(cx, cy);
+  x.rotate(aim);
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  if ('filter' in x) x.filter = 'contrast(1.14) brightness(1.10) saturate(1.10)';
+  x.drawImage(SPR[key], -size / 2, -size / 2, size, size);
+  if ('filter' in x) x.filter = 'none';
+  x.restore();
+  return true;
+}
+function drawMuzzleFlash(x, mx, my, aim, color, age) {
+  const p = Math.max(0, 1 - age / FLASH_MS);
+  if (p <= 0) return;
+  x.save();
+  x.translate(mx, my);
+  x.rotate(aim);
+  const glow = x.createRadialGradient(0, 0, 0, 0, 0, 9);
+  glow.addColorStop(0, 'rgba(255,255,255,' + (0.95 * p).toFixed(2) + ')');
+  glow.addColorStop(0.35, color);
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  x.globalAlpha = p;
+  x.fillStyle = glow;
+  x.beginPath(); x.arc(0, 0, 9, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#FFFFFF';
+  x.beginPath(); x.moveTo(7.5, 0); x.lineTo(1.2, 1.6); x.lineTo(0, 0); x.lineTo(1.2, -1.6); x.closePath(); x.fill();
+  x.strokeStyle = color; x.lineWidth = 1.2;
+  x.beginPath(); x.moveTo(0, 0); x.lineTo(10 * p + 3, 0); x.stroke();
+  x.restore();
+}
+function drawEmitterPulse(x, type, ex, ey, age, dur) {
+  const p = Math.max(0, 1 - age / dur);
+  if (p <= 0) return;
+  const col = TOWER_ACCENT[type] || COL.bright;
+  x.save();
+  const glow = x.createRadialGradient(ex, ey, 0, ex, ey, 11);
+  glow.addColorStop(0, 'rgba(255,255,255,' + (0.85 * p).toFixed(2) + ')');
+  glow.addColorStop(0.4, col);
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  x.globalAlpha = 0.9 * p;
+  x.fillStyle = glow;
+  x.beginPath(); x.arc(ex, ey, 11, 0, Math.PI * 2); x.fill();
+  x.globalAlpha = 0.7 * p;
+  x.strokeStyle = col; x.lineWidth = 1.6;
+  x.beginPath(); x.arc(ex, ey, 4 + (1 - p) * 10, 0, Math.PI * 2); x.stroke();
+  x.restore();
+}
+
 function spr(x, key, cx, cy, size, alpha) {
   const im = SPR[key];
   if (!spriteReady(key)) return false;
@@ -304,8 +543,9 @@ function resumeRun() {
 function beginPlay() {
   screen = 'play';
   $('title').hidden = true; $('play').hidden = false; $('overlay').hidden = true;
-  paused = false; selectedType = null; ghostPad = -1; inspectPad = -1; unlockPad = -1; drag = null;
+  paused = false; selectedType = null; ghostPad = -1; inspectPad = -1; unlockPad = -1; movingPad = -1; drag = null;
   particles = []; floats = []; rings = []; acc = 0; lastTs = 0; lostShown = false;
+  towerVis = {}; visClock = 0; lastVisTs = 0;
   lastCleared = g.wavesCleared;
   clearBanner();
   $('toast').hidden = true; toastTimer = 0;
@@ -329,6 +569,7 @@ function act(a) {
     if (a.op === 'place') audio.place();
     if (a.op === 'upgrade') audio.upgrade();
     if (a.op === 'recycle') audio.recycle();
+    if (a.op === 'move') audio.place();
     if (a.op === 'overclock' || a.op === 'unlock' || a.op === 'ability') audio.upgrade();
     if (a.op === 'start') { audio.wave(); if (S.isBossWave(g.wave)) { audio.boss(); showBanner(bossName(g.wave), 'Wave ' + g.wave + ' boss'); } }
   }
@@ -359,11 +600,29 @@ function drainEvents() {
     } else if (e.k === 'leak') {
       audio.leak(); shake = reduceMotion ? 0 : 6;
     } else if (e.k === 'note') {
-      const [px, py] = S.PADS[e.pad]; rings.push({ x: px, y: py, r: 8, max: e.r, life: 18, c: COL.emerald });
+      const t = S.padTower(g, e.pad);
+      const [px, py] = t ? emitterWorld(t) : S.PADS[e.pad];
+      rings.push({ x: px, y: py, r: 8, max: e.r, life: 18, c: COL.emerald });
+    } else if (e.k === 'flag') {
+      const t = S.padTower(g, e.pad);
+      const [px, py] = t ? emitterWorld(t) : S.PADS[e.pad];
+      rings.push({ x: px, y: py, r: 8, max: e.r, life: 18, c: '#F87171' });
     } else if (e.k === 'pulse') {
-      const [px, py] = S.PADS[e.pad]; rings.push({ x: px, y: py, r: 8, max: e.r, life: 22, c: COL.bright });
+      const t = S.padTower(g, e.pad);
+      const [px, py] = t ? emitterWorld(t) : S.PADS[e.pad];
+      rings.push({ x: px, y: py, r: 8, max: e.r, life: 22, c: COL.bright });
+      triggerTowerAct(e.pad, 'pulse');
     } else if (e.k === 'fire') {
       audio.fire(e.type);
+      if (e.pad != null) triggerTowerAct(e.pad, 'fire');
+    } else if (e.k === 'trickle') {
+      const t = S.padTower(g, e.pad);
+      triggerTowerAct(e.pad, 'trickle');
+      if (t) {
+        const [px, py] = emitterWorld(t);
+        floats.push({ x: px, y: py - 6, text: '+' + e.amount, life: 42, c: '#FBBF24' });
+        sparkFrom(px, py, '#FB923C', 5);
+      }
     } else if (e.k === 'place') {
       const [px, py] = S.PADS[e.pad]; rings.push({ x: px, y: py, r: 4, max: 30, life: 16, c: TOWER_ACCENT[e.type] });
       } else if (e.k === 'upgrade') {
@@ -382,10 +641,17 @@ function drainEvents() {
     } else if (e.k === 'waveclear') {
       floats.push({ x: S.WORLD_W / 2, y: S.WORLD_H / 2, text: '+' + e.income + ' Focus', life: 80, c: COL.gold, big: true });
       for (const t of g.towers) if (t.type === 'research') {
-        const [px, py] = S.PADS[t.pad];
+        const [px, py] = emitterWorld(t);
         const inc = S.towerStats(t).income;
-        floats.push({ x: px, y: py - 22, text: '+' + inc + ' Focus', life: 80, c: '#FBBF24' });
+        floats.push({ x: px, y: py - 10, text: '+' + inc + ' Focus', life: 80, c: '#FBBF24' });
         rings.push({ x: px, y: py, r: 6, max: 30, life: 26, c: '#FB923C' });
+        sparkFrom(px, py, '#FB923C', 8);
+        triggerTowerAct(t.pad, 'payout');
+      }
+      for (const t of g.towers) if (t.type === 'boost') {
+        const [px, py] = emitterWorld(t);
+        sparkFrom(px, py, COL.gold, 5);
+        triggerTowerAct(t.pad, 'payout');
       }
     }
   }
@@ -575,12 +841,25 @@ function syncPlaceBar() {
   $('placeState').classList.toggle('bad', ghostPad >= 0 && !v.ok);
   $('btnPlace').disabled = !v.ok;
 }
-function pips(tier) { let s = ''; for (let i = 0; i < 4; i++) s += '<i class="' + (i < tier ? 'on' : '') + '"></i>'; return s; }
+function pips(tier, lockFrom) {
+  let s = '';
+  for (let i = 0; i < 4; i++) {
+    const cls = [];
+    if (i < tier) cls.push('on');
+    if (lockFrom != null && i >= lockFrom) cls.push('locked');
+    s += '<i class="' + cls.join(' ') + '"></i>';
+  }
+  return s;
+}
+function towerCanAffordUpgrade(t) {
+  if (!t || !g) return false;
+  return S.canUpgrade(g, t, 0).ok || S.canUpgrade(g, t, 1).ok || S.canOverclock(g, t).ok;
+}
 function syncInspect() {
   const box = $('inspect');
   const panel = $('panel');
   const t = inspectPad >= 0 ? S.padTower(g, inspectPad) : null;
-  if (!t) { box.hidden = true; panel.classList.remove('inspecting'); if (inspectPad >= 0) inspectPad = -1; return; }
+  if (!t) { box.hidden = true; panel.classList.remove('inspecting'); if (inspectPad >= 0) inspectPad = -1; movingPad = -1; return; }
   box.hidden = false; panel.classList.add('inspecting');
   const def = S.TOWERS[t.type];
   $('inspectName').textContent = def.name;
@@ -589,10 +868,22 @@ function syncInspect() {
   for (let p = 0; p < 2; p++) {
     const path = def.paths[p];
     const tier = t.tiers[p];
+    const other = t.tiers[1 - p];
+    const capped = other >= 3;
     $('pathName' + p).textContent = path.name;
-    $('pathTier' + p).innerHTML = pips(tier);
+    $('pathTier' + p).innerHTML = pips(tier, capped ? 2 : null);
     const btn = $('btnUp' + p);
     if (tier >= 4) { $('pathDesc' + p).textContent = path.tiers[3].name + ': max tier'; btn.textContent = 'Max Tier'; btn.disabled = true; btn.classList.remove('can'); continue; }
+    if (capped && tier >= 2) {
+      $('pathDesc' + p).innerHTML = '';
+      const lock = document.createElement('div');
+      lock.className = 'path-lock';
+      lock.textContent = 'Crosspath locked at tier 2. Raise the other path or keep this one at 2.';
+      $('pathDesc' + p).appendChild(lock);
+      btn.textContent = 'Crosspath stops at tier 2';
+      btn.disabled = true; btn.classList.remove('can');
+      continue;
+    }
     const next = path.tiers[tier];
     $('pathDesc' + p).textContent = next.name + ': ' + next.desc;
     const c = S.canUpgrade(g, t, p);
@@ -604,18 +895,25 @@ function syncInspect() {
     btn.disabled = !c.ok;
     btn.classList.toggle('can', c.ok);
   }
+  const moveBtn = $('btnMove');
+  const moveCost = g.phase === 'wave' ? S.MOVE_FEE : 0;
+  moveBtn.textContent = movingPad === t.pad ? 'Tap a free pad' : (moveCost ? 'Move ' + moveCost + ' Focus' : 'Move');
+  moveBtn.classList.toggle('armed', movingPad === t.pad);
+  moveBtn.disabled = g.phase !== 'build' && g.phase !== 'wave';
   $('btnRecycle').textContent = 'Recycle for ' + S.recycleValue(t, g) + ' Focus';
   const ocBtn = $('btnOverclock');
   const oc = S.canOverclock(g, t);
-  if (!S.isTowerMaxed(t) && !(t.oc > 0)) { ocBtn.hidden = true; }
-  else {
-    ocBtn.hidden = false;
-    if ((t.oc || 0) >= 3) { ocBtn.textContent = 'Overclock maxed'; ocBtn.disabled = true; ocBtn.classList.remove('can'); }
-    else {
-      ocBtn.textContent = 'Overclock ' + ((t.oc || 0) + 1) + '/3  ' + oc.cost + ' Focus';
-      ocBtn.disabled = !oc.ok;
-      ocBtn.classList.toggle('can', oc.ok);
-    }
+  ocBtn.hidden = false;
+  if (!S.isTowerMaxed(t)) {
+    ocBtn.textContent = 'Max tower (4/2) to unlock';
+    ocBtn.disabled = true;
+    ocBtn.classList.remove('can');
+  } else if ((t.oc || 0) >= 3) {
+    ocBtn.textContent = 'Overclock maxed'; ocBtn.disabled = true; ocBtn.classList.remove('can');
+  } else {
+    ocBtn.textContent = 'Overclock ' + ((t.oc || 0) + 1) + '/3  ' + oc.cost + ' Focus';
+    ocBtn.disabled = !oc.ok;
+    ocBtn.classList.toggle('can', oc.ok);
   }
 }
 
@@ -640,7 +938,7 @@ function syncAbilities() {
     meta.textContent = cd > 0 ? Math.ceil(cd / 60) + 's' : S.ABILITIES[id].cost + ' Focus';
     btn.disabled = !c.ok;
     btn.classList.toggle('ready', c.ok);
-    btn.title = S.ABILITIES[id].name + (c.ok ? '' : ' — ' + c.why);
+    btn.title = S.ABILITIES[id].name + (c.ok ? '' : ': ' + c.why);
   }
 }
 
@@ -674,13 +972,90 @@ function drawTowerRing(x, type, cx, cy, size, sc) {
   x.restore();
 }
 
+function drawTowerBadges(x, cx, cy, size, sc, tiers) {
+  const total = (tiers[0] || 0) + (tiers[1] || 0);
+  if (total > 0) {
+    const n = total; const w = 4.6 * sc;
+    for (let i = 0; i < n; i++) {
+      const px = cx - ((n - 1) * w) / 2 + i * w;
+      const py = cy + size * 0.46;
+      x.beginPath(); x.fillStyle = '#020A0D'; x.arc(px, py, 2.3 * sc, 0, Math.PI * 2); x.fill();
+      x.beginPath();
+      x.fillStyle = i < (tiers[0] || 0) ? '#F5B942' : '#D6FFFB';
+      x.arc(px, py, 1.8 * sc, 0, Math.PI * 2);
+      x.fill();
+    }
+  }
+  const top = Math.max(tiers[0] || 0, tiers[1] || 0);
+  if (top >= 3) {
+    x.save();
+    x.strokeStyle = 'rgba(245,185,66,.9)'; x.lineWidth = Math.max(1.2, 1.5 * sc);
+    x.beginPath(); x.ellipse(cx, cy + size * 0.33, size * 0.42, size * 0.16, 0, 0, Math.PI * 2); x.stroke();
+    x.restore();
+  }
+}
+function drawLiveTower(x, t, cx, cy) {
+  const tkey = towerArtKey(t.type, t.tiers);
+  const vis = ensureVis(t.pad);
+  const now = visClock;
+  const firing = now < vis.fireUntil;
+  if (!fireArtReady(tkey) || !spriteReady(tkey)) {
+    drawTowerShape(x, t.type, cx, cy, 1, vis.aim, t.tiers);
+    return;
+  }
+  const top = Math.max(t.tiers[0] || 0, t.tiers[1] || 0);
+  const size = towerDrawSize(t.type, tkey, 1);
+  const acc = TOWER_ACCENT[t.type];
+  x.save();
+  x.fillStyle = 'rgba(0,0,0,.42)'; x.beginPath(); x.ellipse(cx, cy + size * 0.36, size * 0.38, size * 0.13, 0, 0, Math.PI * 2); x.fill();
+  x.restore();
+  drawTowerRing(x, t.type, cx, cy, size, 1);
+  if (top >= 3) {
+    x.save();
+    const a = 0.12 + top * 0.04;
+    const grd = x.createRadialGradient(cx, cy + size * 0.2, 2, cx, cy + size * 0.2, size * 0.52);
+    grd.addColorStop(0, 'rgba(245,185,66,' + (a + 0.10).toFixed(2) + ')');
+    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = grd; x.beginPath(); x.arc(cx, cy + size * 0.2, size * 0.52, 0, Math.PI * 2); x.fill();
+    x.restore();
+  }
+  const art = FIRE_ART[tkey];
+  if (art.mode === 'turret') {
+    const [ax, ay] = spriteAnchor(cx, cy, size);
+    drawSpriteOutlined(x, art.base, ax, ay, size, acc);
+    const tw = turretWorld(t, vis, now);
+    const turretKey = firing ? art.turretFire : art.turret;
+    drawTurretSprite(x, turretKey, tw.tx, tw.ty, size, vis.aim);
+    if (now < vis.flashUntil) {
+      const age = FLASH_MS - (vis.flashUntil - now);
+      const flashIdx = art.muzzles.length > 1 ? -1 : vis.muzzle;
+      if (flashIdx < 0) {
+        for (let i = 0; i < art.muzzles.length; i++) {
+          const [mx, my] = muzzleWorld(t, vis, now, i);
+          drawMuzzleFlash(x, mx, my, vis.aim, acc, age);
+        }
+      } else {
+        const [mx, my] = muzzleWorld(t, vis, now, vis.muzzle);
+        drawMuzzleFlash(x, mx, my, vis.aim, acc, age);
+      }
+    }
+  } else {
+    const frameKey = firing ? art.fire : tkey;
+    drawSpriteOutlined(x, frameKey, cx, cy - size * 0.04, size, acc);
+    if (now < vis.pulseUntil) {
+      const dur = FIRE_MS[t.type] || 120;
+      const [ex, ey] = emitterWorld(t);
+      drawEmitterPulse(x, t.type, ex, ey, dur - (vis.pulseUntil - now), dur);
+    }
+  }
+  drawTowerBadges(x, cx, cy, size, 1, t.tiers);
+}
+
 function drawTowerShape(x, type, cx, cy, sc, aim, tiers) {
-  const tkey = (Math.max(tiers[0] || 0, tiers[1] || 0) >= 3) ? type + '4' : type;
+  const tkey = towerArtKey(type, tiers);
   if (spriteReady(tkey)) {
     const top = Math.max(tiers[0] || 0, tiers[1] || 0);
-    let size = 43 * UNIT_SCALE * sc * (tkey.endsWith('4') ? 1.06 : 1);
-    // Reel: new towers have taller, narrower silhouettes; draw them a bit larger, more so on mobile.
-    if ((type === 'research' || type === 'arc') && sc <= 1.2) size *= (window.innerWidth < 900 ? 1.16 : 1.08);
+    const size = towerDrawSize(type, tkey, sc);
     const acc = TOWER_ACCENT[type];
     // ground shadow, color ring, and tier aura
     x.save();
@@ -697,26 +1072,7 @@ function drawTowerShape(x, type, cx, cy, sc, aim, tiers) {
       x.restore();
     }
     drawSpriteOutlined(x, tkey, cx, cy - size * 0.04, size, acc);
-    // tier badges: one pip per tier, gold for path A, light for path B
-    const total = (tiers[0] || 0) + (tiers[1] || 0);
-    if (total > 0) {
-      const n = total; const w = 4.6 * sc;
-      for (let i = 0; i < n; i++) {
-        const px = cx - ((n - 1) * w) / 2 + i * w;
-        const py = cy + size * 0.46;
-        x.beginPath(); x.fillStyle = '#020A0D'; x.arc(px, py, 2.3 * sc, 0, Math.PI * 2); x.fill();
-        x.beginPath();
-        x.fillStyle = i < (tiers[0] || 0) ? '#F5B942' : '#D6FFFB';
-        x.arc(px, py, 1.8 * sc, 0, Math.PI * 2);
-        x.fill();
-      }
-    }
-    if (top >= 3) {
-      x.save();
-      x.strokeStyle = 'rgba(245,185,66,.9)'; x.lineWidth = Math.max(1.2, 1.5 * sc);
-      x.beginPath(); x.ellipse(cx, cy + size * 0.33, size * 0.42, size * 0.16, 0, 0, Math.PI * 2); x.stroke();
-      x.restore();
-    }
+    drawTowerBadges(x, cx, cy, size, sc, tiers);
     return;
   }
   const acc = TOWER_ACCENT[type];
@@ -825,7 +1181,7 @@ function drawBossRim(x, key, cx, cy, size, ts) {
 }
 
 function enemyDrawSize(type, sc) {
-  const map = { noise: 27, rumor: 22, whisper: 17, fud: 30, headline: 30, echo: 30, deepfake: 30, drumbeat: 64, echochamber: 68, juggernaut: 72, blackout: 76, spam: 22 };
+  const map = { noise: 27, rumor: 22, whisper: 17, fud: 30, headline: 30, echo: 30, deepfake: 30, drumbeat: 64, echochamber: 68, juggernaut: 72, blackout: 76, spam: 22, botnet: 22, astroturf: 30, ragebait: 32, firewall: 34, copycat: 30, copydecoy: 20 };
   const boss = S.ENEMIES[type] && S.ENEMIES[type].boss;
   return (map[type] || 28) * (boss ? 1.12 : UNIT_SCALE) * (sc || 1);
 }
@@ -837,28 +1193,143 @@ function fitSpriteOnBoard(cx, cy, size) {
   ];
 }
 
+function enemyPathIndex(e) {
+  return Math.max(0, Math.min(S.PATH.total, (e && e.s) | 0));
+}
+function enemyFaceX(e) {
+  const s = enemyPathIndex(e);
+  if (S.PATH.hx[s]) return S.PATH.hx[s];
+  for (let i = s; i >= 0; i--) if (S.PATH.hx[i]) return S.PATH.hx[i];
+  return 1;
+}
+function enemyMotion(e, sc) {
+  if (!e || reduceMotion) return { bob: 0, squash: 1, lean: 0, face: e ? enemyFaceX(e) : 1, jitterX: 0, jitterY: 0 };
+  const s = enemyPathIndex(e);
+  const face = enemyFaceX(e);
+  const pace = 5.2 + Math.min(3.2, (S.ENEMIES[e.type].speed || 40) / 28);
+  const phase = ts0 / 1000 * pace + e.id * 1.7;
+  const bob = Math.sin(phase) * (1.6 + Math.min(0.9, (S.ENEMIES[e.type].speed || 40) / 120)) * sc;
+  const squash = 1 + Math.sin(phase) * 0.045;
+  const ahead = Math.min(S.PATH.total, s + 18);
+  const turning = S.PATH.hx[s] !== S.PATH.hx[ahead] || S.PATH.hy[s] !== S.PATH.hy[ahead];
+  const leanAmt = turning ? (8 * Math.PI / 180) : 0;
+  const turnDir = (S.PATH.hx[ahead] - S.PATH.hx[s]) || (S.PATH.hy[ahead] - S.PATH.hy[s]) || 0;
+  const lean = leanAmt * Math.sign(turnDir || face);
+  const stun = e.stun > 0;
+  const jitterX = stun ? Math.sin(ts0 / 28 + e.id) * 1.4 * sc : 0;
+  const jitterY = stun ? Math.cos(ts0 / 24 + e.id) * 1.1 * sc : 0;
+  return { bob, squash, lean, face, jitterX, jitterY };
+}
+function drawEnemyStatus(x, e, cx, cy, size, sc) {
+  if (!e) return;
+  const def = S.ENEMIES[e.type];
+  if ((e.type === 'spam' || e.boosted > 0) && !reduceMotion) {
+    const face = enemyFaceX(e);
+    x.save();
+    x.strokeStyle = e.boosted > 0 ? 'rgba(251,191,36,.7)' : 'rgba(244,114,182,.55)';
+    x.lineWidth = 1.6 * sc;
+    for (let i = 1; i <= 3; i++) {
+      x.globalAlpha = 0.28 / i;
+      x.beginPath(); x.moveTo(cx - face * (6 + i * 4) * sc, cy - 2 * sc); x.lineTo(cx - face * (12 + i * 5) * sc, cy + 1 * sc); x.stroke();
+    }
+    x.restore();
+  }
+  if (e.frozen > 0) {
+    x.save();
+    x.fillStyle = 'rgba(186,230,253,.28)';
+    x.beginPath(); x.arc(cx, cy, size * 0.42, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = 'rgba(224,242,254,.9)'; x.lineWidth = 1.4;
+    x.beginPath(); x.arc(cx, cy, size * 0.46, 0, Math.PI * 2); x.stroke();
+    x.restore();
+  } else if (e.slow > 0) {
+    x.save();
+    x.strokeStyle = 'rgba(52,211,153,.7)'; x.lineWidth = 1.4;
+    x.beginPath(); x.arc(cx, cy, size * 0.44, 0, Math.PI * 2); x.stroke();
+    x.restore();
+  }
+  if (e.stun > 0) {
+    x.save();
+    x.fillStyle = '#FDE68A';
+    for (let i = 0; i < 3; i++) {
+      const a = ts0 / 90 + i * 2.1 + e.id;
+      x.beginPath(); x.arc(cx + Math.cos(a) * size * 0.38, cy + Math.sin(a) * size * 0.28, 1.5 * sc, 0, Math.PI * 2); x.fill();
+    }
+    x.restore();
+  }
+  if (def.armor) {
+    x.save();
+    x.strokeStyle = 'rgba(226,232,240,.85)'; x.lineWidth = 1.3;
+    x.beginPath(); x.arc(cx + size * 0.22, cy - size * 0.2, 2.2 * sc, 0, Math.PI * 2); x.stroke();
+    x.restore();
+  }
+  if (e.burn > 0) {
+    x.save();
+    x.fillStyle = 'rgba(251,146,60,.28)';
+    x.beginPath(); x.arc(cx, cy, size * 0.4, 0, Math.PI * 2); x.fill();
+    x.restore();
+  }
+  if (e.mark > 0) {
+    x.save();
+    x.strokeStyle = 'rgba(248,113,113,.95)'; x.lineWidth = 1.6;
+    x.beginPath(); x.arc(cx, cy, size * 0.48, 0, Math.PI * 2); x.stroke();
+    x.restore();
+  }
+  if (e.shielded) {
+    x.save();
+    x.strokeStyle = 'rgba(52,211,153,.8)'; x.lineWidth = 1.5;
+    x.beginPath(); x.arc(cx, cy, size * 0.52, 0, Math.PI * 2); x.stroke();
+    x.restore();
+  }
+  if (e.enraged) {
+    x.save();
+    x.strokeStyle = 'rgba(251,146,60,.9)'; x.lineWidth = 1.6;
+    x.beginPath(); x.arc(cx, cy, size * 0.5, 0, Math.PI * 2); x.stroke();
+    x.restore();
+  }
+  if (e.type === 'rumor' || e.type === 'whisper') {
+    x.save();
+    x.globalCompositeOperation = 'lighter';
+    x.globalAlpha = e.type === 'rumor' ? 0.22 : 0.16;
+    x.fillStyle = e.type === 'rumor' ? COL.pink : '#FFD2CD';
+    x.beginPath(); x.arc(cx, cy, size * 0.34, 0, Math.PI * 2); x.fill();
+    x.restore();
+  }
+}
+function drawEnemySprite(x, key, cx, cy, size, rim, alpha, motion) {
+  x.save();
+  x.translate(cx, cy);
+  x.rotate(motion.lean);
+  x.scale((motion.face < 0 ? -1 : 1), motion.squash);
+  x.translate(-cx, -cy);
+  if (S.ENEMIES && rim) drawSpriteOutlined(x, key, cx, cy, size, rim, alpha);
+  x.restore();
+}
 function drawEnemyShape(x, type, cx, cy, sc, flash, e) {
-  const map = { noise: ['noise', 27], rumor: ['noise', 22], whisper: ['noise', 17], fud: ['fud', 30], headline: ['headline', 30], echo: ['echo', 30], deepfake: ['deepfake', 30], drumbeat: ['drumbeat', 64], echochamber: ['echochamber', 68], juggernaut: ['juggernaut', 72], blackout: ['blackout', 76] };
+  const map = { noise: ['noise', 27], rumor: ['noise', 22], whisper: ['noise', 17], fud: ['fud', 30], headline: ['headline', 30], echo: ['echo', 30], deepfake: ['deepfake', 30], drumbeat: ['drumbeat', 64], echochamber: ['echochamber', 68], juggernaut: ['juggernaut', 72], blackout: ['blackout', 76], botnet: ['botnet', 22], astroturf: ['astroturf', 30], ragebait: ['ragebait', 32], firewall: ['firewall', 34], copycat: ['copycat', 30], copydecoy: ['copycat', 20] };
+  const motion = enemyMotion(e, sc);
+  const dx = cx + motion.jitterX, dy = cy + motion.bob + motion.jitterY;
   if (type !== 'spam' && map[type] && spriteReady(map[type][0])) {
     const [key] = map[type];
     const size = enemyDrawSize(type, sc);
-    const bob = e && !reduceMotion ? Math.sin((e.id * 1.7) + (e.s || 0) / 90) * 0.8 * sc : 0;
     x.save();
     if (S.ENEMIES[type].hidden) x.globalAlpha = 0.6;
     x.fillStyle = 'rgba(0,0,0,.42)'; x.beginPath(); x.ellipse(cx, cy + size * 0.34, size * 0.32, size * 0.11, 0, 0, Math.PI * 2); x.fill();
     x.restore();
-    if (S.ENEMIES[type].boss) drawBossRim(x, key, cx, cy + bob, size, ts0);
-    drawSpriteOutlined(x, key, cx, cy + bob, size, S.ENEMIES[type].boss ? (BOSS_RIM[key] || '#FDE68A') : (ENEMY_EDGE[type] || COL.coral), S.ENEMIES[type].hidden ? 0.72 : 1);
+    drawEnemyStatus(x, e, dx, dy, size, sc);
+    if (S.ENEMIES[type].boss) drawBossRim(x, key, dx, dy, size, ts0);
+    const rim = S.ENEMIES[type].boss ? (BOSS_RIM[key] || '#FDE68A') : (type === 'rumor' ? COL.pink : type === 'whisper' ? '#FFD2CD' : (ENEMY_EDGE[type] || COL.coral));
+    drawEnemySprite(x, key, dx, dy, size, rim, S.ENEMIES[type].hidden ? 0.72 : 1, motion);
     if (flash > 0) {
       x.save(); x.globalAlpha = Math.min(0.75, flash / 8); x.globalCompositeOperation = 'lighter';
-      x.fillStyle = '#FFFFFF'; x.beginPath(); x.arc(cx, cy, size * 0.3, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#FFFFFF'; x.beginPath(); x.arc(dx, dy, size * 0.3, 0, Math.PI * 2); x.fill();
       x.restore();
     }
     return;
   }
   if (type === 'spam') {
     // Spam Bot: shaded mini drone, high contrast light rim on dark body
-    x.save(); x.translate(cx, cy); x.scale(sc * UNIT_SCALE, sc * UNIT_SCALE);
+    drawEnemyStatus(x, e, dx, dy, 18 * sc, sc);
+    x.save(); x.translate(dx, dy); x.rotate(motion.lean); x.scale((motion.face < 0 ? -1 : 1) * sc * UNIT_SCALE, motion.squash * sc * UNIT_SCALE);
     x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(0, 7, 8, 2.6, 0, 0, Math.PI * 2); x.fill();
     x.fillStyle = '#C9DADD'; x.fillRect(-12, -2, 4, 4); x.fillRect(8, -2, 4, 4);
     const bg = x.createLinearGradient(0, -7, 0, 7);
@@ -1144,6 +1615,12 @@ function render(ts) {
     ctx.fillStyle = 'rgba(49,209,198,.08)'; ctx.strokeStyle = 'rgba(49,209,198,.7)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(px, py, rangeOf(inspected), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
+  if (selectedType && (hoverPad >= 0 || ghostPad >= 0)) {
+    const rp = ghostPad >= 0 ? ghostPad : hoverPad;
+    const [rx, ry] = S.PADS[rp];
+    ctx.fillStyle = 'rgba(49,209,198,.08)'; ctx.strokeStyle = 'rgba(49,209,198,.7)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(rx, ry, S.TOWERS[selectedType].base.range, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
 
   // enemies: regular enemies first, bosses on top, both under towers
   ts0 = ts;
@@ -1192,12 +1669,16 @@ function render(ts) {
   }
 
   // towers
+  updateTowerAim(ts);
   for (const t of g.towers) {
     const [px, py] = S.PADS[t.pad];
-    let aim = 0;
-    if (t.aim) { const e = g.enemies.find((q) => q.id === t.aim); if (e) { const [ex, ey] = S.enemyXY(e); aim = Math.atan2(ey - py, ex - px); } }
-    if (t.type === 'boost') aim = ts / 900;
-    drawTowerShape(ctx, t.type, px, py, 1, aim, t.tiers);
+    drawLiveTower(ctx, t, px, py);
+    if (towerCanAffordUpgrade(t)) {
+      ctx.save();
+      ctx.fillStyle = '#F5B942';
+      ctx.beginPath(); ctx.moveTo(px + 16, py - 22); ctx.lineTo(px + 21, py - 14); ctx.lineTo(px + 11, py - 14); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
     if (t.oc) { ctx.fillStyle = COL.gold; ctx.font = '700 9px "Space Grotesk", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('OC' + t.oc, px, py - 28); }
     if (t.jammed > 0) { ctx.strokeStyle = COL.coral; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px - 11, py - 16); ctx.lineTo(px + 11, py + 7); ctx.stroke(); }
     if (t.type === 'boost') {
@@ -1210,24 +1691,17 @@ function render(ts) {
   ctx.save();
   ctx.lineCap = 'round';
   for (const s of g.shots) {
-    const x0 = s.x0 / S.FP, y0 = s.y0 / S.FP, x1 = s.x1 / S.FP, y1 = s.y1 / S.FP;
-    if (s.k === 'ping') {
-      const a = s.life / 7;
-      ctx.strokeStyle = 'rgba(31,214,200,' + (0.28 * a).toFixed(2) + ')'; ctx.lineWidth = 6;
+    const origin = shotOriginWorld(s);
+    const x0 = origin[0], y0 = origin[1], x1 = (s.x1 || 0) / S.FP, y1 = (s.y1 || 0) / S.FP;
+    if (s.k === 'ping' || s.k === 'ember' || s.k === 'rail') {
+      const ember = s.k === 'ember', rail = s.k === 'rail';
+      const a = s.life / 8;
+      const glow = ember ? '251,146,60' : rail ? '163,230,53' : '31,214,200';
+      ctx.strokeStyle = 'rgba(' + glow + ',' + (0.28 * a).toFixed(2) + ')'; ctx.lineWidth = rail ? 7 : 6;
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-      ctx.strokeStyle = 'rgba(31,214,200,' + (0.95 * a).toFixed(2) + ')'; ctx.lineWidth = 2.2;
+      ctx.strokeStyle = 'rgba(' + glow + ',' + (0.95 * a).toFixed(2) + ')'; ctx.lineWidth = rail ? 2.6 : 2.2;
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-      ctx.strokeStyle = 'rgba(214,255,251,' + (0.9 * a).toFixed(2) + ')'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x0 + (x1 - x0) * 0.55, y0 + (y1 - y0) * 0.55); ctx.lineTo(x1, y1); ctx.stroke();
-      if (s.life >= 5) {
-        const m = (s.life - 4) / 3;
-        const mg = ctx.createRadialGradient(x0, y0, 0, x0, y0, 9);
-        mg.addColorStop(0, 'rgba(214,255,251,' + (0.9 * m).toFixed(2) + ')'); mg.addColorStop(1, 'rgba(127,245,236,0)');
-        ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(x0, y0, 9, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x1, y1, 2.6, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(31,214,200,' + (0.8 * a).toFixed(2) + ')'; ctx.lineWidth = 1.4;
-      for (let k = 0; k < 4; k++) { const an = k * Math.PI / 2 + 0.4; ctx.beginPath(); ctx.moveTo(x1 + Math.cos(an) * 3, y1 + Math.sin(an) * 3); ctx.lineTo(x1 + Math.cos(an) * (5 + 3 * (1 - a)), y1 + Math.sin(an) * (5 + 3 * (1 - a))); ctx.stroke(); }
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x1, y1, rail ? 3 : 2.6, 0, Math.PI * 2); ctx.fill();
     } else if (s.k === 'arc') {
       const a = s.life / 9;
       const pts = s.pts;
@@ -1236,10 +1710,11 @@ function render(ts) {
         ctx.strokeStyle = 'rgba(' + col + ',' + (al * a).toFixed(2) + ')'; ctx.lineWidth = w;
         ctx.beginPath();
         for (let i = 0; i < pts.length - 1; i++) {
-          const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
-          if (i === 0) ctx.moveTo(x0 / S.FP, y0 / S.FP);
-          const mx = (x0 + x1) / 2 / S.FP + jag(i), my = (y0 + y1) / 2 / S.FP - jag(i + 1);
-          ctx.lineTo(mx, my); ctx.lineTo(x1 / S.FP, y1 / S.FP);
+          const p0 = i === 0 ? origin : [pts[i][0] / S.FP, pts[i][1] / S.FP];
+          const p1 = [pts[i + 1][0] / S.FP, pts[i + 1][1] / S.FP];
+          if (i === 0) ctx.moveTo(p0[0], p0[1]);
+          const mx = (p0[0] + p1[0]) / 2 + jag(i), my = (p0[1] + p1[1]) / 2 - jag(i + 1);
+          ctx.lineTo(mx, my); ctx.lineTo(p1[0], p1[1]);
         }
         ctx.stroke();
       }
@@ -1298,11 +1773,11 @@ function render(ts) {
   ctx.globalAlpha = 1;
 
   // paused veil
-  if (paused && $('overlay').hidden) { ctx.fillStyle = 'rgba(4,15,20,.45)'; ctx.fillRect(0, 0, S.WORLD_W, S.WORLD_H); }
+  if (paused && !holdFrame && $('overlay').hidden) { ctx.fillStyle = 'rgba(4,15,20,.45)'; ctx.fillRect(0, 0, S.WORLD_W, S.WORLD_H); }
   ctx.restore();
 }
 
-const PAD_TOL = 26; // 52 world units across, at least 44px on a 390px phone
+const PAD_TOL = 30; // wider snap so thumbs land on pads more reliably
 function nearestPad(wx, wy, tol) {
   let best = -1, bd = tol * tol;
   S.PADS.forEach(([px, py], i) => { const d = (px - wx) ** 2 + (py - wy) ** 2; if (d <= bd) { bd = d; best = i; } });
@@ -1328,7 +1803,8 @@ function frame(ts) {
   if (screen !== 'play' || !g) { lastTs = ts; return; }
   if (!lastTs) lastTs = ts;
   let dt = Math.min(100, ts - lastTs); lastTs = ts;
-  if (!paused && $('overlay').hidden) {
+  if (!paused && !holdFrame && $('overlay').hidden) {
+    visClock += dt;
     acc += (dt / 1000) * 60;
     let budget = Math.floor(acc);
     acc -= budget;
@@ -1375,14 +1851,28 @@ canvas.addEventListener('pointerdown', (ev) => {
   audio.unlock();
   const [wx, wy] = toWorld(ev);
   const pad = nearestPad(wx, wy, PAD_TOL);
+  hoverPad = pad;
+  if (movingPad >= 0) {
+    if (pad >= 0 && pad !== movingPad && S.canMove(g, movingPad, pad).ok && act({ op: 'move', pad: movingPad, path: pad })) {
+      inspectPad = pad; movingPad = -1;
+    } else if (pad === movingPad || pad < 0) {
+      movingPad = -1;
+    }
+    syncHud(true);
+    return;
+  }
   if (selectedType) {
-    if (pad >= 0) { ghostPad = pad; syncHud(true); }
-    else { selectedType = null; ghostPad = -1; syncHud(true); }
+    if (pad >= 0) {
+      ghostPad = pad;
+      const v = placeValidity(pad);
+      if (v.ok && act({ op: 'place', pad, type: selectedType })) { selectedType = null; ghostPad = -1; }
+    }
+    syncHud(true);
     return;
   }
   if (pad >= 0 && !S.padOpen(g, pad)) { unlockPad = unlockPad === pad ? -1 : pad; inspectPad = -1; selectedType = null; syncHud(true); return; }
-  if (pad >= 0 && S.padTower(g, pad)) { inspectPad = inspectPad === pad ? -1 : pad; unlockPad = -1; syncHud(true); return; }
-  if (inspectPad >= 0 || unlockPad >= 0) { inspectPad = -1; unlockPad = -1; syncHud(true); }
+  if (pad >= 0 && S.padTower(g, pad)) { inspectPad = pad; unlockPad = -1; syncHud(true); return; }
+  if (inspectPad >= 0 || unlockPad >= 0) { inspectPad = -1; unlockPad = -1; movingPad = -1; syncHud(true); }
 });
 
 // Drag from dock
@@ -1405,7 +1895,7 @@ document.querySelectorAll('.tower-card').forEach((b) => {
     const d = drag; drag = null;
     if (!d.moved) { selectTower(d.type); return; }
     const off = d.touch ? 56 : 0;
-    const pad = nearestPad(d.wx, d.wy - off, 28);
+    const pad = nearestPad(d.wx, d.wy - off, PAD_TOL);
     selectedType = d.type; inspectPad = -1;
     if (pad >= 0) {
       ghostPad = pad;
@@ -1427,7 +1917,12 @@ $('btnCloseInspect').addEventListener('click', () => { inspectPad = -1; syncHud(
 for (let p = 0; p < 2; p++) {
   $('btnUp' + p).addEventListener('click', () => { if (inspectPad >= 0) act({ op: 'upgrade', pad: inspectPad, path: p }); });
 }
-$('btnRecycle').addEventListener('click', () => { if (inspectPad >= 0 && act({ op: 'recycle', pad: inspectPad })) { inspectPad = -1; syncHud(true); } });
+$('btnRecycle').addEventListener('click', () => { if (inspectPad >= 0 && act({ op: 'recycle', pad: inspectPad })) { inspectPad = -1; movingPad = -1; syncHud(true); } });
+$('btnMove').addEventListener('click', () => {
+  if (inspectPad < 0) return;
+  movingPad = movingPad === inspectPad ? -1 : inspectPad;
+  syncHud(true);
+});
 $('btnOverclock').addEventListener('click', () => { if (inspectPad >= 0) act({ op: 'overclock', pad: inspectPad }); });
 $('btnUnlock').addEventListener('click', () => { if (unlockPad >= 0 && act({ op: 'unlock', pad: unlockPad })) { unlockPad = -1; syncHud(true); } });
 $('btnCancelUnlock').addEventListener('click', () => { unlockPad = -1; syncHud(true); });
@@ -1459,13 +1954,18 @@ $('btnResume').addEventListener('click', () => { audio.unlock(); resumeRun(); })
 window.addEventListener('keydown', (ev) => {
   if (screen !== 'play') return;
   const k = ev.key;
-  if (k >= '1' && k <= '6') { selectTower(S.TOWER_IDS[+k - 1]); ev.preventDefault(); }
+  if (k >= '1' && k <= '9') { selectTower(S.TOWER_IDS[+k - 1]); ev.preventDefault(); }
   else if (k === ' ' || k === 'p' || k === 'P') { if (!$('overlay').hidden && paused) { /* resume via button */ } else togglePause(); ev.preventDefault(); }
   else if (k === 's' || k === 'S') { cycleSpeed(); ev.preventDefault(); }
   else if (k === 'Escape') {
     if (!$('overlay').hidden) return;
-    selectedType = null; ghostPad = -1; inspectPad = -1; unlockPad = -1; drag = null; syncHud(true); ev.preventDefault();
-  } else if (k === 'q' || k === 'Q') { act({ op: 'ability', type: 'orbital' }); ev.preventDefault(); }
+    selectedType = null; ghostPad = -1; inspectPad = -1; unlockPad = -1; movingPad = -1; drag = null; syncHud(true); ev.preventDefault();
+  } else if ((k === 'a' || k === 'A') && inspectPad >= 0) { act({ op: 'upgrade', pad: inspectPad, path: 0 }); ev.preventDefault(); }
+  else if ((k === 'b' || k === 'B') && inspectPad >= 0) { act({ op: 'upgrade', pad: inspectPad, path: 1 }); ev.preventDefault(); }
+  else if ((k === 'o' || k === 'O') && inspectPad >= 0) { act({ op: 'overclock', pad: inspectPad }); ev.preventDefault(); }
+  else if ((k === 'r' || k === 'R') && inspectPad >= 0) { if (act({ op: 'recycle', pad: inspectPad })) { inspectPad = -1; movingPad = -1; syncHud(true); } ev.preventDefault(); }
+  else if ((k === 'm' || k === 'M') && inspectPad >= 0) { movingPad = movingPad === inspectPad ? -1 : inspectPad; syncHud(true); ev.preventDefault(); }
+  else if (k === 'q' || k === 'Q') { act({ op: 'ability', type: 'orbital' }); ev.preventDefault(); }
   else if (k === 'w' || k === 'W') { act({ op: 'ability', type: 'emp' }); ev.preventDefault(); }
   else if (k === 'e' || k === 'E') { act({ op: 'ability', type: 'repair' }); ev.preventDefault(); }
   else if (k === 'Enter' && g && g.phase === 'build' && $('overlay').hidden) { act({ op: 'start' }); }
@@ -1504,6 +2004,11 @@ window.__rw = {
   imported: () => runImported,
   lb,
   bossLabels: () => bossLabelLog.slice(),
+  towerVis: () => towerVis,
+  visClock: () => visClock,
+  fireArtReady: (k) => fireArtReady(k),
+  setPaused: (v) => { paused = !!v; },
+  hold: (v) => { holdFrame = !!v; },
 };
 
 requestAnimationFrame(frame);
