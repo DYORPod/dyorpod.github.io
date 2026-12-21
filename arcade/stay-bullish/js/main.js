@@ -4,7 +4,11 @@ import { WORLD1, WORLD_LEVELS, ALL_LEVELS, PLAYABLE_WORLDS, BOSSES, levelDef, bu
 import { createRun, step, stars, totalScore, TICK, STANDARD_LOADOUT } from './sim.js';
 import { Renderer } from './render.js';
 import { ART } from './art.js';
-import { load, persist, wipe, defaults, sanitize } from './save.js?v=075';
+import { load, persist, wipe, defaults, sanitize } from './save.js?v=077';
+import { resultsHeadline } from './results.js';
+import { feelMs } from './feel.js';
+import { tapeFromRun, openGhost, stepGhost, shouldSaveGhost } from './ghost.js';
+import { readProfile, patchProfile, noteDailyPlayed, noteWeekly, challengeForDate, visibleStreak } from '../../shared/profile.js';
 import { createLeaderboard, cleanNickname } from './leaderboard.js';
 import { WORLDS, ROCKETS, UPGRADES, ACHIEVEMENTS, loadoutFrom, totalStars, worldStars } from './content.js';
 import { setSound, soundOn, soundDebug, play as sfx, playEvents, resetRunSound } from './sfx.js?v=075';
@@ -36,7 +40,8 @@ const frameLog = []; let frameCount = 0;
 function reduced() { return save.settings.reduced === null ? mq.matches : !!save.settings.reduced; }
 function applySettings() { R.reduced = reduced(); R.shakeOn = !!save.settings.shake; card.classList.toggle('reduced', R.reduced); }
 function rocketDef() { return ROCKETS.find((r) => r.id === save.rocket) || ROCKETS[0]; }
-function view() { const r = rocketDef(); return { run, id: r.id, color: r.color, trail: r.trail }; }
+let ghost = null, hitStop = 0, wasDown = false, deathUntil = 0;
+function view() { const r = rocketDef(); return { run, id: r.id, color: r.color, trail: r.trail, ghost: ghost && !ghost.hidden ? ghost.run : null }; }
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const todayKey = () => dateKey(new Date());
 function prettyDate(key) { const d = new Date(+key.slice(0, 4), +key.slice(4, 6) - 1, +key.slice(6, 8)); return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
@@ -72,7 +77,7 @@ function goHome() {
   hideDailyTarget();
   closeUsernameModal();
   $('#leave').hidden = true; leaveFrom = null;
-  state = 'menu'; run = null; pilot = null; input = false;
+  state = 'menu'; run = null; ghost = null; pilot = null; input = false; hitStop = 0; R.resetRun();
   $('#pause').hidden = true; $('#results').hidden = true; $('#hud').hidden = true; $('#boss-bar').hidden = true; $('#ready').hidden = true; card.classList.remove('playing');
   show('title');
 }
@@ -100,9 +105,20 @@ $('#btn-keep').addEventListener('click', keepPlaying);
 
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { sfx('click'); show(b.dataset.go); } });
 
+function metaLine() {
+  const p = readProfile();
+  const c = challengeForDate(new Date());
+  const streak = visibleStreak(p.streak, todayKey());
+  const same = p.weekly && p.weekly.week === c.week;
+  const prog = same ? Math.min(c.goal, Math.round(p.weekly.progress || 0)) : 0;
+  const done = !!(same && p.weekly.done);
+  return 'Daily streak: ' + streak + ' · This week: ' + c.label + (done ? ' (done)' : ' (' + prog + ' of ' + c.goal + ')');
+}
+function fillMeta() { const line = metaLine(); for (const id of ['#title-meta', '#daily-meta', '#endless-meta']) { const n = $(id); if (n) n.textContent = line; } }
 function fillTitle() {
   $('#title-stars').textContent = fmt(totalStars(save)); $('#title-sparks').textContent = fmt(save.bank); $('#title-best').textContent = fmt(save.bestScore || 0);
   syncUsernameBtn();
+  fillMeta();
 }
 function claimedName() { return save.username || ''; }
 function syncUsernameBtn() {
@@ -118,9 +134,7 @@ function fillMap() {
   const box = $('#worlds'); box.innerHTML = '';
   for (const w of WORLDS) {
     const open = w.playable && worldOpen(w.n);
-    const t = el('button', 'world ' + (open ? 'open' : 'locked'));
-    t.style.setProperty('--c', w.accent);
-    if (w.mapBg) { t.classList.add('art'); t.style.backgroundImage = 'linear-gradient(180deg,rgba(6,24,33,.55),rgba(6,24,33,.92)),url(' + w.mapBg + ')'; }
+    const t = el('button', 'world wb-' + w.n + (open ? ' open' : ' locked') + (w.mapBg ? ' art' : ''));
     const note = open ? worldStars(save, w.n) + ' / 30 stars' : w.playable ? 'Beat the World ' + (w.n - 1) + ' boss' : 'Coming soon';
     t.innerHTML = '<b>WORLD ' + w.n + '</b><span>' + w.name + '</span><small>' + note + '</small>';
     t.setAttribute('aria-label', 'World ' + w.n + ', ' + w.name + (open ? '' : w.playable ? ', locked. Beat the World ' + (w.n - 1) + ' boss' : ', coming later'));
@@ -193,11 +207,13 @@ function fillDaily() {
   $('#daily-stars').innerHTML = starImg(rec && rec.stars >= 1) + starImg(rec && rec.stars >= 2) + starImg(rec && rec.stars >= 3);
   $('#btn-daily-copy').disabled = !(rec && rec.share);
   fillBoardList($('#daily-board'), 'daily', k, 5);
+  fillMeta();
 }
 function fillEndless() {
   $('#endless-best').textContent = fmt(save.endless.best); $('#endless-far').textContent = fmt(save.endless.meters) + ' m';
   $('#endless-best-pill').textContent = 'Best ' + fmt(save.endless.best);
   fillBoardList($('#endless-board'), 'endless', null, 5);
+  fillMeta();
 }
 let boardTab = 'endless';
 function fillBoards() {
@@ -261,8 +277,15 @@ $('#btn-daily-copy').addEventListener('click', () => { const r = save.daily[toda
 
 // Runs
 function begin(lvl, loadout, ctx) {
-  R.setWorld(lvl.world === 0 ? 0 : (lvl.world || 1), true); R.preloadSkin(rocketDef().id);
-  level = lvl; run = createRun(lvl, loadout); runCtx = ctx; input = false; acc = 0; resetRunSound();
+  R.setWorld(lvl.world === 0 ? 0 : (lvl.world || 1), true); R.preloadSkin(rocketDef().id); R.resetRun();
+  level = lvl; run = createRun(lvl, loadout); runCtx = ctx; input = false; acc = 0; wasDown = false; hitStop = 0; deathUntil = 0; resetRunSound();
+  ghost = null;
+  if (ctx.mode === 'daily' || ctx.mode === 'endless') {
+    const profile = readProfile();
+    const rec = ctx.mode === 'daily' ? profile.ghosts.daily : profile.ghosts.endless;
+    const match = ctx.mode === 'daily' ? !!(rec && rec.key === ctx.key) : !!(rec && (rec.seed >>> 0) === (lvl.seed >>> 0));
+    if (match) ghost = openGhost(lvl, loadout, rec);
+  }
   hideScreens(); $('#results').hidden = true; $('#pause').hidden = true; $('#leave').hidden = true;
   $('#hud').hidden = false; $('#boss-bar').hidden = !lvl.boss; if (lvl.boss) $('#boss-name').textContent = WORLDS[(lvl.world || 1) - 1].boss.toUpperCase();
   $('#hud-lvl-l').textContent = ctx.mode === 'endless' ? 'DISTANCE' : ctx.mode === 'daily' ? 'DAILY' : 'LEVEL';
@@ -287,12 +310,13 @@ async function startDaily() {
   const k = t ? t.dayKey : todayKey(); await lb.startRun({ game: 'stay-bullish', mode: 'daily', levelId: k }); if (my !== startSeq) return;
   begin(buildDaily(k), STANDARD_LOADOUT, { mode: 'daily', key: k, ticket: t, title: 'Daily Challenge', sub: prettyDate(k) + '. Hold to launch', accent: THEME.palette.violet });
 }
-async function startEndless() {
+async function startEndless(seedOverride) {
   const my = ++startSeq; const t = api.enabled ? await api.start('endless') : null; if (my !== startSeq) return;
-  const seed = t ? t.seed : (Date.now() ^ 0x5bd1e995) >>> 0; await lb.startRun({ game: 'stay-bullish', mode: 'endless', levelId: 'endless' }); if (my !== startSeq) return;
-  begin(buildEndless(seed), STANDARD_LOADOUT, { mode: 'endless', ticket: t, title: 'Endless', sub: 'Hold to launch', accent: THEME.palette.gold });
+  const seed = (seedOverride != null) ? (seedOverride >>> 0) : ((t && t.seed != null) ? (t.seed >>> 0) : ((Date.now() ^ 0x5bd1e995) >>> 0));
+  await lb.startRun({ game: 'stay-bullish', mode: 'endless', levelId: 'endless' }); if (my !== startSeq) return;
+  begin(buildEndless(seed), STANDARD_LOADOUT, { mode: 'endless', seed, ticket: t, title: 'Endless', sub: 'Hold to launch', accent: THEME.palette.gold });
 }
-function restart() { if (!runCtx) return; if (runCtx.mode === 'campaign') startLevel(runCtx.id, runCtx.carry); else if (runCtx.mode === 'daily') startDaily(); else startEndless(); }
+function restart() { if (!runCtx) return; if (runCtx.mode === 'campaign') startLevel(runCtx.id, runCtx.carry); else if (runCtx.mode === 'daily') startDaily(); else startEndless(runCtx.seed); }
 
 function buildShields() { const b = $('#hud-shields'); b.innerHTML = ''; for (let i = 0; i < run.maxShields; i++) b.appendChild(el('img', '', '')).src = SPRITES.shield; }
 let lastHud = {};
@@ -339,9 +363,21 @@ function updateHUD(force) {
   if (force || lv !== lastHud.lv) { $('#hud-lvl').textContent = lv; lastHud.lv = lv; }
   if (force || run.shields !== lastHud.sh) { $$('#hud-shields img').forEach((im, i) => im.classList.toggle('off', i >= run.shields)); lastHud.sh = run.shields; }
   const p = level.boss ? (1 - run.boss.hp / run.boss.maxHp) : isFinite(level.length) ? Math.min(1, run.d / level.length) : 0;
-  $('#hud-prog').style.width = (p * 100).toFixed(1) + '%';
-  if (level.boss) $('#boss-hp').style.width = (run.boss.hp / run.boss.maxHp * 100).toFixed(1) + '%';
+  setPct($('#hud-prog'), p * 100);
+  if (level.boss) setPct($('#boss-hp'), run.boss.hp / run.boss.maxHp * 100);
+  const dots = $('#hud-dots');
+  if (dots) {
+    const filled = run.streak <= 0 ? 0 : (run.streak % 5 === 0 ? 5 : run.streak % 5);
+    const marks = dots.querySelectorAll('i');
+    for (let i = 0; i < marks.length; i++) marks[i].classList.toggle('on', i < filled);
+  }
   updateDailyTarget();
+}
+function setPct(node, pct) {
+  if (!node) return;
+  const n = Math.max(0, Math.min(100, Math.round(pct)));
+  const next = 'm' + n;
+  if (node.className !== next) node.className = next;
 }
 
 function pause(why) {
@@ -351,7 +387,7 @@ function pause(why) {
 function resume() { if (state !== 'paused') return; $('#pause').hidden = true; state = run.tick > 0 ? 'play' : 'ready'; if (state === 'ready') $('#ready').hidden = false; acc = 0; input = false; card.focus({ preventScroll: true }); }
 function quit() {
   hideDailyTarget();
-  state = 'menu'; run = null; $('#pause').hidden = true; $('#results').hidden = true; $('#hud').hidden = true; $('#boss-bar').hidden = true; $('#ready').hidden = true; card.classList.remove('playing');
+  state = 'menu'; run = null; ghost = null; hitStop = 0; R.resetRun(); $('#pause').hidden = true; $('#results').hidden = true; $('#hud').hidden = true; $('#boss-bar').hidden = true; $('#ready').hidden = true; card.classList.remove('playing');
   show(runCtx && runCtx.mode === 'campaign' ? 'levels' : runCtx ? runCtx.mode : 'title');
 }
 $('#btn-pause').addEventListener('click', (e) => { e.stopPropagation(); if (state === 'paused') resume(); else pause(); });
@@ -463,6 +499,18 @@ function endRun() {
   const ts = totalStars(save);
   for (const r of ROCKETS) { if (save.rockets.includes(r.id)) continue; const ok = r.unlock.stars !== undefined ? ts >= r.unlock.stars : !!(save.levels[(r.unlock.world - 1) + '.10'] && save.levels[(r.unlock.world - 1) + '.10'].cleared); if (ok) { save.rockets.push(r.id); toast('NEW ROCKET', r.name); } }
   checkAch(sum); saveNow();
+  const profile = readProfile();
+  const meta = {};
+  if (runCtx.mode === 'daily') meta.streak = noteDailyPlayed(profile.streak, runCtx.key);
+  meta.weekly = noteWeekly(profile.weekly, challengeForDate(new Date()), sum);
+  if ((runCtx.mode === 'daily' || runCtx.mode === 'endless') && run.log) {
+    const prev = runCtx.mode === 'daily' ? profile.ghosts.daily : profile.ghosts.endless;
+    if (shouldSaveGhost(prev, runCtx.key, sc)) {
+      const tape = tapeFromRun(run, sc, { seed: level.seed >>> 0, key: runCtx.key });
+      if (tape) meta.ghosts = runCtx.mode === 'daily' ? { daily: tape } : { endless: tape };
+    }
+  }
+  patchProfile(meta);
   sfx(run.cleared ? (level.boss ? 'bossClear' : 'clear') : 'gameover');
   showResults(sum, newBest);
   setupGlobalSubmit(sc);
@@ -496,9 +544,13 @@ function showResults(sum, newBest) {
   stBox.setAttribute('aria-label', sum.stars + ' of 3 stars');
   // Campaign: the big number is the run total, matching the HUD. A failed level adds nothing to the run.
   const runTotal = carryIn() + (sum.cleared ? sum.score : 0);
-  $('#res-score').textContent = fmt(camp ? runTotal : sum.score); $('#res-best').hidden = !newBest; $('#res-best').textContent = camp ? 'NEW LEVEL BEST' : 'NEW BEST';
+  const shown = resultsHeadline({ mode: runCtx.mode, cleared: sum.cleared, score: sum.score, carry: carryIn() });
+  $('#res-score').textContent = fmt(shown); $('#res-best').hidden = !newBest; $('#res-best').textContent = camp ? 'NEW LEVEL BEST' : 'NEW BEST';
   const rows = [];
-  if (camp) rows.push(['Level score', fmt(sum.score)], ['Run total', fmt(runTotal)]);
+  if (camp) {
+    rows.push(['Level score', fmt(sum.score)]);
+    if (sum.cleared || runTotal > 0) rows.push(['Run total', fmt(runTotal)]);
+  }
   if (runCtx.mode === 'endless') rows.push(['Distance', fmt(sum.meters) + ' m']);
   if (!level.boss && runCtx.mode !== 'endless') rows.push(['Sparks', sum.sparks + ' / ' + level.sparkCount]); else rows.push(['Sparks', fmt(sum.sparks)]);
   rows.push(['Near misses', sum.nearMisses], ['Top streak', 'x' + sum.bestMult], ['Hits', sum.hits]);
@@ -726,15 +778,31 @@ function loop(ts) {
   if (TEST) { frameLog.push(dt * 1000); if (frameLog.length > 1200) frameLog.shift(); }
   frameCount++;
   if (state === 'play' && run) {
-    acc += dt; let n = 0;
-    while (acc >= TICK && n < 6) { if (pilot) { while (pilot.i < pilot.log.length && pilot.log[pilot.i] === run.tick) { pilot.v = !pilot.v; pilot.i++; } input = pilot.v; } step(run, input); acc -= TICK; n++; if (run.done) break; }
-    if (n >= 6) acc = 0;
-    haptic(run);
-    playEvents(run.events); // sound only: reads the event list, never changes the simulation
-    R.events(run);
-    updateHUD(false);
-    if (run.done) endRun();
+    if (hitStop > 0) hitStop = Math.max(0, hitStop - dt);
+    else {
+      const pressed = input && !wasDown;
+      wasDown = !!input;
+      acc += dt; let n = 0;
+      while (acc >= TICK && n < 6) { if (pilot) { while (pilot.i < pilot.log.length && pilot.log[pilot.i] === run.tick) { pilot.v = !pilot.v; pilot.i++; } input = pilot.v; } step(run, input); if (ghost) stepGhost(ghost); acc -= TICK; n++; if (run.done) break; }
+      if (n >= 6) acc = 0;
+      let stop = 0;
+      if (!reduced()) {
+        if (run.events) for (const e of run.events) if (e.k === 'hit' && run.shields > 0) stop = Math.max(stop, feelMs('hit', false) / 1000);
+        if (pressed && run.tick > 0 && !run.done) R.punch(1.16, 0.86);
+      }
+      hitStop = stop;
+      haptic(run);
+      playEvents(run.events); // sound only: reads the event list, never changes the simulation
+      R.events(run);
+      updateHUD(false);
+      if (run.done) {
+        const beat = feelMs('death', reduced());
+        if (run.dead && beat > 0) { state = 'death'; deathUntil = performance.now() + beat; input = false; R.startDeath(run); }
+        else endRun();
+      }
+    }
   }
+  if (state === 'death' && performance.now() >= deathUntil) endRun();
   R.frame(dt, view());
   requestAnimationFrame(loop);
 }

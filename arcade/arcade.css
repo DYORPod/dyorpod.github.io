@@ -7,9 +7,9 @@
 .arc-games{display:grid;grid-template-columns:1fr;gap:20px;padding:8px 0 40px}
 .arc-card{position:relative;overflow:hidden;border-radius:20px;border:1px solid var(--bd);background:var(--bg2);min-width:0}
 .arc-featured{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);border-top:3px solid var(--gold)}
-.arc-art{position:relative;min-height:280px;background:#061821 url(stay-bullish/sprites/final/world-01/bg-0-sky.svg) center/cover no-repeat}
-.arc-art .far{position:absolute;left:0;bottom:0;width:100%;height:auto;opacity:.85;pointer-events:none}
-.arc-art .rocket{position:absolute;left:52%;top:44%;width:46%;height:auto;transform:translate(-50%,-50%) rotate(-32deg);filter:drop-shadow(0 10px 18px #0008)}
+.arc-art{position:relative;min-height:280px;background:#061821}
+.arc-sb .arc-art picture{position:absolute;inset:0;display:block;margin:0}
+.arc-sb .sb-hero{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% center}
 .arc-art .spark{position:absolute;width:11%;height:auto}
 .arc-art .s1{left:16%;top:20%}
 .arc-art .s2{right:15%;top:30%;width:8%}
@@ -30,14 +30,21 @@
 .arc-soon .kick{color:var(--t2)}
 .arc-soon h2{font-size:24px;margin:8px 0 8px}
 .arc-soon p{color:var(--t2);font-size:15px;line-height:1.55;margin:0;max-width:22em}
+.arc-bests{padding:8px 0 28px}
+.arc-bests h2{font-size:22px;margin:0 0 12px}
+.arc-bests-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.arc-best{background:var(--bg2);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;min-width:0}
+.arc-best b{display:block;font-family:"Space Grotesk",system-ui,sans-serif;font-size:20px;line-height:1.1}
+.arc-best span{display:block;color:var(--t2);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+.arc-bests-empty{margin:0;color:var(--t2);font-size:14px}
+.arc-bests.has-scores .arc-bests-empty{display:none}
 .arc-note{border-top:1px solid var(--bd);padding:24px 0 48px;color:var(--t2);font-size:14px;line-height:1.6}
 .arc-note p{margin:0 0 6px}
 .arc-note a{color:var(--bright);text-decoration:underline}
 @media(max-width:860px){
   .arc-featured{grid-template-columns:1fr}
   .arc-art{min-height:0;aspect-ratio:16/10}
-  .arc-art .rocket{width:26%;top:48%}
-  .arc-rw .rw-hero{object-position:center}
+  .arc-rw .rw-hero,.arc-sb .sb-hero{object-position:center}
   .arc-body{padding:24px 22px 26px}
   .arc-play{align-self:stretch;justify-content:center}
 }

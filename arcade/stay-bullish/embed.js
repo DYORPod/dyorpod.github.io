@@ -21,14 +21,14 @@
     var ph = host.querySelector('.dyor-arcade-ph');
     var f = document.createElement('iframe');
     f.src = base + 'index.html?embed=1';
-    // Scripts plus same origin (localStorage needs it). A user tap may leave for /arcade/ or DYOR Weekly,
-    // or open Share score to X in a new tab. That tab is not sandboxed, so X can load. No unprompted navigation, forms, or downloads.
-    f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-top-navigation-by-user-activation allow-popups allow-popups-to-escape-sandbox');
+    // First party iframe. The game page has its own CSP. A sandbox with both allow-scripts and
+    // allow-same-origin makes Chrome warn that the frame can drop its sandbox, so this loader
+    // does not set one. Same origin keeps the shared arcade profile in localStorage.
+    f.className = 'dyor-arcade-frame';
     f.title = 'Stay Bullish, a DYOR arcade game';
     f.loading = 'eager';
     f.setAttribute('allow', 'clipboard-write');
     f.setAttribute('referrerpolicy', 'no-referrer');
-    f.style.cssText = 'display:block;width:100%;max-width:400px;aspect-ratio:3/4;height:auto;border:0;border-radius:20px;background:#061821;margin:0 auto;color-scheme:dark;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none';
     host.appendChild(f);
     if (ph) ph.remove();
   }

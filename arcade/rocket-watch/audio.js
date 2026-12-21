@@ -1,10 +1,15 @@
 // Rocket Watch subtle procedural sound. Off by default. Master gain 0.069 (Stay Bullish level).
+import { readProfile, patchProfile } from '../shared/profile.js';
 const MASTER = 0.069;
 const KEY = 'dyor-rocket-watch-sfx';
 
 export function createAudio() {
   let ctx = null, master = null, enabled = false;
-  try { enabled = localStorage.getItem(KEY) === 'on'; } catch (e) { enabled = false; }
+  try {
+    const profile = readProfile();
+    if (profile.soundSet) enabled = profile.sound === true;
+    else enabled = localStorage.getItem(KEY) === 'on';
+  } catch (e) { enabled = false; }
   const last = {};
   let voices = 0;
 
@@ -58,6 +63,7 @@ export function createAudio() {
     setEnabled(on) {
       enabled = !!on;
       try { localStorage.setItem(KEY, enabled ? 'on' : 'off'); } catch (e) { /* ignore */ }
+      try { patchProfile({ sound: enabled }); } catch (e) { /* ignore */ }
       if (enabled && ensure() && ctx.state === 'suspended') ctx.resume().catch(() => {});
     },
     toggle() { api.setEnabled(!enabled); return enabled; },
