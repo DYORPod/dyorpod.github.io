@@ -3,7 +3,7 @@
 // All gameplay state is integer. One tick = 1/60 s. Speed (1x/2x/3x) only changes
 // how many ticks run per frame, never the tick sequence.
 
-export const SIM_VERSION = 'rw-td-focus-8';
+export const SIM_VERSION = 'rw-td-focus-9';
 export const TARGET_MODES = ['first', 'strong', 'last', 'close'];
 export const ROTATING_TURRETS = ['fact', 'source', 'correction', 'verifier'];
 export const TICK_HZ = 60;
@@ -98,7 +98,7 @@ function laneOffset(lane, hxv, hyv) {
 export const TOWERS = {
   fact: {
     name: 'Fact Check', role: 'Rapid single target', cost: 150, accent: '#31D1C6',
-    base: { range: 92, dmg: 1, cd: 33, shots: 1, pierce: false, camo: false, vsArmor: 0, slowOnHit: 0, crit: 0 },
+    base: { range: 92, dmg: 1, cd: 36, shots: 1, pierce: false, camo: false, vsArmor: 0, slowOnHit: 0, crit: 0 },
     paths: [
       { name: 'Rapid Checks', tiers: [
         { name: 'Quick Scan', desc: 'Fires 35 percent faster', cost: 120, mod: { cdMul: 65 } },
@@ -116,7 +116,7 @@ export const TOWERS = {
   },
   source: {
     name: 'Primary Source', role: 'Archive splash blast', cost: 320, accent: '#B39DFF',
-    base: { range: 86, dmg: 1, cd: 78, splash: 34, pierce: true, camo: false, stun: 0, knock: 0 },
+    base: { range: 86, dmg: 1, cd: 86, splash: 34, pierce: true, camo: false, stun: 0, knock: 0 },
     paths: [
       { name: 'Wide Archive', tiers: [
         { name: 'Wider Blast', desc: 'Bigger blast radius', cost: 200, mod: { splash: 12 } },
@@ -134,7 +134,7 @@ export const TOWERS = {
   },
   note: {
     name: 'Community Note', role: 'Slow and crowd control', cost: 260, accent: '#34D399',
-    base: { range: 80, dmg: 0, cd: 60, slowPct: 35, slowTicks: 90, freeze: 0, pierceSlow: false, auraSlow: 0, camo: true },
+    base: { range: 80, dmg: 0, cd: 66, slowPct: 35, slowTicks: 90, freeze: 0, pierceSlow: false, auraSlow: 0, camo: true },
     paths: [
       { name: 'Deep Note', tiers: [
         { name: 'Cool Note', desc: 'Stronger slow', cost: 180, mod: { slowPct: 10 } },
@@ -188,7 +188,7 @@ export const TOWERS = {
   },
   arc: {
     name: 'Signal Arc', role: 'Chain lightning crowd clearer', cost: 420, accent: '#7DD3FC',
-    base: { range: 86, dmg: 1, cd: 62, chains: 3, chainRange: 46, stun: 0, vsBig: 0, pierce: false, camo: false },
+    base: { range: 86, dmg: 1, cd: 68, chains: 3, chainRange: 46, stun: 0, vsBig: 0, pierce: false, camo: false },
     paths: [
       { name: 'Long Chain', tiers: [
         { name: 'Extra Link', desc: 'Chains to 1 more enemy', cost: 260, mod: { chains: 1 } },
@@ -206,7 +206,7 @@ export const TOWERS = {
   },
   correction: {
     name: 'Correction Notice', role: 'Thermal burn projector', cost: 380, accent: '#FB923C',
-    base: { range: 88, dmg: 3, cd: 46, burn: 1, burnTicks: 90, burnEvery: 18, splash: 0, melt: 0, spread: 0, slowBurn: 0, pierce: true, camo: false, vsArmor: 1 },
+    base: { range: 88, dmg: 3, cd: 52, burn: 1, burnTicks: 90, burnEvery: 18, splash: 0, melt: 0, spread: 0, slowBurn: 0, pierce: true, camo: false, vsArmor: 1 },
     paths: [
       { name: 'Deep Burn', tiers: [
         { name: 'Hotter Notice', desc: 'Burn deals more damage over time', cost: 180, mod: { burn: 1 } },
@@ -224,7 +224,7 @@ export const TOWERS = {
   },
   redflag: {
     name: 'Red Flag Desk', role: 'Armor strip and damage mark', cost: 340, accent: '#F87171',
-    base: { range: 84, cd: 62, dmg: 1, markAmp: 28, markTicks: 130, strip: 0, marks: 2, camo: false, slow: 0 },
+    base: { range: 84, cd: 68, dmg: 1, markAmp: 28, markTicks: 130, strip: 0, marks: 2, camo: false, slow: 0 },
     paths: [
       { name: 'Hard Flag', tiers: [
         { name: 'Sharper Mark', desc: 'Marked enemies take more damage', cost: 180, mod: { markAmp: 12, dmg: 1 } },
@@ -242,7 +242,7 @@ export const TOWERS = {
   },
   verifier: {
     name: 'Source Verifier', role: 'Long range railgun sniper', cost: 480, accent: '#A3E635',
-    base: { range: 142, dmg: 8, cd: 80, pierce: true, camo: true, crit: 0, vsBoss: 0, line: 0, shred: 0 },
+    base: { range: 142, dmg: 8, cd: 88, pierce: true, camo: true, crit: 0, vsBoss: 0, line: 0, shred: 0 },
     paths: [
       { name: 'Heavy Rail', tiers: [
         { name: 'Heavy Round', desc: 'Adds 4 rail damage', cost: 220, mod: { dmg: 4 } },
@@ -301,24 +301,24 @@ export function isTowerMaxed(t) {
 // ---------- Enemies ----------
 // hp is layers. On death a layered enemy releases its children (Bloons style peeling).
 export const ENEMIES = {
-  whisper:  { name: 'Whisper', hp: 1, speed: 64, leak: 1, reward: 1, r: 6, child: null, n: 0 },
-  rumor:    { name: 'Rumor', hp: 1, speed: 52, leak: 1, reward: 1, r: 8, child: 'whisper', n: 2 },
-  noise:    { name: 'Noise', hp: 1, speed: 42, leak: 2, reward: 2, r: 11, child: 'rumor', n: 2 },
-  fud:      { name: 'FUD Cloud', hp: 3, speed: 36, leak: 2, reward: 2, r: 12, child: null, n: 0 },
-  spam:     { name: 'Spam Bot', hp: 1, speed: 92, leak: 1, reward: 1, r: 7, child: null, n: 0 },
-  headline: { name: 'Fake Headline', hp: 8, speed: 30, leak: 4, reward: 6, r: 13, child: null, n: 0, armor: 2 },
-  echo:     { name: 'Echo', hp: 6, speed: 34, leak: 3, reward: 5, r: 12, child: null, n: 0 },
-  deepfake: { name: 'Deepfake', hp: 4, speed: 46, leak: 3, reward: 4, r: 11, child: null, n: 0, hidden: true },
-  botnet:   { name: 'Botnet Swarm', hp: 2, speed: 74, leak: 1, reward: 1, r: 9, child: null, n: 0, swarm: true },
-  astroturf:{ name: 'Astroturf Shield', hp: 5, speed: 32, leak: 2, reward: 3, r: 12, child: null, n: 0, shield: true },
-  ragebait: { name: 'Rage Bait', hp: 12, speed: 30, leak: 4, reward: 5, r: 13, child: null, n: 0 },
-  firewall: { name: 'Firewall', hp: 14, speed: 24, leak: 5, reward: 7, r: 14, child: null, n: 0, armor: 5 },
-  copycat:  { name: 'Copycat', hp: 7, speed: 42, leak: 3, reward: 4, r: 12, child: 'copydecoy', n: 2 },
-  copydecoy:{ name: 'Copycat Decoy', hp: 2, speed: 76, leak: 1, reward: 1, r: 8, child: null, n: 0 },
-  drumbeat:   { name: 'The Drumbeat', hp: 560, speed: 18, leak: 40, reward: 250, r: 24, child: null, n: 0, boss: true },
-  echochamber:{ name: 'Echo Chamber', hp: 2800, speed: 16, leak: 60, reward: 600, r: 26, child: null, n: 0, boss: true },
-  juggernaut: { name: 'Deepfake Juggernaut', hp: 4000, speed: 16, leak: 80, reward: 1200, r: 28, child: null, n: 0, boss: true, armor: 3 },
-  blackout:   { name: 'Blackout Signal', hp: 11800, speed: 14, leak: 100, reward: 2800, r: 30, child: null, n: 0, boss: true, armor: 3 },
+  whisper:  { name: 'Whisper', hp: 1, speed: 72, leak: 1, reward: 1, r: 6, child: null, n: 0 },
+  rumor:    { name: 'Rumor', hp: 1, speed: 58, leak: 1, reward: 1, r: 8, child: 'whisper', n: 2 },
+  noise:    { name: 'Noise', hp: 1, speed: 48, leak: 2, reward: 2, r: 11, child: 'rumor', n: 2 },
+  fud:      { name: 'FUD Cloud', hp: 3, speed: 40, leak: 2, reward: 2, r: 12, child: null, n: 0 },
+  spam:     { name: 'Spam Bot', hp: 1, speed: 104, leak: 1, reward: 1, r: 7, child: null, n: 0 },
+  headline: { name: 'Fake Headline', hp: 8, speed: 34, leak: 4, reward: 6, r: 13, child: null, n: 0, armor: 2 },
+  echo:     { name: 'Echo', hp: 6, speed: 38, leak: 3, reward: 5, r: 12, child: null, n: 0 },
+  deepfake: { name: 'Deepfake', hp: 4, speed: 52, leak: 3, reward: 4, r: 11, child: null, n: 0, hidden: true },
+  botnet:   { name: 'Botnet Swarm', hp: 2, speed: 90, leak: 1, reward: 1, r: 9, child: null, n: 0, swarm: true },
+  astroturf:{ name: 'Astroturf Shield', hp: 5, speed: 40, leak: 2, reward: 3, r: 12, child: null, n: 0, shield: true },
+  ragebait: { name: 'Rage Bait', hp: 12, speed: 38, leak: 4, reward: 5, r: 13, child: null, n: 0 },
+  firewall: { name: 'Firewall', hp: 14, speed: 30, leak: 5, reward: 7, r: 14, child: null, n: 0, armor: 5 },
+  copycat:  { name: 'Copycat', hp: 7, speed: 52, leak: 3, reward: 4, r: 12, child: 'copydecoy', n: 2 },
+  copydecoy:{ name: 'Copycat Decoy', hp: 2, speed: 92, leak: 1, reward: 1, r: 8, child: null, n: 0 },
+  drumbeat:   { name: 'The Drumbeat', hp: 560, speed: 20, leak: 40, reward: 250, r: 24, child: null, n: 0, boss: true },
+  echochamber:{ name: 'Echo Chamber', hp: 2800, speed: 20, leak: 60, reward: 600, r: 26, child: null, n: 0, boss: true },
+  juggernaut: { name: 'Deepfake Juggernaut', hp: 4000, speed: 21, leak: 80, reward: 1200, r: 28, child: null, n: 0, boss: true, armor: 3 },
+  blackout:   { name: 'Blackout Signal', hp: 11800, speed: 15, leak: 100, reward: 2800, r: 30, child: null, n: 0, boss: true, armor: 3 },
 };
 
 // ---------- Waves ----------
@@ -376,11 +376,24 @@ export function waveGroups(seed, wave) {
   return groups;
 }
 
-// Late game enemies move faster, so weak builds run out of time to finish them.
+// Waves 1-3 stay at base speed. The opening creeps, then the track accelerates
+// through the midgame so a sloppy board leaks before the late bosses.
+// Boss scales rise through wave 75. Wave 100 eases that multiplier so the
+// long Blackout fight stays beatable for a prepared board.
 export function speedScale(wave, type) {
-  if (ENEMIES[type].boss) return 100;
-  if (wave <= 48) return 100;
-  return 100 + Math.round((Math.min(wave, 100) - 48) * 2.2);
+  if (wave <= 3) return 100;
+  const w = Math.min(wave, 100);
+  if (ENEMIES[type].boss) {
+    if (w <= 25) return 110;
+    if (w <= 50) return 116;
+    if (w <= 75) return 120;
+    return 100;
+  }
+  if (w <= 16) return 100 + Math.floor((w - 3) / 2);
+  if (w <= 24) return 106 + (w - 16) * 2;
+  if (w <= 48) return 122 + (w - 24) * 4;
+  // Ease the late multiplier so wave 100 sprinters stay catchable.
+  return 218 - Math.floor((w - 48) * 28 / 52);
 }
 
 export function hpScale(wave, type) {

@@ -243,7 +243,7 @@ function runBot(seed, kind, maxWave) {
   };
   spend(g); track();
   let guard = 0;
-  while (g.phase !== 'lost' && guard++ < 2500000) {
+  while (g.phase !== 'lost' && guard++ < 8000000) {
     if (g.phase === 'won') {
       if (!snaps[100]) snaps[100] = snapshot(g, earned, spent, startLives);
       if (maxWave <= 100) break;
