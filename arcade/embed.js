@@ -1,49 +1,47 @@
-/* Homepage arcade loader. Mounts Stay Bullish and Rocket Watch as same site iframes
-   in a side by side pair, and expands either game in place so the Sunday player
-   stays visible and usable. No cookies, no trackers. */
+/* Homepage arcade loader. Builds a DYOR Arcade launcher box with matched game cards.
+   Game iframes mount only after Play, then expand in place under the Sunday player.
+   No cookies, no trackers. */
 (function () {
   var host = document.getElementById('dyor-arcade');
   if (!host || host.getAttribute('data-ready')) return;
   host.setAttribute('data-ready', '1');
 
   var GAMES = [
-    { id: 'stay-bullish', title: 'Stay Bullish, a DYOR arcade game', src: '/arcade/stay-bullish/index.html?embed=1' },
-    { id: 'rocket-watch', title: 'Rocket Watch, a DYOR arcade game', src: '/arcade/rocket-watch/index.html?embed=1' }
+    {
+      id: 'stay-bullish',
+      title: 'Stay Bullish',
+      iframeTitle: 'Stay Bullish, a DYOR arcade game',
+      src: '/arcade/stay-bullish/index.html?embed=1&v=080',
+      page: '/arcade/stay-bullish/',
+      pitch: 'Hold to climb, let go to glide. Dodge hazards and grab Research Sparks.',
+      art: '/arcade/stay-bullish/art/hub-card.webp',
+      artFallback: '/arcade/stay-bullish/art/hub-card.png',
+      artW: 1200,
+      artH: 480
+    },
+    {
+      id: 'rocket-watch',
+      title: 'Rocket Watch',
+      iframeTitle: 'Rocket Watch, a DYOR arcade game',
+      src: '/arcade/rocket-watch/index.html?embed=1&v=080',
+      page: '/arcade/rocket-watch/',
+      pitch: 'Place research towers and hold the line against waves of noise and FUD.',
+      art: '/arcade/rocket-watch/art/title-hero.png',
+      artFallback: '/arcade/rocket-watch/art/title-hero.png',
+      artW: 800,
+      artH: 320
+    }
   ];
 
   var expanded = null;
   var frames = {};
+  var stage = null;
+  var stageFrame = null;
+  var closeBtn = null;
 
-  function slot(id) { return host.querySelector('[data-game="' + id + '"]'); }
-
-  function placeholder(stage) {
-    if (stage.querySelector('iframe') || stage.querySelector('.dyor-arcade-ph')) return;
-    var ph = document.createElement('div');
-    ph.className = 'dyor-arcade-ph';
-    ph.setAttribute('aria-hidden', 'true');
-    stage.appendChild(ph);
-  }
-
-  function mount(game) {
-    var root = slot(game.id);
-    if (!root) return;
-    var stage = root.querySelector('.dyor-arcade-stage');
-    if (!stage || stage.querySelector('iframe')) return;
-    var ph = stage.querySelector('.dyor-arcade-ph');
-    var f = document.createElement('iframe');
-    f.src = game.src;
-    f.className = 'dyor-arcade-frame';
-    f.title = game.title;
-    f.loading = 'eager';
-    f.setAttribute('allow', 'clipboard-write');
-    f.setAttribute('referrerpolicy', 'no-referrer');
-    stage.appendChild(f);
-    frames[game.id] = f;
-    if (ph) ph.remove();
-  }
-
-  function mountAll() {
-    for (var i = 0; i < GAMES.length; i++) mount(GAMES[i]);
+  function gameById(id) {
+    for (var i = 0; i < GAMES.length; i++) if (GAMES[i].id === id) return GAMES[i];
+    return null;
   }
 
   function syncMetrics() {
@@ -53,23 +51,81 @@
     var playerH = player ? Math.ceil(player.getBoundingClientRect().height) : 0;
     document.documentElement.style.setProperty('--arcade-header-h', headerH + 'px');
     document.documentElement.style.setProperty('--arcade-player-h', playerH + 'px');
+    sizeStage();
+  }
+
+  function sizeStage() {
+    if (!stage || !expanded) return;
+    var desktop = window.matchMedia && window.matchMedia('(min-width: 821px)').matches;
+    var availW = Math.max(280, host.clientWidth || stage.clientWidth || 320);
+    var headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--arcade-header-h')) || 72;
+    var playerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--arcade-player-h')) || 160;
+    var availH = Math.max(280, window.innerHeight - headerH - playerH - 86);
+    var w, h;
+    if (desktop) {
+      w = Math.min(availW, 1000);
+      h = Math.round(w * 10 / 16);
+      if (h > availH) {
+        h = availH;
+        w = Math.min(availW, Math.round(h * 16 / 10));
+      }
+    } else {
+      w = availW;
+      h = availH;
+    }
+    stage.style.width = w + 'px';
+    stage.style.height = h + 'px';
+    if (stageFrame) {
+      stageFrame.style.width = w + 'px';
+      stageFrame.style.height = h + 'px';
+    }
+  }
+
+  function mount(game) {
+    if (!stage || !game) return;
+    if (frames[game.id]) {
+      stageFrame = frames[game.id];
+      return;
+    }
+    var f = document.createElement('iframe');
+    f.src = game.src;
+    f.className = 'dyor-arcade-frame';
+    f.title = game.iframeTitle;
+    f.loading = 'eager';
+    f.setAttribute('allow', 'clipboard-write');
+    f.setAttribute('referrerpolicy', 'no-referrer');
+    f.setAttribute('data-game', game.id);
+    stage.appendChild(f);
+    frames[game.id] = f;
+    stageFrame = f;
+  }
+
+  function showFrame(id) {
+    for (var key in frames) {
+      if (!Object.prototype.hasOwnProperty.call(frames, key)) continue;
+      frames[key].hidden = key !== id;
+    }
   }
 
   function setExpanded(id) {
     expanded = id || null;
     document.body.classList.toggle('arcade-expanded', !!expanded);
     host.classList.toggle('is-expanded', !!expanded);
-    for (var i = 0; i < GAMES.length; i++) {
-      var root = slot(GAMES[i].id);
-      if (!root) continue;
-      var on = expanded === GAMES[i].id;
-      root.classList.toggle('is-expanded', on);
-      root.hidden = !!(expanded && !on);
-      var btn = root.querySelector('[data-arcade-expand]');
-      if (btn) {
-        btn.setAttribute('aria-expanded', on ? 'true' : 'false');
-        btn.textContent = on ? 'Close' : 'Expand';
-      }
+    var box = host.querySelector('.dyor-arcade-box');
+    if (box) box.classList.toggle('is-expanded', !!expanded);
+    if (stage) stage.hidden = !expanded;
+    if (closeBtn) closeBtn.hidden = !expanded;
+    var grid = host.querySelector('.dyor-arcade-grid');
+    var head = host.querySelector('.dyor-arcade-head');
+    if (grid) grid.hidden = !!expanded;
+    if (head) head.hidden = !!expanded;
+    if (expanded) {
+      var game = gameById(expanded);
+      mount(game);
+      showFrame(expanded);
+      if (closeBtn) closeBtn.setAttribute('aria-expanded', 'true');
+    } else if (closeBtn) {
+      closeBtn.setAttribute('aria-expanded', 'false');
     }
     syncMetrics();
     if (expanded) {
@@ -78,59 +134,124 @@
     }
   }
 
+  function card(game) {
+    var article = document.createElement('article');
+    article.className = 'dyor-arcade-card';
+    article.setAttribute('data-game', game.id);
+
+    var art = document.createElement('div');
+    art.className = 'dyor-arcade-art';
+    var picture = document.createElement('picture');
+    if (game.art !== game.artFallback) {
+      var source = document.createElement('source');
+      source.srcset = game.art;
+      source.type = 'image/webp';
+      picture.appendChild(source);
+    }
+    var img = document.createElement('img');
+    img.src = game.artFallback;
+    img.alt = '';
+    img.width = game.artW;
+    img.height = game.artH;
+    img.decoding = 'async';
+    picture.appendChild(img);
+    art.appendChild(picture);
+
+    var body = document.createElement('div');
+    body.className = 'dyor-arcade-card-body';
+    var title = document.createElement('h3');
+    title.textContent = game.title;
+    var pitch = document.createElement('p');
+    pitch.textContent = game.pitch;
+    var actions = document.createElement('div');
+    actions.className = 'dyor-arcade-card-actions';
+    var play = document.createElement('button');
+    play.type = 'button';
+    play.className = 'dyor-arcade-play';
+    play.setAttribute('data-arcade-play', game.id);
+    play.textContent = 'Play';
+    var more = document.createElement('a');
+    more.className = 'dyor-arcade-open';
+    more.href = game.page;
+    more.textContent = 'Open full page';
+    actions.appendChild(play);
+    actions.appendChild(more);
+    body.appendChild(title);
+    body.appendChild(pitch);
+    body.appendChild(actions);
+    article.appendChild(art);
+    article.appendChild(body);
+    return article;
+  }
+
   function build() {
     host.innerHTML = '';
-    host.classList.add('dyor-arcade-pair');
-    for (var i = 0; i < GAMES.length; i++) {
-      var game = GAMES[i];
-      var article = document.createElement('article');
-      article.className = 'dyor-arcade-slot';
-      article.setAttribute('data-game', game.id);
-      var stage = document.createElement('div');
-      stage.className = 'dyor-arcade-stage';
-      var bar = document.createElement('div');
-      bar.className = 'dyor-arcade-bar';
-      var expand = document.createElement('button');
-      expand.type = 'button';
-      expand.className = 'dyor-arcade-expand';
-      expand.setAttribute('data-arcade-expand', game.id);
-      expand.setAttribute('aria-expanded', 'false');
-      expand.textContent = 'Expand';
-      bar.appendChild(expand);
-      article.appendChild(stage);
-      article.appendChild(bar);
-      host.appendChild(article);
-      placeholder(stage);
-    }
+    host.classList.add('dyor-arcade-shell');
+    var box = document.createElement('section');
+    box.className = 'dyor-arcade-box';
+    box.setAttribute('aria-labelledby', 'dyor-arcade-title');
+
+    var head = document.createElement('header');
+    head.className = 'dyor-arcade-head';
+    var eyebrow = document.createElement('span');
+    eyebrow.className = 'eyebrow';
+    eyebrow.id = 'dyor-arcade-title';
+    eyebrow.textContent = 'DYOR Arcade';
+    var sub = document.createElement('p');
+    sub.className = 'dyor-arcade-sub';
+    sub.textContent = 'Free browser games. Play while you listen.';
+    head.appendChild(eyebrow);
+    head.appendChild(sub);
+
+    var grid = document.createElement('div');
+    grid.className = 'dyor-arcade-grid';
+    for (var i = 0; i < GAMES.length; i++) grid.appendChild(card(GAMES[i]));
+
+    var bar = document.createElement('div');
+    bar.className = 'dyor-arcade-bar';
+    closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'dyor-arcade-close';
+    closeBtn.setAttribute('data-arcade-close', '1');
+    closeBtn.setAttribute('aria-expanded', 'false');
+    closeBtn.hidden = true;
+    closeBtn.textContent = 'Close';
+    bar.appendChild(closeBtn);
+
+    stage = document.createElement('div');
+    stage.className = 'dyor-arcade-stage';
+    stage.hidden = true;
+
+    box.appendChild(head);
+    box.appendChild(grid);
+    box.appendChild(bar);
+    box.appendChild(stage);
+    host.appendChild(box);
   }
 
   host.addEventListener('click', function (e) {
-    var btn = e.target.closest && e.target.closest('[data-arcade-expand]');
-    if (!btn) return;
-    var id = btn.getAttribute('data-arcade-expand');
-    if (expanded === id) setExpanded(null);
-    else {
-      mountAll();
-      setExpanded(id);
+    var play = e.target.closest && e.target.closest('[data-arcade-play]');
+    if (play) {
+      setExpanded(play.getAttribute('data-arcade-play'));
+      return;
     }
+    var close = e.target.closest && e.target.closest('[data-arcade-close]');
+    if (close) setExpanded(null);
   });
 
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin) return;
     var data = e.data;
     if (!data || data.source !== 'dyor-arcade') return;
-    if (data.type === 'expand' && data.game) {
-      mountAll();
-      setExpanded(data.game);
-    } else if (data.type === 'collapse') {
-      setExpanded(null);
-    }
+    if (data.type === 'expand' && data.game) setExpanded(data.game);
+    else if (data.type === 'collapse') setExpanded(null);
   });
 
   window.addEventListener('resize', syncMetrics);
   if (window.ResizeObserver) {
     var player = document.querySelector('.hero > .sunplay');
     if (player) new ResizeObserver(syncMetrics).observe(player);
+    new ResizeObserver(syncMetrics).observe(host);
   }
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && expanded) setExpanded(null);
@@ -138,5 +259,4 @@
 
   build();
   syncMetrics();
-  mountAll();
 })();

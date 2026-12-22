@@ -1,8 +1,8 @@
 // Stay Bullish game shell: screens, input, loop, progression.
-import { THEME, loadSprites, SPRITES } from './theme.js';
+import { THEME, loadSprites, SPRITES } from './theme.js?v=080';
 import { WORLD1, WORLD_LEVELS, ALL_LEVELS, PLAYABLE_WORLDS, BOSSES, levelDef, buildLevel, buildDaily, buildEndless, dateKey } from './levels.js';
 import { createRun, step, stars, totalScore, TICK, STANDARD_LOADOUT } from './sim.js';
-import { Renderer } from './render.js';
+import { Renderer } from './render.js?v=080';
 import { ART } from './art.js';
 import { load, persist, wipe, defaults, sanitize } from './save.js?v=077';
 import { resultsHeadline } from './results.js';

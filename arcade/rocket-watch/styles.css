@@ -396,6 +396,42 @@ html.embed .legal-note, html.embed .legal-links, html.embed .title-card > .fine:
   html.embed #titleArt { max-height: 140px; }
   html.embed .title-card h1 { font-size: 40px; }
 }
+/* Expanded homepage embed: a wide landscape stage, so the title and play layout fill it instead of a phone card. */
+html.embed.wide #title { padding: 16px 18px; align-items: center; justify-content: center; }
+html.embed.wide .title-card {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
+  column-gap: 22px; row-gap: 4px; align-items: center;
+  width: min(920px, 100%); max-width: none; height: auto; max-height: 100%;
+  margin: auto; padding: 12px 22px 16px; text-align: left; overflow: auto;
+}
+html.embed.wide .title-card .brand-row { grid-column: 1 / -1; }
+html.embed.wide #titleArt {
+  grid-column: 1; grid-row: 2 / span 10; width: 100%; max-width: none; max-height: none;
+  height: auto; margin: 0; object-fit: contain; align-self: center;
+}
+html.embed.wide .title-card h1,
+html.embed.wide .title-card .subtitle,
+html.embed.wide .title-card .tagline,
+html.embed.wide .title-card .mode-cue,
+html.embed.wide .title-card .resume-box,
+html.embed.wide .title-card .title-actions,
+html.embed.wide .title-card .fine { grid-column: 2; }
+html.embed.wide .title-card h1 { font-size: 42px; margin: 4px 0 0; }
+html.embed.wide .title-card .subtitle { font-size: 18px; }
+html.embed.wide .title-card .tagline { display: block; max-width: none; margin: 6px 0; }
+html.embed.wide .title-card .mode-cue { display: block; font-size: 12px; }
+html.embed.wide .title-card .title-actions { gap: 8px; }
+html.embed.wide .title-card .btn.big { min-height: 46px; }
+html.embed.wide #play { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); grid-template-rows: auto minmax(0, 1fr); }
+html.embed.wide .hud { grid-column: 1 / span 2; padding: 8px 12px; gap: 8px; }
+html.embed.wide .stage { grid-column: 1; grid-row: 2; }
+html.embed.wide .panel { grid-column: 2; grid-row: 2; border-top: 0; border-left: 1px solid #1a4652; padding: 8px 10px; gap: 7px; align-content: start; overflow: auto; }
+html.embed.wide .dock { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+html.embed.wide .dock .tower-card { min-height: 68px; }
+html.embed.wide .dock .tower-card .ticon { width: 34px; height: 34px; }
+html.embed.wide .dock .tower-card .trole { display: block; font-size: 10px; }
+html.embed.wide .dock .tower-card .ttag { display: none; }
+html.embed.wide .keys { display: none; }
 @media (max-height: 480px) {
   html.embed #title { padding: 8px; }
   html.embed #titleArt { max-height: 72px; }

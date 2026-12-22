@@ -187,16 +187,21 @@ html,body,.sb-card,.sb-card *{-webkit-user-select:none;user-select:none;-webkit-
 .hud .icon-btn,.hud .icon-btn *{pointer-events:auto}
 #sb-canvas,.sb-play{touch-action:none}
 
-/* Desktop landscape embed (wide iframe): the playfield is centered at 3:4, and the HUD and screens sit over that column. */
-html.wide .hud,html.wide .boss-bar,html.wide .screen,html.wide .overlay,html.wide .toasts{left:calc((100% - min(100%, 100cqh * .75)) / 2);right:auto;width:min(100%, calc(100cqh * .75))}
+/* Desktop landscape embed (wide iframe): the playfield is centered at 3:4, and the HUD and screens sit over that column.
+   Column width comes from --sb-col-w (set in JS) so Safari/WebKit does not depend on cqh inside an iframe. */
+html.wide .hud,html.wide .boss-bar,html.wide .screen,html.wide .overlay,html.wide .toasts{left:calc((100% - var(--sb-col-w, 75%)) / 2);right:auto;width:var(--sb-col-w, 75%)}
 /* Desktop landscape: the title screen tint covers the full width, so its column edges do not show as seams. */
-html.wide .screen.title{left:0;right:0;width:auto;padding-left:calc((100% - min(100%, 100cqh * .75)) / 2 + 16px);padding-right:calc((100% - min(100%, 100cqh * .75)) / 2 + 16px)}
-html.wide .screen.title .brand-row{left:calc((100% - min(100%, 100cqh * .75)) / 2 + 10px);right:calc((100% - min(100%, 100cqh * .75)) / 2 + 10px)}
+html.wide .screen.title{left:0;right:0;width:auto;padding-left:calc((100% - var(--sb-col-w, 75%)) / 2 + 16px);padding-right:calc((100% - var(--sb-col-w, 75%)) / 2 + 16px)}
+html.wide .screen.title .brand-row{left:calc((100% - var(--sb-col-w, 75%)) / 2 + 10px);right:calc((100% - var(--sb-col-w, 75%)) / 2 + 10px)}
 /* Landscape title: keep the hero as a short banner so Play and the footer links stay inside the card. */
-html.wide .sb-title-hero{left:calc((100% - min(100%, 100cqh * .75)) / 2);width:min(100%, calc(100cqh * .75));height:132px;overflow:hidden}
+html.wide .sb-title-hero{left:calc((100% - var(--sb-col-w, 75%)) / 2);width:var(--sb-col-w, 75%);height:132px;overflow:hidden}
 html.wide .sb-title-hero img{width:100%;height:132px;object-fit:cover;object-position:center 34%}
 html.wide .screen.title:has(.sb-title-hero){padding-top:140px;gap:6px;justify-content:flex-start}
 html.wide .screen.title:has(.sb-title-hero) h1{font-size:36px}
+/* Expanded homepage stage is a shorter landscape card: keep the title stack centered and off the edges. */
+html.embed.wide .screen.title{justify-content:flex-start}
+html.embed.wide .screen.title .stack,html.embed.wide .screen.title .title-stats,html.embed.wide .screen.title .lede,html.embed.wide .screen.title h1,html.embed.wide .screen.title .disc,html.embed.wide .screen.title .arcade-meta,html.embed.wide .screen.title .title-foot{max-width:100%}
+html.embed.wide .screen.title .btn{width:100%;max-width:100%}
 
 /* Mobile results fix (Beacon, Dec 17): on short cards every results button stays visible, and badge toasts sit over the HUD strip, clear of the results card. */
 @container (max-height:560px){
@@ -228,7 +233,7 @@ html.wide .screen.title:has(.sb-title-hero) h1{font-size:36px}
 .home-pill:active{transform:scale(.97)}
 .home-pill:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #btn-home{position:absolute;top:8px;right:8px;z-index:8}
-html.wide #btn-home{right:calc((100% - min(100%, 100cqh * .75)) / 2 + 8px)}
+html.wide #btn-home{right:calc((100% - var(--sb-col-w, 75%)) / 2 + 8px)}
 .overlay.leave{z-index:8}
 .leave .sub{margin:0}
 /* Keep the Home button in its own strip so it never covers menu content or results buttons. */
@@ -605,10 +610,10 @@ html.embed:not(.wide) .title-foot .link{min-height:44px;padding:0 2px;font-size:
 }
 /* Expanded homepage embed is landscape: keep the same centered title column as standalone desktop.
    The expanded iframe is shorter than the standalone card, so tighten the stack until the stats and footer links stay inside. */
-html.embed.wide .screen.title:has(.sb-title-hero){padding-top:92px;padding-bottom:6px;gap:4px;justify-content:flex-start}
+html.embed.wide .screen.title:has(.sb-title-hero){padding-top:92px;padding-bottom:8px;gap:5px;justify-content:flex-start}
 html.embed.wide .screen.title:has(.sb-title-hero) h1{font-size:28px;line-height:.95}
 html.embed.wide .screen.title:has(.sb-title-hero) .lede{font-size:13px;line-height:1.3;margin:0}
-html.embed.wide .screen.title:has(.sb-title-hero) .stack{gap:6px}
+html.embed.wide .screen.title:has(.sb-title-hero) .stack{gap:6px;width:100%}
 html.embed.wide .sb-title-hero,html.embed.wide .sb-title-hero img{height:88px}
 html.embed.wide .screen.title .disc,html.embed.wide .screen.title .arcade-meta{font-size:11px;margin:0}
 html.embed.wide .screen.title .title-stats{gap:6px}
@@ -634,3 +639,13 @@ html.embed.wide .screen.title .btn,html.embed.wide .screen.title .btn.sm{min-hei
 .sb-card.playing .hud{padding-right:64px}
 #btn-home{min-width:48px;padding:4px 6px}
 }
+/* Expanded homepage play: the card is wide, but the HUD sits on the 3:4 column, so compact from the column width. */
+html.hud-narrow .hud{gap:2px;padding:6px 6px 10px 8px;grid-template-columns:minmax(0,1.15fr) minmax(0,.72fr) minmax(0,1.05fr) auto 40px}
+html.hud-narrow .hud-l{font-size:8px;letter-spacing:.06em}
+html.hud-narrow .hud-v{font-size:16px}
+html.hud-narrow .shields{gap:1px}
+html.hud-narrow .shields img{width:14px;height:14px}
+html.hud-narrow .icon-btn{width:40px;height:40px}
+html.hud-narrow .sb-card.playing .hud{padding-right:70px}
+html.hud-narrow #btn-home{top:6px;min-width:52px;padding:4px 8px;font-size:12px}
+html.hud-narrow.wide #btn-home{right:calc((100% - var(--sb-col-w, 75%)) / 2 + 6px)}

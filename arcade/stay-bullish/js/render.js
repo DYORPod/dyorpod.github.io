@@ -29,8 +29,13 @@ export class Renderer {
     const root = document.documentElement;
     this.ox = 0;
     const wide = cssH > 0 && cssW / cssH > W / H + 0.01;
+    const colW = wide ? Math.min(cssW, cssH * (W / H)) : cssW;
     root.classList.toggle('wide', wide);
     root.classList.toggle('short', cssH > 0 && cssH < 560);
+    root.classList.toggle('hud-narrow', colW > 0 && colW <= 520);
+    root.style.setProperty('--sb-col-w', Math.round(colW) + 'px');
+    root.style.setProperty('--sb-card-w', Math.round(cssW) + 'px');
+    root.style.setProperty('--sb-card-h', Math.round(cssH) + 'px');
     if (wide) {
       this.scale = (cssH * dpr) / H;
       this.ox = Math.round(((cssW * dpr) / this.scale - W) / 2);
