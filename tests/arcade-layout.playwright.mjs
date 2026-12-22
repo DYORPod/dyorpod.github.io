@@ -103,6 +103,36 @@ async function runBrowser(name, launcher, base) {
       const listen = await page.locator(".lineup .listen, .lineup [data-listen-show]").count();
       assert(listen === 0, name + " " + width + " Shows grid has no Listen buttons");
 
+      const hero = await page.evaluate(() => {
+        const sub = document.querySelector("[data-sub]");
+        const pillars = [...document.querySelectorAll(".hero-pillars span")];
+        const lineup = document.querySelector(".hero .cta .btn");
+        const follow = document.querySelector(".hero .cta .xfollow");
+        const subBox = sub ? sub.getBoundingClientRect() : null;
+        const lineupBox = lineup ? lineup.getBoundingClientRect() : null;
+        const followBox = follow ? follow.getBoundingClientRect() : null;
+        return {
+          sub: sub ? sub.textContent : "",
+          subNowrap: sub ? getComputedStyle(sub).whiteSpace : "",
+          subFits: sub ? sub.scrollWidth <= sub.clientWidth + 1 : false,
+          subOneLine: subBox ? subBox.height < 22 : false,
+          pillarNowrap: pillars.length === 3 && pillars.every((el) => getComputedStyle(el).whiteSpace === "nowrap"),
+          pillarSplit: pillars.some((el) => el.getBoundingClientRect().height > 24),
+          ctaWidthDelta: lineupBox && followBox ? Math.abs(lineupBox.width - followBox.width) : 99,
+          ctaStacked: lineupBox && followBox ? followBox.top >= lineupBox.bottom - 1 : false,
+          ctaSideBySide: lineupBox && followBox ? Math.abs(lineupBox.top - followBox.top) <= 2 : false
+        };
+      });
+      assert(/^[A-Z][a-z]{2} \d{1,2}, \d{4} · /.test(hero.sub), name + " " + width + " hero player uses a short month date (got " + hero.sub + ")");
+      if (width <= 390) {
+        assert(hero.subNowrap === "nowrap" && hero.subFits && hero.subOneLine, name + " " + width + " hero date and duration stay on one line");
+        assert(hero.pillarNowrap && !hero.pillarSplit, name + " " + width + " hero pillars wrap between phrases");
+        assert(hero.ctaStacked && hero.ctaWidthDelta <= 1, name + " " + width + " stacked hero CTAs match width");
+      }
+      if (width >= 1280) {
+        assert(hero.ctaSideBySide, name + " " + width + " desktop hero CTAs stay side by side");
+      }
+
       await expandGame(page, 0);
       const playerVisible = await page.locator("[data-dyor-player]").isVisible();
       assert(playerVisible, name + " " + width + " expanded Stay Bullish keeps the hero player visible");

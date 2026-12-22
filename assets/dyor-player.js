@@ -458,7 +458,7 @@
     if (showEl) showEl.textContent = info.name;
     if (sub) {
       var bits = [];
-      if (current.date) bits.push(current.date);
+      if (current.date) bits.push(shortDate(current.date));
       if (current.duration) bits.push(formatTime(current.duration));
       sub.textContent = bits.join(" · ");
       sub.hidden = !bits.length;
