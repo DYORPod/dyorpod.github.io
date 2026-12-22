@@ -227,6 +227,8 @@ assert(pace('12.4') > pace('2.4'), 'world 12 is spicier than world 2');
   const embed = fs.readFileSync(new URL('../embed.js', import.meta.url), 'utf8');
   assert(css.includes('html:not(.embed) .sb-card{width:min(100%,1120px,calc((100svh - 32px) * 16 / 9));aspect-ratio:16/9'), 'standalone desktop card is landscape');
   assert(css.includes('html.embed .sb-card{width:100%;height:100%;max-height:none;aspect-ratio:auto}'), 'embed card still fills the 3:4 homepage iframe');
+  assert(css.includes('html.embed:not(.wide) .screen.title:has(.sb-title-hero){padding:88px 10px 2px'), 'compact embed title styles stay on the 3:4 homepage card');
+  assert(css.includes('html.embed.wide .screen.title:has(.sb-title-hero){padding-top:92px'), 'expanded homepage embed uses the centered landscape title column');
   assert(css.includes('@container (max-width:400px)'), 'narrow HUD container rules exist');
   assert(css.includes('.sb-card.playing .hud{padding-right:70px}'), 'narrow playing HUD leaves room for Home without crushing LEVEL');
   assert(render.includes('const wide = cssH > 0 && cssW / cssH > W / H + 0.01'), 'landscape letterbox applies to standalone and embed');
