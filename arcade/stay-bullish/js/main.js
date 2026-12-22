@@ -19,6 +19,10 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const TEST = /[?&]test=1/.test(location.search) && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname); // debug hooks for local tests only
 if (/[?&]embed=1/.test(location.search) || window.self !== window.top) document.documentElement.classList.add('embed');
+function tellParent(type) {
+  if (window.self === window.top) return;
+  try { parent.postMessage({ source: 'dyor-arcade', type: type, game: 'stay-bullish' }, location.origin); } catch (e) { /* parent can ignore */ }
+}
 const card = $('#sb'), cv = $('#sb-canvas'), playLayer = $('#sb-play');
 let save = load();
 const saveNow = () => persist(save);
@@ -102,6 +106,14 @@ $('#btn-home').addEventListener('click', (e) => { e.stopPropagation(); homePress
 $('#btn-home').addEventListener('pointerdown', (e) => e.stopPropagation());
 $('#btn-leave').addEventListener('click', goHome);
 $('#btn-keep').addEventListener('click', keepPlaying);
+if (document.documentElement.classList.contains('embed')) {
+  const titleHome = document.querySelector('.screen.title .home-pill');
+  if (titleHome) titleHome.addEventListener('click', (e) => {
+    if (window.self === window.top) return;
+    e.preventDefault();
+    tellParent('collapse');
+  });
+}
 
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { sfx('click'); show(b.dataset.go); } });
 
@@ -295,6 +307,7 @@ function begin(lvl, loadout, ctx) {
   R.accent = ctx.accent || THEME.palette.bright;
   loadDailyTarget();
   syncHome();
+  tellParent('expand');
 }
 function startLevel(id, carry) {
   startSeq++;

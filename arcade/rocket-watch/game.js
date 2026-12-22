@@ -18,6 +18,12 @@ function motionReduced() {
   return !!os;
 }
 const reduceMotion = motionReduced();
+const EMBED = document.documentElement.classList.contains('embed') || /[?&]embed=1/.test(location.search) || window.self !== window.top;
+if (EMBED) document.documentElement.classList.add('embed');
+function tellParent(type) {
+  if (window.self === window.top) return;
+  try { parent.postMessage({ source: 'dyor-arcade', type: type, game: 'rocket-watch' }, location.origin); } catch (e) { /* parent can ignore */ }
+}
 
 const COL = {
   bg: '#061821', deep: '#040F14', bg2: '#0A2630', el: '#0E2F3A', brand: '#13A9A6', bright: '#31D1C6',
@@ -619,6 +625,7 @@ function beginPlay() {
   clearSelectionUI();
   resize();
   syncHud(true);
+  if (EMBED) tellParent('expand');
 }
 
 function goTitle() {
@@ -2099,6 +2106,14 @@ $('btnPause').addEventListener('click', togglePause);
 $('btnAuto').addEventListener('click', () => { autoWave = !autoWave; prefs.autoWave = autoWave; try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {} if (!autoWave) autoStartAt = -1; syncHud(true); });
 $('btnSfx').addEventListener('click', () => { audio.toggle(); syncHud(true); });
 $('btnHome').addEventListener('click', confirmLeave);
+if (EMBED) {
+  const titleHome = document.querySelector('.title-home');
+  if (titleHome) titleHome.addEventListener('click', (e) => {
+    if (window.self === window.top) return;
+    e.preventDefault();
+    tellParent('collapse');
+  });
+}
 function hasActiveSave() { const sv = loadSave(); return !!(sv && sv.state.phase !== 'lost'); }
 function confirmNewRun(kind, start) {
   if (!hasActiveSave()) { start(); return; }

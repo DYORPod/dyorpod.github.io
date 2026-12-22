@@ -217,5 +217,25 @@ function pace(id) {
 assert(pace('20.6') > pace('3.6'), 'world 20 throws more hazards per second than world 3');
 assert(pace('12.4') > pace('2.4'), 'world 12 is spicier than world 2');
 
+// Homepage embed stays 3:4. Standalone desktop uses a landscape card. Narrow HUD rules keep LEVEL off the shields.
+{
+  const fs = await import('node:fs');
+  const css = fs.readFileSync(new URL('./css/game.css', import.meta.url), 'utf8');
+  const render = fs.readFileSync(new URL('./js/render.js', import.meta.url), 'utf8');
+  const home = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  const site = fs.readFileSync(new URL('../../assets/site.css', import.meta.url), 'utf8');
+  const embed = fs.readFileSync(new URL('../embed.js', import.meta.url), 'utf8');
+  assert(css.includes('html:not(.embed) .sb-card{width:min(100%,1120px,calc((100svh - 32px) * 16 / 9));aspect-ratio:16/9'), 'standalone desktop card is landscape');
+  assert(css.includes('html.embed .sb-card{width:100%;height:100%;max-height:none;aspect-ratio:auto}'), 'embed card still fills the 3:4 homepage iframe');
+  assert(css.includes('@container (max-width:400px)'), 'narrow HUD container rules exist');
+  assert(css.includes('.sb-card.playing .hud{padding-right:70px}'), 'narrow playing HUD leaves room for Home without crushing LEVEL');
+  assert(render.includes('const wide = cssH > 0 && cssW / cssH > W / H + 0.01'), 'landscape letterbox applies to standalone and embed');
+  assert(home.includes('/arcade/embed.js'), 'homepage loads the dual game embed loader');
+  assert(site.includes('grid-template-columns:repeat(2,minmax(0,400px))'), 'homepage arcade pair is side by side');
+  assert(site.includes('body.arcade-expanded .hero>.sunplay'), 'expanded arcade keeps the Sunday player in the layout');
+  assert(embed.includes('rocket-watch/index.html?embed=1') && embed.includes('stay-bullish/index.html?embed=1'), 'homepage mounts both games');
+  assert(site.includes('aspect-ratio:3/4'), 'homepage cards stay 3:4');
+}
+
 console.log(passed + ' passed, ' + failed + ' failed');
 if (failed) process.exit(1);
