@@ -25,10 +25,10 @@ export class Renderer {
   }
   resize(cssW, cssH, dpr) {
     this.cv.width = Math.round(cssW * dpr); this.cv.height = Math.round(cssH * dpr);
-    // Desktop landscape embed: fit the 360 x 480 playfield to the height and center it, so nothing is stretched or cropped.
+    // Landscape card (standalone desktop, or an expanded homepage embed): fit the 360 x 480 playfield to the height and center it, so nothing is stretched or cropped.
     const root = document.documentElement;
     this.ox = 0;
-    const wide = root.classList.contains('embed') && cssH > 0 && cssW / cssH > W / H + 0.01;
+    const wide = cssH > 0 && cssW / cssH > W / H + 0.01;
     root.classList.toggle('wide', wide);
     root.classList.toggle('short', cssH > 0 && cssH < 560);
     if (wide) {

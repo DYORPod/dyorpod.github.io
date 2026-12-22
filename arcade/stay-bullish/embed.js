@@ -1,9 +1,11 @@
 /* Stay Bullish embed loader. Finds #dyor-arcade and fills it with a same site iframe of the game.
-   No cookies, no trackers, no network beyond the game's own static files, no audio until the player turns it on. */
+   No cookies, no trackers, no network beyond the game's own static files, no audio until the player turns it on.
+   The homepage now loads /arcade/embed.js, which mounts both arcade games. This file stays for older caches. */
 (function () {
   // Prefer currentScript; under defer it is null, so fall back to the loader's own id, then a strict path match.
   var s = document.currentScript || document.getElementById('dyor-arcade-loader') || document.querySelector('script[src$="/stay-bullish/embed.js"]'), host = document.getElementById('dyor-arcade');
   if (!s || !host || host.getAttribute('data-ready')) return;
+  if (host.querySelector('.dyor-arcade-slot')) return;
   host.setAttribute('data-ready', '1');
   // The loader's own query string is never passed through, so a host page cannot switch on test hooks.
   var base = s.src.split('?')[0].split('#')[0].replace(/embed\.js$/, '');

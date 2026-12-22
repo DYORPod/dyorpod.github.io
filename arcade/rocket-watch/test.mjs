@@ -457,6 +457,19 @@ function waveHp(seed, w) {
   assert(ok.ok && ok.state && ok.state.padsUnlocked === 18, 'current save code loads');
 }
 
+{
+  const fs = await import('node:fs');
+  const html = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
+  const boot = fs.readFileSync(new URL('./embed-boot.js', import.meta.url), 'utf8');
+  const game = fs.readFileSync(new URL('./game.js', import.meta.url), 'utf8');
+  assert(html.includes('embed-boot.js'), 'Rocket Watch loads the embed boot script');
+  assert(boot.includes("classList.add('embed')"), 'embed boot marks iframe visits');
+  assert(css.includes('html.embed .title-card'), 'embed title card is styled for the homepage');
+  assert(game.includes("tellParent('expand')"), 'starting a homepage run asks the parent to expand');
+  assert(game.includes("tellParent('collapse')"), 'homepage title Home collapses instead of leaving the page');
+}
+
 if (failed) {
   console.error(failed + ' failed, ' + passed + ' passed');
   process.exit(1);
