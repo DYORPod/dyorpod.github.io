@@ -235,20 +235,21 @@ assert(pace('12.4') > pace('2.4'), 'world 12 is spicier than world 2');
   assert(css.includes('.sb-card.playing .hud{padding-right:70px}'), 'narrow playing HUD leaves room for Home without crushing LEVEL');
   assert(render.includes('const wide = cssW >= 500 && cssH > 0 && cssW / cssH > W / H + 0.01'), 'landscape letterbox applies on wide desktop cards only');
   assert(render.includes("root.classList.toggle('hud-narrow'"), 'renderer marks a narrow HUD column on wide cards');
-  assert(home.includes('/arcade/embed.js?v=082'), 'homepage loads the dual game embed loader');
-  assert(home.includes('assets/site.css?v=082'), 'homepage cache-busts site CSS');
+  assert(home.includes('/arcade/embed.js?v=083'), 'homepage loads the dual game embed loader');
+  assert(home.includes('assets/site.css?v=083'), 'homepage cache-busts site CSS');
   assert(site.includes('.dyor-arcade-stage{box-sizing:border-box;min-width:0;max-width:100%'), 'expanded stage stays inside the arcade box');
   assert(embed.includes('box.clientWidth - pad'), 'expanded stage width uses the arcade box content width');
   assert(html.includes('css/game.css?v=081') && html.includes('js/main.js?v=081'), 'Stay Bullish cache-busts CSS and JS');
   assert(site.includes('.dyor-arcade-open{display:inline-flex;align-items:center;justify-content:center;min-height:44px'), 'mobile launcher links keep a 44px tap target');
   assert(site.includes('dyor-arcade-box'), 'homepage wraps arcade games in one DYOR Arcade box');
   assert(site.includes('repeat(auto-fit,minmax(260px,1fr))'), 'homepage launcher grid can take a third game');
-  assert(site.includes('body.arcade-expanded .hero>.sunplay'), 'expanded arcade keeps the Sunday player in the layout');
-  assert(site.includes('position:sticky;top:var(--arcade-header-h,72px)'), 'expanded Sunday player stays sticky');
+  assert(site.includes('body.arcade-expanded .hero>.dyor-player{display:none}'), 'expanded arcade hides the hero player so the mini-player can keep playback');
+  assert(site.includes('body.arcade-expanded.dyor-mini-visible .hero'), 'expanded arcade leaves room for the sticky mini-player');
   assert(site.includes('body{overflow-x:visible;overflow-y:visible}'), 'body overflow does not break sticky');
   assert(!site.includes('body.arcade-expanded{overflow-x:hidden}'), 'expanded mode does not set overflow-x hidden');
   assert(embed.includes('rocket-watch/index.html?embed=1') && embed.includes('stay-bullish/index.html?embed=1'), 'homepage mounts both games after Play');
   assert(embed.includes('data-arcade-play'), 'homepage launcher cards expose a Play button');
+  assert(embed.includes('--dyor-mini-h'), 'expanded stage height accounts for the mini-player');
   assert(!embed.includes('mountAll()'), 'homepage does not mount game iframes before Play');
 }
 
