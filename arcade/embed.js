@@ -1,6 +1,6 @@
 /* Homepage arcade loader. Builds a DYOR Arcade launcher box with matched game cards.
-   Game iframes mount only after Play, then expand in place under the Sunday player.
-   No cookies, no trackers. */
+   Game iframes mount only after Play, then expand in place. Playback continues
+   through the shared DYOR audio engine and sticky mini-player. No cookies, no trackers. */
 (function () {
   var host = document.getElementById('dyor-arcade');
   if (!host || host.getAttribute('data-ready')) return;
@@ -46,11 +46,11 @@
 
   function syncMetrics() {
     var header = document.querySelector('header');
-    var player = document.querySelector('.hero > .sunplay');
+    var mini = document.querySelector('[data-dyor-mini]');
     var headerH = header ? Math.ceil(header.getBoundingClientRect().height) : 0;
-    var playerH = player ? Math.ceil(player.getBoundingClientRect().height) : 0;
+    var miniH = mini && !mini.hidden ? Math.ceil(mini.getBoundingClientRect().height) : 0;
     document.documentElement.style.setProperty('--arcade-header-h', headerH + 'px');
-    document.documentElement.style.setProperty('--arcade-player-h', playerH + 'px');
+    document.documentElement.style.setProperty('--dyor-mini-h', miniH + 'px');
     sizeStage();
   }
 
@@ -67,12 +67,16 @@
     var desktop = window.matchMedia && window.matchMedia('(min-width: 821px)').matches;
     var availW = stageAvailWidth();
     var headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--arcade-header-h')) || 72;
-    var playerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--arcade-player-h')) || 160;
-    var availH = Math.max(280, window.innerHeight - headerH - playerH - 86);
+    var miniH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dyor-mini-h')) || 0;
+    var availH = Math.max(280, window.innerHeight - headerH - miniH - 86);
     var w, h;
     if (desktop) {
       w = Math.min(availW, 1000);
       h = Math.round(w * 10 / 16);
+      if (h > availH) {
+        h = availH;
+        w = Math.min(availW, Math.round(h * 16 / 10));
+      }
     } else {
       w = availW;
       h = Math.max(320, availH);
@@ -257,9 +261,13 @@
 
   window.addEventListener('resize', syncMetrics);
   if (window.ResizeObserver) {
-    var player = document.querySelector('.hero > .sunplay');
-    if (player) new ResizeObserver(syncMetrics).observe(player);
+    var mini = document.querySelector('[data-dyor-mini]');
+    if (mini) new ResizeObserver(syncMetrics).observe(mini);
     new ResizeObserver(syncMetrics).observe(host);
+  }
+  var miniWatch = document.querySelector('[data-dyor-mini]');
+  if (miniWatch && window.MutationObserver) {
+    new MutationObserver(syncMetrics).observe(miniWatch, { attributes: true, attributeFilter: ['hidden'] });
   }
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && expanded) setExpanded(null);
