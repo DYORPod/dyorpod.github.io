@@ -88,10 +88,25 @@
     return "classic";
   }
 
-  function slugify(title, guid) {
+  function rawSlug(title, guid, limit) {
     var s = String(title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-    if (s.length > 72) s = s.slice(0, 72).replace(/-+$/g, "");
+    if (limit && s.length > limit) s = s.slice(0, limit).replace(/-+$/g, "");
     return s || String(guid || "").slice(0, 8);
+  }
+
+  function stripTrailingDate(slug) {
+    return String(slug || "").replace(/-(january|february|march|april|may|june|july|august|september|october|november|december)-\d{1,2}-\d{4}$/, "");
+  }
+
+  function slugify(title, guid) {
+    var full = rawSlug(title, guid, 0);
+    var short = stripTrailingDate(full) || full;
+    if (short.length > 72) short = short.slice(0, 72).replace(/-+$/g, "");
+    return short || String(guid || "").slice(0, 8);
+  }
+
+  function normalizeSlug(token) {
+    return String(token || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   }
 
   function durationSeconds(raw) {
@@ -199,7 +214,10 @@
     for (var i = 0; i < list.length; i++) {
       var ep = list[i];
       if (!ep || !ep.guid || !ep.audio) continue;
-      var slug = ep.slug || slugify(ep.title, ep.guid);
+      var fullSlug = rawSlug(ep.title, ep.guid, 72);
+      var shortSlug = slugify(ep.title, ep.guid);
+      var slug = shortSlug;
+      if (used[slug] && fullSlug && fullSlug !== shortSlug && !used[fullSlug]) slug = fullSlug;
       var base = slug;
       var n = 2;
       while (used[slug]) {
@@ -210,6 +228,7 @@
       var clean = {
         guid: String(ep.guid),
         slug: slug,
+        legacySlug: fullSlug,
         title: String(ep.title || "DYOR episode"),
         show: SHOWS[ep.show] ? ep.show : classify(ep.title),
         date: ep.date || "",
@@ -292,17 +311,22 @@
     if (bySlug[key]) return bySlug[key];
     var lower = key.toLowerCase();
     if (bySlug[lower]) return bySlug[lower];
-    for (var i = 0; i < episodes.length; i++) {
+    var i;
+    for (i = 0; i < episodes.length; i++) {
       if (episodes[i].guid.toLowerCase() === lower) return episodes[i];
     }
-    return null;
-  }
-
-  function latestForShow(showId) {
-    for (var i = 0; i < episodes.length; i++) {
-      if (episodes[i].show === showId) return episodes[i];
+    var norm = normalizeSlug(key);
+    if (!norm) return null;
+    if (bySlug[norm]) return bySlug[norm];
+    var prefixMatch = null;
+    for (i = 0; i < episodes.length; i++) {
+      var ep = episodes[i];
+      if (ep.legacySlug && (ep.legacySlug === norm || ep.legacySlug === lower)) return ep;
+      if (norm === ep.slug || norm.indexOf(ep.slug + "-") === 0) {
+        if (!prefixMatch || ep.slug.length > prefixMatch.slug.length) prefixMatch = ep;
+      }
     }
-    return null;
+    return prefixMatch;
   }
 
   function savedPosition(guid) {
@@ -434,7 +458,7 @@
     if (showEl) showEl.textContent = info.name;
     if (sub) {
       var bits = [];
-      if (current.date) bits.push(current.date);
+      if (current.date) bits.push(shortDate(current.date));
       if (current.duration) bits.push(formatTime(current.duration));
       sub.textContent = bits.join(" · ");
       sub.hidden = !bits.length;
@@ -571,15 +595,6 @@
     applyRate();
   }
 
-  function syncUrl() {
-    if (!current || !window.history || !history.replaceState) return;
-    try {
-      var url = new URL(window.location.href);
-      url.searchParams.set("ep", current.slug);
-      history.replaceState(null, "", url.pathname + url.search + url.hash);
-    } catch (err) { /* ignore */ }
-  }
-
   function loadEpisode(ep, opts) {
     opts = opts || {};
     if (!ep) return;
@@ -594,7 +609,6 @@
       else audio.removeAttribute("src");
     }
     renderNowPlaying();
-    if (opts.updateUrl !== false) syncUrl();
     var resumeAt = savedPosition(ep.guid);
     var applyResume = function () {
       var dur = currentDuration();
@@ -690,7 +704,7 @@
 
   function updateMini() {
     if (!mini) return;
-    var show = started && (!heroVisible || arcadeExpanded());
+    var show = started && !heroVisible;
     mini.hidden = !show;
     document.body.classList.toggle("dyor-mini-visible", show);
     document.documentElement.style.setProperty("--dyor-mini-h", show ? Math.ceil(mini.getBoundingClientRect().height) + "px" : "0px");
@@ -732,7 +746,7 @@
     if (browse) browse.textContent = "Browse episodes (" + episodes.length + ") ▾";
     renderDrawer();
     var next = current && byGuid[current.guid] ? byGuid[current.guid] : chooseInitial();
-    if (next) loadEpisode(next, { play: false, updateUrl: !!paramEpisode() || !!current });
+    if (next) loadEpisode(next, { play: false });
     return true;
   }
 
@@ -852,25 +866,6 @@
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
         skip(30);
-      }
-    });
-    document.addEventListener("click", function (e) {
-      var btn = e.target.closest("[data-listen-show]");
-      if (!btn) return;
-      e.preventDefault();
-      var showId = btn.getAttribute("data-listen-show");
-      setFilter(showId === "all" ? "all" : showId);
-      setDrawer(true);
-      var ep = latestForShow(showId);
-      if (!ep) {
-        setStatus("No episodes for that show are in the feed yet.");
-        return;
-      }
-      loadEpisode(ep, { play: true });
-      if (!heroVisible) {
-        updateMini();
-      } else {
-        root.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
     });
     window.addEventListener("pagehide", savePosition);

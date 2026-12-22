@@ -464,7 +464,7 @@ function waveHp(seed, w) {
   const boot = fs.readFileSync(new URL('./embed-boot.js', import.meta.url), 'utf8');
   const game = fs.readFileSync(new URL('./game.js', import.meta.url), 'utf8');
   assert(html.includes('embed-boot.js'), 'Rocket Watch loads the embed boot script');
-  assert(html.includes('styles.css?v=081') && html.includes('game.js?v=080'), 'Rocket Watch cache-busts CSS and JS');
+  assert(html.includes('styles.css?v=082') && html.includes('game.js?v=080'), 'Rocket Watch cache-busts CSS and JS');
   assert(boot.includes("classList.add('embed')"), 'embed boot marks iframe visits');
   assert(boot.includes("classList.toggle('wide'"), 'embed boot marks a landscape iframe');
   assert(css.includes('html.embed .title-card'), 'embed title card is styled for the homepage');
