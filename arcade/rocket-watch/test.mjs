@@ -464,8 +464,12 @@ function waveHp(seed, w) {
   const boot = fs.readFileSync(new URL('./embed-boot.js', import.meta.url), 'utf8');
   const game = fs.readFileSync(new URL('./game.js', import.meta.url), 'utf8');
   assert(html.includes('embed-boot.js'), 'Rocket Watch loads the embed boot script');
+  assert(html.includes('styles.css?v=081') && html.includes('game.js?v=080'), 'Rocket Watch cache-busts CSS and JS');
   assert(boot.includes("classList.add('embed')"), 'embed boot marks iframe visits');
+  assert(boot.includes("classList.toggle('wide'"), 'embed boot marks a landscape iframe');
   assert(css.includes('html.embed .title-card'), 'embed title card is styled for the homepage');
+  assert(css.includes('html.embed.wide .title-card'), 'expanded embed title fills the landscape stage');
+  assert(css.includes('html.embed.wide #play'), 'expanded embed gameplay uses the desktop board and panel');
   assert(game.includes("tellParent('expand')"), 'starting a homepage run asks the parent to expand');
   assert(game.includes("tellParent('collapse')"), 'homepage title Home collapses instead of leaving the page');
 }

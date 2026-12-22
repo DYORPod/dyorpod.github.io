@@ -2128,6 +2128,11 @@ $('btnFree').addEventListener('click', () => { audio.unlock(); confirmNewRun('Fr
 $('btnResume').addEventListener('click', () => { audio.unlock(); resumeRun(); });
 
 window.addEventListener('keydown', (ev) => {
+  if (EMBED && screen === 'title' && ev.key === 'Escape') {
+    ev.preventDefault();
+    tellParent('collapse');
+    return;
+  }
   if (screen !== 'play') return;
   const k = ev.key;
   if (k >= '1' && k <= '9') { selectTower(S.TOWER_IDS[+k - 1]); ev.preventDefault(); }

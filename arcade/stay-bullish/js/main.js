@@ -1,8 +1,8 @@
 // Stay Bullish game shell: screens, input, loop, progression.
-import { THEME, loadSprites, SPRITES } from './theme.js';
+import { THEME, loadSprites, SPRITES } from './theme.js?v=080';
 import { WORLD1, WORLD_LEVELS, ALL_LEVELS, PLAYABLE_WORLDS, BOSSES, levelDef, buildLevel, buildDaily, buildEndless, dateKey } from './levels.js';
 import { createRun, step, stars, totalScore, TICK, STANDARD_LOADOUT } from './sim.js';
-import { Renderer } from './render.js';
+import { Renderer } from './render.js?v=081';
 import { ART } from './art.js';
 import { load, persist, wipe, defaults, sanitize } from './save.js?v=077';
 import { resultsHeadline } from './results.js';
@@ -431,7 +431,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'KeyP') { if (state === 'paused') { resume(); sfx('resume'); } else if (state === 'play' || state === 'ready') { pause(); sfx('pause'); } }
   // Escape (desktop): closes the leave confirm, otherwise acts like the Home button.
-  if (e.code === 'Escape') { e.preventDefault(); if (!$('#uname').hidden) closeUsernameModal(); else if (state === 'leaving') keepPlaying(); else if (!(state === 'menu' && screen === 'title')) homePressed(); }
+  if (e.code === 'Escape') { e.preventDefault(); if (!$('#uname').hidden) closeUsernameModal(); else if (state === 'leaving') keepPlaying(); else if (!(state === 'menu' && screen === 'title')) homePressed(); else if (document.documentElement.classList.contains('embed')) tellParent('collapse'); }
   if (e.code === 'Enter' && state === 'over') { e.preventDefault(); if (!resultsReady(e)) return; }
   if (e.code === 'Enter' && state === 'over') { e.preventDefault(); $('#btn-next').hidden ? restart() : $('#btn-next').click(); }
 });
