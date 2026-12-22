@@ -416,12 +416,15 @@ html.embed.wide .title-card .mode-cue,
 html.embed.wide .title-card .resume-box,
 html.embed.wide .title-card .title-actions,
 html.embed.wide .title-card .fine { grid-column: 2; }
-html.embed.wide .title-card h1 { font-size: 42px; margin: 4px 0 0; }
-html.embed.wide .title-card .subtitle { font-size: 18px; }
-html.embed.wide .title-card .tagline { display: block; max-width: none; margin: 6px 0; }
-html.embed.wide .title-card .mode-cue { display: block; font-size: 12px; }
-html.embed.wide .title-card .title-actions { gap: 8px; }
-html.embed.wide .title-card .btn.big { min-height: 46px; }
+html.embed.wide .title-card h1 { font-size: 36px; margin: 2px 0 0; }
+html.embed.wide .title-card .subtitle { font-size: 16px; }
+html.embed.wide .title-card .tagline { display: block; max-width: none; margin: 4px 0; font-size: 13px; }
+html.embed.wide .title-card .mode-cue { display: none; }
+html.embed.wide .title-card .title-actions { gap: 6px; }
+html.embed.wide .title-card .btn.big { min-height: 44px; font-size: 15px; }
+html.embed.wide .title-card > .fine:not(.mode-cue) { display: none; }
+html.embed:not(.wide) #play .stage { min-height: 220px; }
+html.embed:not(.wide) #play .panel { max-height: 46%; overflow: auto; }
 html.embed.wide #play { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); grid-template-rows: auto minmax(0, 1fr); }
 html.embed.wide .hud { grid-column: 1 / span 2; padding: 8px 12px; gap: 8px; }
 html.embed.wide .stage { grid-column: 1; grid-row: 2; }

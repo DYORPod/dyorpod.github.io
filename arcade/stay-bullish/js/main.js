@@ -431,7 +431,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'KeyP') { if (state === 'paused') { resume(); sfx('resume'); } else if (state === 'play' || state === 'ready') { pause(); sfx('pause'); } }
   // Escape (desktop): closes the leave confirm, otherwise acts like the Home button.
-  if (e.code === 'Escape') { e.preventDefault(); if (!$('#uname').hidden) closeUsernameModal(); else if (state === 'leaving') keepPlaying(); else if (!(state === 'menu' && screen === 'title')) homePressed(); }
+  if (e.code === 'Escape') { e.preventDefault(); if (!$('#uname').hidden) closeUsernameModal(); else if (state === 'leaving') keepPlaying(); else if (!(state === 'menu' && screen === 'title')) homePressed(); else if (document.documentElement.classList.contains('embed')) tellParent('collapse'); }
   if (e.code === 'Enter' && state === 'over') { e.preventDefault(); if (!resultsReady(e)) return; }
   if (e.code === 'Enter' && state === 'over') { e.preventDefault(); $('#btn-next').hidden ? restart() : $('#btn-next').click(); }
 });

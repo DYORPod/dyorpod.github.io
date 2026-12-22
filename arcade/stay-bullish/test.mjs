@@ -228,7 +228,7 @@ assert(pace('12.4') > pace('2.4'), 'world 12 is spicier than world 2');
   const html = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
   assert(css.includes('html:not(.embed) .sb-card{width:min(100%,1120px,calc((100svh - 32px) * 16 / 9));aspect-ratio:16/9'), 'standalone desktop card is landscape');
   assert(css.includes('html.embed .sb-card{width:100%;height:100%;max-height:none;aspect-ratio:auto}'), 'embed card still fills the homepage iframe');
-  assert(css.includes('html.embed.wide .screen.title:has(.sb-title-hero){padding-top:92px'), 'expanded homepage embed uses the centered landscape title column');
+  assert(css.includes('html.embed.wide .screen.title:has(.sb-title-hero){padding-top:78px'), 'expanded homepage embed uses the centered landscape title column');
   assert(css.includes('--sb-col-w'), 'wide layout uses a JS column width so Safari does not depend on cqh');
   assert(css.includes('@container (max-width:400px)'), 'narrow HUD container rules exist');
   assert(css.includes('html.hud-narrow .hud'), 'expanded play compacts the HUD from the 3:4 column width');

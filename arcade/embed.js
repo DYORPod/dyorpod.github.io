@@ -28,8 +28,8 @@
       pitch: 'Place research towers and hold the line against waves of noise and FUD.',
       art: '/arcade/rocket-watch/art/title-hero.png',
       artFallback: '/arcade/rocket-watch/art/title-hero.png',
-      artW: 800,
-      artH: 320
+      artW: 1200,
+      artH: 480
     }
   ];
 
@@ -65,13 +65,9 @@
     if (desktop) {
       w = Math.min(availW, 1000);
       h = Math.round(w * 10 / 16);
-      if (h > availH) {
-        h = availH;
-        w = Math.min(availW, Math.round(h * 16 / 10));
-      }
     } else {
       w = availW;
-      h = availH;
+      h = Math.max(availH, Math.ceil(w / 0.74));
     }
     stage.style.width = w + 'px';
     stage.style.height = h + 'px';
