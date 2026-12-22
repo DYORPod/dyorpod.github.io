@@ -2,9 +2,12 @@
    Run: node tests/player-url.playwright.mjs
    Optional: BASE_URL=https://dyorpod.com node tests/player-url.playwright.mjs
    Requires the playwright package and a Chromium browser. */
-import { createServer } from "node:http";
+import { execSync } from "node:child_process";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { createServer } from "node:https";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -44,13 +47,19 @@ function assert(cond, msg) {
   console.error("FAIL:", msg);
 }
 
+function tlsOptions() {
+  const dir = mkdtempSync(join(tmpdir(), "dyor-tls-"));
+  execSync("openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 1 -nodes -subj /CN=127.0.0.1", { cwd: dir, stdio: "ignore" });
+  return { key: readFileSync(join(dir, "key.pem")), cert: readFileSync(join(dir, "cert.pem")) };
+}
+
 function startStaticServer() {
-  const server = createServer(async (req, res) => {
+  const server = createServer(tlsOptions(), async (req, res) => {
     try {
-      const url = new URL(req.url || "/", "http://127.0.0.1");
+      const url = new URL(req.url || "/", "https://127.0.0.1");
       let pathname = decodeURIComponent(url.pathname);
       if (pathname.endsWith("/")) pathname += "index.html";
-      const safe = normalize(pathname).replace(/^(\.\.[/\\])+/, "");
+      const safe = normalize(pathname).replace(/^(\.\.[/\\])+/, "").replace(/^[/\\]+/, "");
       const file = join(root, safe);
       if (!file.startsWith(root)) {
         res.writeHead(403);
@@ -68,7 +77,7 @@ function startStaticServer() {
   return new Promise((resolve) => {
     server.listen(0, "127.0.0.1", () => {
       const { port } = server.address();
-      resolve({ server, base: "http://127.0.0.1:" + port });
+      resolve({ server, base: "https://127.0.0.1:" + port });
     });
   });
 }
@@ -105,7 +114,7 @@ const browser = await chromium.launch({
 });
 
 try {
-  const context = await browser.newContext();
+  const context = await browser.newContext({ ignoreHTTPSErrors: true });
   await context.addInitScript(() => {
     window.__copiedLinks = [];
     const clip = navigator.clipboard;

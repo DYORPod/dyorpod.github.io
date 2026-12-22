@@ -704,7 +704,7 @@
 
   function updateMini() {
     if (!mini) return;
-    var show = started && (!heroVisible || arcadeExpanded());
+    var show = started && !heroVisible;
     mini.hidden = !show;
     document.body.classList.toggle("dyor-mini-visible", show);
     document.documentElement.style.setProperty("--dyor-mini-h", show ? Math.ceil(mini.getBoundingClientRect().height) + "px" : "0px");
