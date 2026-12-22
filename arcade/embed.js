@@ -11,7 +11,7 @@
       id: 'stay-bullish',
       title: 'Stay Bullish',
       iframeTitle: 'Stay Bullish, a DYOR arcade game',
-      src: '/arcade/stay-bullish/index.html?embed=1&v=080',
+      src: '/arcade/stay-bullish/index.html?embed=1&v=081',
       page: '/arcade/stay-bullish/',
       pitch: 'Hold to climb, let go to glide. Dodge hazards and grab Research Sparks.',
       art: '/arcade/stay-bullish/art/hub-card.webp',
@@ -23,7 +23,7 @@
       id: 'rocket-watch',
       title: 'Rocket Watch',
       iframeTitle: 'Rocket Watch, a DYOR arcade game',
-      src: '/arcade/rocket-watch/index.html?embed=1&v=080',
+      src: '/arcade/rocket-watch/index.html?embed=1&v=081',
       page: '/arcade/rocket-watch/',
       pitch: 'Place research towers and hold the line against waves of noise and FUD.',
       art: '/arcade/rocket-watch/art/title-hero.png',
@@ -67,7 +67,7 @@
       h = Math.round(w * 10 / 16);
     } else {
       w = availW;
-      h = Math.max(availH, Math.ceil(w / 0.74));
+      h = Math.max(320, availH);
     }
     stage.style.width = w + 'px';
     stage.style.height = h + 'px';
@@ -126,6 +126,9 @@
     syncMetrics();
     if (expanded) {
       window.scrollTo(0, 0);
+      requestAnimationFrame(syncMetrics);
+    } else {
+      host.scrollIntoView({ block: 'start' });
       requestAnimationFrame(syncMetrics);
     }
   }

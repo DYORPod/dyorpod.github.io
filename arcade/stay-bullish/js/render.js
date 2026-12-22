@@ -28,7 +28,7 @@ export class Renderer {
     // Landscape card (standalone desktop, or an expanded homepage embed): fit the 360 x 480 playfield to the height and center it, so nothing is stretched or cropped.
     const root = document.documentElement;
     this.ox = 0;
-    const wide = cssH > 0 && cssW / cssH > W / H + 0.01;
+    const wide = cssW >= 500 && cssH > 0 && cssW / cssH > W / H + 0.01;
     const colW = wide ? Math.min(cssW, cssH * (W / H)) : cssW;
     root.classList.toggle('wide', wide);
     root.classList.toggle('short', cssH > 0 && cssH < 560);

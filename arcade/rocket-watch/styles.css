@@ -381,11 +381,11 @@ html.embed, html.embed body { height: 100%; overflow: hidden; }
 html.embed #app { position: absolute; inset: 0; }
 html.embed #title { padding: 8px; align-items: stretch; }
 html.embed .title-card { width: 100%; max-width: none; margin: 0; height: 100%; overflow: auto; border-radius: 20px; padding: 0 12px 10px; }
-html.embed #titleArt { max-height: 78px; object-fit: cover; }
-html.embed .title-card h1 { font-size: 26px; }
-html.embed .title-card .subtitle { font-size: 15px; }
+html.embed #titleArt { max-height: 64px; object-fit: cover; }
+html.embed .title-card h1 { font-size: 24px; }
+html.embed .title-card .subtitle { font-size: 14px; }
 html.embed .title-card .tagline { display: none; }
-html.embed .title-card .mode-cue { font-size: 11px; line-height: 1.3; margin: 4px auto; }
+html.embed .title-card .mode-cue { display: none; }
 html.embed .title-card .title-actions { gap: 6px; }
 html.embed .title-card .btn.big { min-height: 44px; font-size: 15px; }
 html.embed .title-card > .fine:not(.mode-cue) { margin-top: 6px; }

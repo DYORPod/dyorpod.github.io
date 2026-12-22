@@ -324,6 +324,10 @@ html.wide .sb-card.results-open #results .btn{min-height:44px;padding:8px 12px}
 .row3{gap:5px}
 .row3 .btn.sm{padding:8px 2px;font-size:11.5px}
 }
+@container (max-width:360px){
+.row3{gap:4px}
+.row3 .btn.sm{padding:8px 3px;font-size:11px;letter-spacing:-.01em}
+}
 
 /* Title card upgrade, compact cards (Dec 18): the 3 chip stat bar adds height at the bottom, and the title screen stacks
    from the bottom, so on short phone cards the "Stay Bullish" headline was pushed up into "DYOR ARCADE". Tighten the vertical
@@ -590,23 +594,24 @@ html.wide .sb-card.results-open #results #res-actions .btn{min-width:0;padding-l
 @container (max-height:520px){.screen.title .arcade-meta,.screen.title .disc{display:none}.screen.title:has(.sb-title-hero){gap:4px}}
 /* Homepage embed cards are short (about 456px on a phone, 533px on desktop). A full 5:2 banner
    plus the standalone padding pushes the footer links past the card, so the embed uses a shorter crop. */
-html.embed:not(.wide) .sb-title-hero{height:88px;overflow:hidden}
-html.embed:not(.wide) .sb-title-hero img{width:100%;height:88px;object-fit:cover;object-position:center 34%}
-html.embed:not(.wide) .screen.title:has(.sb-title-hero){padding:88px 10px 2px;gap:2px;justify-content:flex-start}
-html.embed:not(.wide) .screen.title:has(.sb-title-hero) h1{font-size:24px;line-height:.95}
+html.embed:not(.wide) .sb-title-hero{height:72px;overflow:hidden}
+html.embed:not(.wide) .sb-title-hero img{width:100%;height:72px;object-fit:cover;object-position:center 34%}
+html.embed:not(.wide) .screen.title:has(.sb-title-hero){padding:72px 10px 4px;gap:3px;justify-content:flex-start}
+html.embed:not(.wide) .screen.title:has(.sb-title-hero) h1{font-size:22px;line-height:.95}
 html.embed:not(.wide) .screen.title:has(.sb-title-hero) .lede{font-size:12px;line-height:1.25;margin:0}
 html.embed:not(.wide) .screen.title:has(.sb-title-hero) .stack{gap:4px}
 html.embed:not(.wide) .screen.title .disc{display:none}
-html.embed:not(.wide) .screen.title .arcade-meta{display:block;margin:0;font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.embed:not(.wide) .screen.title .arcade-meta{display:none}
 html.embed:not(.wide) .screen.title .title-stats{gap:4px}
 html.embed:not(.wide) .screen.title .tchip{min-height:36px;padding:2px 4px}
 html.embed:not(.wide) .screen.title .title-foot{margin:0}
 html.embed:not(.wide) .title-foot>span{flex-wrap:nowrap;gap:0 6px}
 html.embed:not(.wide) .title-foot .link{min-height:44px;padding:0 2px;font-size:12px}
-@container (min-height:500px){
-  html.embed:not(.wide) .sb-title-hero,html.embed:not(.wide) .sb-title-hero img{height:112px}
-  html.embed:not(.wide) .screen.title:has(.sb-title-hero){padding-top:112px;gap:4px}
-  html.embed:not(.wide) .screen.title:has(.sb-title-hero) h1{font-size:30px}
+html.embed:not(.wide) .screen.title .btn,html.embed:not(.wide) .screen.title .btn.sm{min-height:44px}
+@container (min-height:560px){
+  html.embed:not(.wide) .sb-title-hero,html.embed:not(.wide) .sb-title-hero img{height:96px}
+  html.embed:not(.wide) .screen.title:has(.sb-title-hero){padding-top:96px;gap:4px}
+  html.embed:not(.wide) .screen.title:has(.sb-title-hero) h1{font-size:26px}
 }
 /* Expanded homepage embed is landscape: keep the same centered title column as standalone desktop.
    The expanded iframe is shorter than the standalone card, so tighten the stack until the stats and footer links stay inside. */
