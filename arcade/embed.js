@@ -54,10 +54,18 @@
     sizeStage();
   }
 
+  function stageAvailWidth() {
+    var box = host.querySelector('.dyor-arcade-box');
+    if (!box) return Math.max(280, host.clientWidth || stage.clientWidth || 320);
+    var cs = getComputedStyle(box);
+    var pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    return Math.max(280, box.clientWidth - pad);
+  }
+
   function sizeStage() {
     if (!stage || !expanded) return;
     var desktop = window.matchMedia && window.matchMedia('(min-width: 821px)').matches;
-    var availW = Math.max(280, host.clientWidth || stage.clientWidth || 320);
+    var availW = stageAvailWidth();
     var headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--arcade-header-h')) || 72;
     var playerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--arcade-player-h')) || 160;
     var availH = Math.max(280, window.innerHeight - headerH - playerH - 86);
@@ -71,9 +79,10 @@
     }
     stage.style.width = w + 'px';
     stage.style.height = h + 'px';
+    stage.style.maxWidth = '100%';
     if (stageFrame) {
-      stageFrame.style.width = w + 'px';
-      stageFrame.style.height = h + 'px';
+      stageFrame.style.width = '100%';
+      stageFrame.style.height = '100%';
     }
   }
 
