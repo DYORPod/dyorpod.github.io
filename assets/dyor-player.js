@@ -122,6 +122,12 @@
     return h ? h + ":" + mm + ":" + ss : mm + ":" + ss;
   }
 
+  function shortDate(date) {
+    return String(date || "").replace(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\b/, function (month) {
+      return month.slice(0, 3);
+    });
+  }
+
   function airDate(title, pub) {
     var match = String(title || "").match(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s+(\d{4})\b/);
     if (match) return match[1] + " " + String(Number(match[2])) + ", " + match[3];
@@ -500,7 +506,7 @@
       name.textContent = displayTitle(ep.title);
       var meta = document.createElement("span");
       meta.className = "dyor-ep-meta";
-      meta.textContent = info.short + (ep.date ? " · " + ep.date : "") + (ep.duration ? " · " + formatTime(ep.duration) : "");
+      meta.textContent = info.short + (ep.date ? " · " + shortDate(ep.date) : "") + (ep.duration ? " · " + formatTime(ep.duration) : "");
       body.appendChild(name);
       body.appendChild(meta);
       btn.appendChild(img);
@@ -508,6 +514,15 @@
       list.appendChild(btn);
     }
     markActiveEpisode();
+    updateFilterFade();
+  }
+
+  function updateFilterFade() {
+    var filters = $(".dyor-filters");
+    if (!filters) return;
+    var overflowing = filters.scrollWidth > filters.clientWidth + 2;
+    var atEnd = filters.scrollLeft + filters.clientWidth >= filters.scrollWidth - 2;
+    filters.classList.toggle("is-overflowing", overflowing && !atEnd);
   }
 
   function setFilter(next) {
@@ -529,7 +544,10 @@
       browse.setAttribute("aria-expanded", drawerOpen ? "true" : "false");
       browse.textContent = (drawerOpen ? "Hide episodes (" : "Browse episodes (") + episodes.length + (drawerOpen ? ") ▴" : ") ▾");
     }
-    if (drawerOpen) renderDrawer();
+    if (drawerOpen) {
+      renderDrawer();
+      updateFilterFade();
+    }
   }
 
   function applyRate() {
@@ -767,6 +785,11 @@
   function bind() {
     root.addEventListener("click", onRootClick);
     if (mini) mini.addEventListener("click", onRootClick);
+    var filters = $(".dyor-filters");
+    if (filters) {
+      filters.addEventListener("scroll", updateFilterFade, { passive: true });
+      window.addEventListener("resize", updateFilterFade);
+    }
     var search = $("[data-search]");
     if (search) {
       search.addEventListener("input", function () {
@@ -860,7 +883,7 @@
     mini.className = "dyor-mini";
     mini.setAttribute("data-dyor-mini", "");
     mini.hidden = true;
-    mini.innerHTML = '<div class="dyor-mini-progress" data-mini-progress></div><img data-mini-art src="/assets/sunday.png" width="40" height="40" alt=""><div class="dyor-mini-copy"><span data-mini-show>DYOR</span><strong data-mini-title>DYOR Audio Player</strong></div><button type="button" data-skip="-15" aria-label="Skip back 15 seconds">−15s</button><button type="button" data-play aria-label="Play">Play</button><button type="button" data-skip="30" aria-label="Skip forward 30 seconds">+30s</button>';
+    mini.innerHTML = '<div class="dyor-mini-progress" data-mini-progress></div><div class="dyor-mini-inner"><img data-mini-art src="/assets/sunday.png" width="40" height="40" alt=""><div class="dyor-mini-copy"><span data-mini-show>DYOR</span><strong data-mini-title>DYOR Audio Player</strong></div><button type="button" data-skip="-15" aria-label="Skip back 15 seconds">−15s</button><button type="button" data-play aria-label="Play">Play</button><button type="button" data-skip="30" aria-label="Skip forward 30 seconds">+30s</button></div>';
     document.body.appendChild(mini);
   }
 
