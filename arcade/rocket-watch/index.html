@@ -20,7 +20,8 @@
 <meta name="twitter:description" content="Play Rocket Watch, a free arcade tower defense game from DYOR.">
 <meta name="twitter:image" content="https://dyorpod.com/assets/og-image.png">
 <meta name="twitter:image:alt" content="DYOR logo. Do your own research, about any topic, anytime.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://dyor-stay-bullish-leaderboard.dyorpod.workers.dev; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="rw-board-api" content="https://dyor-stay-bullish-leaderboard.dyorpod.workers.dev">
 <meta name="theme-color" content="#061821">
 <title>Rocket Watch | DYOR</title>
 <link rel="icon" href="/favicon.ico?v=2" sizes="any">
@@ -170,7 +171,7 @@
       <h2 id="boardsTitle">Leaderboard</h2>
       <p class="ov-text" id="boardsNote">Local high scores are saved on this device.</p>
       <div id="boardsRoot"></div>
-      <div class="ov-actions"><button id="btnBoardsClose" class="btn big" type="button">Close</button></div>
+      <div class="ov-actions"><a class="btn primary big" href="/arcade/leaderboard/" target="_top">Shared Leaderboard</a><button id="btnBoardsClose" class="btn big" type="button">Close</button></div>
     </div>
   </div>
   <div id="saveOverlay" class="overlay" hidden>

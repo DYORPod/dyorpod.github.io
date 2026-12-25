@@ -1,0 +1,359 @@
+/* Shared DYOR Arcade Leaderboard (/arcade/leaderboard/).
+   Uses assets/site.css tokens. Gold reserved for site/hub CTAs; teal reserved for in-board tabs and accents. */
+
+.lb-hero { padding: 44px 0 20px; }
+.lb-hero-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.lb-hero h1 {
+  font-size: clamp(34px, 5vw, 56px);
+  line-height: 1.04;
+  margin: 10px 0 12px;
+}
+.lb-lede {
+  color: var(--t2);
+  font-size: 16px;
+  line-height: 1.55;
+  max-width: 44em;
+  margin: 0;
+}
+
+/* Gold hub CTA (distinct from teal board tabs) */
+.lb-hub-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+.lb-hub-btn:hover {
+  background: var(--gold);
+  color: #061821;
+}
+
+.lb-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+
+/* Teal segmented timeframe switch */
+.lb-switch {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--bd);
+  background: var(--bg2);
+}
+.lb-tab {
+  min-height: 44px;
+  min-width: 112px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--t2);
+  font: 700 14px/1 "Inter", system-ui, sans-serif;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.lb-tab:hover { color: var(--t1); }
+.lb-tab.is-active {
+  background: var(--bright);
+  color: #061821;
+}
+
+.lb-meta-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--t2);
+}
+.lb-reset {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--bd);
+  background: #13a9a614;
+  color: var(--t1);
+  font-weight: 600;
+}
+.lb-retry {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--bright);
+  background: transparent;
+  color: var(--bright);
+  font: 700 13px/1 "Inter", system-ui, sans-serif;
+  cursor: pointer;
+}
+.lb-retry:hover {
+  background: var(--bright);
+  color: #061821;
+}
+
+/* Mobile game toggle (Decision 8: shown below 720px so 375/390 never cramp) */
+.lb-mobile-toggle {
+  display: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid var(--bd);
+  background: var(--bg2);
+}
+.lb-mtab {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--t2);
+  font: 700 14px/1 "Space Grotesk", "Inter", system-ui, sans-serif;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.lb-mtab.is-active {
+  background: #13a9a629;
+  color: var(--bright);
+  box-shadow: inset 0 0 0 1px #31d1c666;
+}
+
+/* Two-column desktop grid */
+.lb-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  padding: 6px 0 36px;
+  align-items: start;
+}
+
+.lb-col {
+  min-width: 0;
+  border-radius: 20px;
+  border: 1px solid var(--bd);
+  background: var(--bg2);
+  overflow: hidden;
+}
+.lb-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid var(--bd);
+  background: linear-gradient(180deg, #0c2b36 0%, var(--bg2) 100%);
+}
+.lb-col-title-wrap { min-width: 0; }
+.lb-col-head h2 {
+  font-size: 22px;
+  line-height: 1.15;
+  margin: 0;
+}
+.lb-col-sub {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--bright);
+}
+
+/* Clean gold "Play" button back to each game */
+.lb-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #061821;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background .15s;
+}
+.lb-play:hover { background: #ecc06a; }
+
+.lb-col-body { padding: 8px 12px 14px; }
+
+.lb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lb-row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: #06182155;
+  min-width: 0;
+}
+.lb-row-you {
+  background: #13a9a622;
+  border-color: #31d1c688;
+}
+
+/* Rank badges */
+.lb-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 28px;
+  border-radius: 8px;
+  font: 700 13px/1 "Space Grotesk", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: #ffffff0d;
+  color: var(--t2);
+  flex-shrink: 0;
+}
+.lb-rank-1 { background: #e4b04833; color: #f6ce74; border: 1px solid #e4b04880; }
+.lb-rank-2 { background: #cbd5e124; color: #e2e8f0; border: 1px solid #cbd5e155; }
+.lb-rank-3 { background: #d9774529; color: #f2a97e; border: 1px solid #d9774566; }
+
+/* Username cell: handles 16-char usernames cleanly without overflow */
+.lb-user-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.lb-user {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--t1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.lb-you-tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bright);
+  color: #061821;
+  flex-shrink: 0;
+}
+
+.lb-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.lb-score {
+  font: 700 15px/1.1 "Space Grotesk", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--t1);
+}
+.lb-extra {
+  font-size: 12px;
+  color: var(--t2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Empty & degraded states */
+.lb-state-box {
+  padding: 36px 18px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.lb-msg {
+  margin: 0;
+  padding: 18px 10px;
+  text-align: center;
+  color: var(--t2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.lb-state-box .lb-msg { padding: 0; }
+.lb-degraded-tag {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--gold);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #e4b04855;
+  background: #e4b04814;
+}
+
+.lb-foot-note {
+  padding: 8px 0 48px;
+  text-align: center;
+  color: var(--t2);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.lb-foot-note p { margin: 4px 0; }
+.lb-foot-note a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px;
+  color: var(--bright);
+  text-decoration: none;
+}
+.lb-foot-note a:hover { text-decoration: underline; }
+
+/* Mobile (< 720px): Decision 8 segmented game toggle (no cramped 2-col, no stacked cards) */
+@media (max-width: 719px) {
+  .lb-hero { padding: 28px 0 14px; }
+  .lb-controls { margin-top: 18px; }
+  .lb-switch { width: 100%; }
+  .lb-tab { min-width: 0; }
+  .lb-mobile-toggle { display: grid; }
+  .lb-grid { grid-template-columns: 1fr; gap: 14px; }
+  .lb-grid[data-mobile-game="sb"] .lb-col-rw { display: none; }
+  .lb-grid[data-mobile-game="rw"] .lb-col-sb { display: none; }
+  .lb-col-head { padding: 16px 16px 14px; }
+  .lb-col-head h2 { font-size: 20px; }
+  .lb-col-body { padding: 8px 10px 12px; }
+  .lb-row { grid-template-columns: 38px minmax(0, 1fr) auto; padding: 9px 10px; gap: 8px; }
+  .lb-user { font-size: 14px; }
+  .lb-score { font-size: 14px; }
+}

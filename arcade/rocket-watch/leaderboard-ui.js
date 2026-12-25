@@ -47,6 +47,9 @@ export function usernameHint(err) {
     case 'ticket_used': return 'This run was already sent.';
     case 'ticket_expired': return 'This run is too old to send. Play again to post a score.';
     case 'daily_over': return "Today’s board closed at midnight Pacific. Your score is saved on this device.";
+    case 'rename_required': return 'Your device token belongs to another username. Use your current name or rename first.';
+    case 'imported_blocked': return 'Imported saves stay local only. Start a fresh run to rank online.';
+    case 'player_banned': return 'This username is not eligible to post scores.';
     default: return 'This score could not be verified, so it was not added. It is saved on this device.';
   }
 }
@@ -100,10 +103,12 @@ export function createLeaderboard(options = {}) {
     if (!v.ok) return v;
     const cur = getIdentity();
     // Offline: names are only unique on this device, so a different name simply replaces the saved one.
-    const next = { username: v.username, playerToken: cur.playerToken };
+    const sameHandle = cur.username && cur.username.toLowerCase() === v.username.toLowerCase();
+    const keepToken = sameHandle ? cur.playerToken : undefined;
+    const next = keepToken ? { username: v.username, playerToken: keepToken } : { username: v.username };
     write(KEY_NAME, next);
     const patch = { username: v.username };
-    if (cur.playerToken) patch.playerToken = cur.playerToken;
+    if (keepToken) patch.playerToken = keepToken;
     patchProfile(patch, store);
     return { ok: true, username: v.username };
   }
@@ -127,10 +132,8 @@ export function createLeaderboard(options = {}) {
   // Ask the server for a run ticket. Returns null offline; the run is then device only.
   async function startRun(mode, gameVersion) {
     ticket = null;
-    if (!online) return null;
-    const body = { mode };
-    if (gameVersion) body.gameVersion = gameVersion;
-    const r = await call('/api/rocket-watch/ticket', body, 1500);
+    if (!online || mode === 'endless') return null;
+    const r = await call('/v1/games/rocket-watch/run/start', { mode }, 1500);
     if (!r.ok || typeof r.runId !== 'string') { if (r.error === 'offline') online = false; return null; }
     ticket = r;
     return r;
@@ -172,23 +175,25 @@ export function createLeaderboard(options = {}) {
     const dayKey = run.dayKey || ptDayKey(new Date(now()));
     const entry = { username: v.username, score: res.score, wave: res.wave, wavesCleared: res.wavesCleared, bossKills: res.bossKills, mode: run.mode, endless: boards.endless, endlessWave: boards.endless ? Math.max(res.wave, res.wavesCleared) : null, dayKey, at: now() };
 
-    if (online && ticket) {
+    if (online && ticket && !boards.endless) {
       const id = getIdentity();
+      const sameHandle = id.username && id.username.toLowerCase() === v.username.toLowerCase();
       const body = { runId: ticket.runId, sig: ticket.sig, username: v.username, claim: res, log: run.log };
-      if (id.playerToken) body.playerToken = id.playerToken;
+      if (id.playerToken && sameHandle) body.playerToken = id.playerToken;
       if (run.gameVersion) body.gameVersion = run.gameVersion;
-      const r = await call('/api/rocket-watch/submit', body, 6000);
+      const r = await call('/v1/games/rocket-watch/run/finish', body, 6000);
       ticket = null;
       if (r.ok) {
         const savedName = r.username || v.username;
-        const savedToken = r.playerToken || id.playerToken;
-        if (r.playerToken) write(KEY_NAME, { username: savedName, playerToken: r.playerToken });
-        else write(KEY_NAME, { username: savedName, playerToken: id.playerToken });
+        const savedToken = r.playerToken || (sameHandle ? id.playerToken : undefined);
+        write(KEY_NAME, savedToken ? { username: savedName, playerToken: savedToken } : { username: savedName });
         const patch = { username: savedName };
         if (savedToken) patch.playerToken = savedToken;
         patchProfile(patch, store);
         saveLocal(entry);
-        return { ok: true, source: 'online', username: r.username || v.username, dailyRank: r.dailyRank, allTimeRank: r.allTimeRank, endlessRank: r.endlessRank, boards: r.boards || boards };
+        const dailyRank = boards.daily && !r.heldForReview ? r.rank : null;
+        const allTimeRank = !boards.daily && boards.alltime && !r.heldForReview ? r.rank : null;
+        return { ok: true, source: 'online', username: savedName, dailyRank, allTimeRank, endlessRank: null, heldForReview: !!r.heldForReview, boards: r.boards || boards };
       }
       if (r.error !== 'offline') return { ok: false, source: 'online', error: r.error, message: r.message || usernameHint(r.error), savedLocally: (saveLocal(entry), true) };
       online = false;
@@ -218,9 +223,15 @@ export function createLeaderboard(options = {}) {
   async function getBoards(limit = TOP_N) {
     const dayKey = ptDayKey(new Date(now()));
     if (online) {
-      const r = await call('/api/rocket-watch/leaderboard?limit=' + Math.min(TOP_N, limit));
-      if (r.ok) return { source: 'online', dayKey: r.daily.period, resetsInMs: r.daily.resetsInMs, daily: r.daily.entries, allTime: r.allTime.entries, endless: (r.endless && r.endless.entries) || [] };
-      if (r.error === 'offline') online = false;
+      const lim = Math.min(TOP_N, limit);
+      const [dRes, aRes] = await Promise.all([
+        call('/v1/games/rocket-watch/board?board=daily&limit=' + lim),
+        call('/v1/games/rocket-watch/board?board=alltime&limit=' + lim),
+      ]);
+      if (dRes.ok && aRes.ok) {
+        return { source: 'online', dayKey: dRes.period, resetsInMs: dRes.resetsInMs, daily: dRes.entries, allTime: aRes.entries, endless: localBoard('endless', limit, dayKey) };
+      }
+      if (dRes.error === 'offline' || aRes.error === 'offline') online = false;
     }
     return { source: 'local', dayKey, daily: localBoard('daily', limit, dayKey), allTime: localBoard('alltime', limit, dayKey), endless: localBoard('endless', limit, dayKey) };
   }

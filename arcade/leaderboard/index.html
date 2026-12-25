@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://dyor-stay-bullish-leaderboard.dyorpod.workers.dev https://cloudflareinsights.com; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="arcade-board-api" content="https://dyor-stay-bullish-leaderboard.dyorpod.workers.dev">
+<link rel="canonical" href="https://dyorpod.com/arcade/leaderboard/">
+<link rel="preload" href="/assets/fonts/Inter-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/SpaceGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#061821">
+<title>DYOR Arcade Leaderboard | DYOR</title>
+<meta name="description" content="Shared leaderboard for DYOR Arcade games: Stay Bullish and Rocket Watch. One username across both games. Free, no accounts, for fun.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="DYOR Arcade Leaderboard | DYOR">
+<meta property="og:description" content="Shared leaderboard for DYOR Arcade games: Stay Bullish and Rocket Watch. One username across both games.">
+<meta property="og:url" content="https://dyorpod.com/arcade/leaderboard/">
+<meta property="og:site_name" content="DYOR">
+<meta property="og:image" content="https://dyorpod.com/assets/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@DYORPod">
+<meta name="twitter:title" content="DYOR Arcade Leaderboard | DYOR">
+<meta name="twitter:description" content="Shared leaderboard for Stay Bullish and Rocket Watch on DYOR Arcade.">
+<meta name="twitter:image" content="https://dyorpod.com/assets/og-image.png">
+<link rel="icon" href="/favicon.ico?v=2" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2">
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/assets/site.css?v=092">
+<link rel="stylesheet" href="board.css?v=092">
+</head>
+<body class="r4">
+<a class="skip" href="#main">Skip to content</a>
+
+<header><div class="wrap"><div class="brand"><a class="mark" href="/" aria-label="DYOR home"><img src="/assets/dyor-mark.png" width="109" height="40" alt="DYOR"><span class="tm" aria-hidden="true">&#8482;</span></a></div><nav aria-label="Main"><a href="/shows">Shows</a><a href="/about">About</a><a href="/standards">Standards</a><a href="/join">Join</a></nav></div></header>
+
+<main class="wrap" id="main">
+  <section class="lb-hero" aria-labelledby="lb-title">
+    <div class="lb-hero-top">
+      <div>
+        <span class="eyebrow">DYOR Arcade</span>
+        <h1 id="lb-title">Arcade Leaderboard</h1>
+        <p class="lb-lede">One shared username across Stay Bullish and Rocket Watch. Daily boards reset at midnight Pacific. For fun.</p>
+      </div>
+      <a class="lb-hub-btn" href="/arcade/">All Arcade Games</a>
+    </div>
+
+    <div class="lb-controls">
+      <div class="lb-switch" role="tablist" aria-label="Leaderboard timeframe">
+        <button class="lb-tab is-active" id="tab-today" type="button" role="tab" aria-selected="true" data-view="today">Today</button>
+        <button class="lb-tab" id="tab-alltime" type="button" role="tab" aria-selected="false" data-view="alltime">All time</button>
+      </div>
+
+      <div class="lb-meta-bar" aria-live="polite">
+        <span class="lb-status" id="lb-status">Loading scores...</span>
+        <span class="lb-reset" id="lb-reset" hidden></span>
+        <button class="lb-retry" id="lb-retry" type="button" hidden>Retry</button>
+      </div>
+    </div>
+
+    <div class="lb-mobile-toggle" role="tablist" aria-label="Choose game on mobile">
+      <button class="lb-mtab is-active" id="mtab-sb" type="button" role="tab" aria-selected="true" data-game="sb">Stay Bullish</button>
+      <button class="lb-mtab" id="mtab-rw" type="button" role="tab" aria-selected="false" data-game="rw">Rocket Watch</button>
+    </div>
+  </section>
+
+  <section class="lb-grid" id="lb-grid" data-mobile-game="sb" aria-label="Game leaderboards">
+    <article class="lb-col lb-col-sb" id="col-sb" aria-labelledby="col-sb-title">
+      <div class="lb-col-head">
+        <div class="lb-col-title-wrap">
+          <h2 id="col-sb-title">Stay Bullish</h2>
+          <span class="lb-col-sub" id="sub-sb">Daily Run</span>
+        </div>
+        <a class="lb-play" href="/arcade/stay-bullish/">Play <span aria-hidden="true">&#9654;</span></a>
+      </div>
+      <div class="lb-col-body" id="body-sb" aria-live="polite">
+        <p class="lb-msg">Loading Stay Bullish scores...</p>
+      </div>
+    </article>
+
+    <article class="lb-col lb-col-rw" id="col-rw" aria-labelledby="col-rw-title">
+      <div class="lb-col-head">
+        <div class="lb-col-title-wrap">
+          <h2 id="col-rw-title">Rocket Watch</h2>
+          <span class="lb-col-sub" id="sub-rw">Daily Run</span>
+        </div>
+        <a class="lb-play" href="/arcade/rocket-watch/">Play <span aria-hidden="true">&#9654;</span></a>
+      </div>
+      <div class="lb-col-body" id="body-rw" aria-live="polite">
+        <p class="lb-msg">Loading Rocket Watch scores...</p>
+      </div>
+    </article>
+  </section>
+
+  <div class="lb-foot-note">
+    <p>No accounts, no prizes, no ad trackers. Top 25 shown per game. Daily boards reset at midnight Pacific.</p>
+    <p><a href="/arcade/">Back to DYOR Arcade</a> &middot; <a href="/privacy">Privacy</a></p>
+  </div>
+</main>
+
+<script type="module" src="board.js?v=092"></script>
+</body>
+</html>

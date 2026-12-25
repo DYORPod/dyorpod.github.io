@@ -2351,9 +2351,9 @@ function addLeaderboardSubmit(kind) {
   const ac = $('ovActions');
   const note = document.createElement('p');
   note.className = 'lb-note';
-  if (runImported && g.mode === 'daily') {
+  if (runImported) {
     note.id = 'lbImportedNote';
-    note.textContent = 'Imported save: local, Freeplay and Endless play only. The Daily board needs an unbroken run, so this score is not submitted.';
+    note.textContent = 'Imported save: local play only. Ranked leaderboards require a fresh unbroken run, so this score is not submitted online.';
     ac.appendChild(note);
     return;
   }
