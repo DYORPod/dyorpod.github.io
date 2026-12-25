@@ -15,6 +15,7 @@
 .arc-art .s2{right:15%;top:30%;width:8%}
 .arc-art .s3{left:24%;bottom:16%;width:8%}
 .arc-rw .arc-art{background:#050F12}
+.arc-rw .arc-art picture{position:absolute;inset:0;display:block;margin:0}
 .arc-rw .rw-hero{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:68% center}
 .arc-body{display:flex;flex-direction:column;justify-content:center;padding:32px 32px 32px 28px;min-width:0}
 .arc-body .kick{display:inline-flex;align-items:center;gap:8px;color:var(--gold)}
