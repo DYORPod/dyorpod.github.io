@@ -2059,9 +2059,33 @@ document.querySelectorAll('.tower-card').forEach((b) => {
     } else { selectedType = null; ghostPad = -1; }
     syncHud(true);
   };
-  b.addEventListener('pointerup', end);
+  b.addEventListener('pointerup', (ev) => {
+    const tapSelect = !!drag && drag.pointerId === ev.pointerId && !drag.moved && drag.touch;
+    end(ev);
+    // Touch taps also send a compatibility click a few ms later. Selecting hides the dock, so that
+    // click can land on Cancel or Pause underneath. Swallow only that one click, near the tap point.
+    if (tapSelect && selectedType) armTapGhostGuard(ev.clientX, ev.clientY);
+  });
   b.addEventListener('pointercancel', () => { drag = null; });
 });
+
+// Ghost-click guard for touch tap-to-select. Cleared by the swallowed click, by the next real
+// pointerdown (so a quick follow-up tap on Cancel, Place or a pad still works), or after 400 ms.
+let tapGhostGuard = null;
+function armTapGhostGuard(x, y) {
+  tapGhostGuard = { x, y, until: performance.now() + 400 };
+}
+document.addEventListener('pointerdown', () => { tapGhostGuard = null; }, true);
+document.addEventListener('click', (ev) => {
+  const gd = tapGhostGuard;
+  if (!gd) return;
+  tapGhostGuard = null;
+  if (performance.now() > gd.until) return;
+  if (ev.detail === 0 && ev.clientX === 0 && ev.clientY === 0) return; // keyboard activation
+  if (Math.hypot(ev.clientX - gd.x, ev.clientY - gd.y) > 32) return;
+  ev.preventDefault();
+  ev.stopPropagation();
+}, true);
 
 $('btnPlace').addEventListener('click', () => {
   if (!selectedType || ghostPad < 0) return;
