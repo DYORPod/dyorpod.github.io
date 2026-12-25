@@ -464,7 +464,15 @@ function waveHp(seed, w) {
   const boot = fs.readFileSync(new URL('./embed-boot.js', import.meta.url), 'utf8');
   const game = fs.readFileSync(new URL('./game.js', import.meta.url), 'utf8');
   assert(html.includes('embed-boot.js'), 'Rocket Watch loads the embed boot script');
-  assert(html.includes('styles.css?v=090') && html.includes('game.js?v=090'), 'Rocket Watch cache-busts CSS and JS');
+  assert(html.includes('styles.css?v=091') && html.includes('game.js?v=091'), 'Rocket Watch cache-busts CSS and JS');
+  assert(html.includes('id="btnUp0"') && html.includes('aria-label="Upgrade path A"'), 'upgrade path A has a default accessible name');
+  assert(html.includes('id="btnUp1"') && html.includes('aria-label="Upgrade path B"'), 'upgrade path B has a default accessible name');
+  assert(css.includes('html:not(.embed), html:not(.embed) body { overscroll-behavior: none; }'), 'standalone Rocket Watch disables overscroll bounce');
+  assert(!css.includes('html, body { overscroll-behavior: none'), 'embed Rocket Watch does not force overscroll none on the homepage iframe');
+  assert(css.includes('.ability { min-height: 44px;'), 'Rocket Watch abilities meet the 44px tap target');
+  assert(css.includes('.chip {') && css.includes('min-height: 44px'), 'Rocket Watch wave chips keep a 44px tap target');
+  assert(css.includes('.legal-links a {') && css.includes('min-height: 44px'), 'Rocket Watch title legal links keep a 44px tap target');
+  assert(css.includes('min-height: min(472px, calc(100dvh - 44px - 150px));'), 'standalone mobile stage reserves height for a 300px board');
   assert(html.includes('../shared/embed-scroll.js'), 'Rocket Watch embed can pass vertical swipes to the homepage');
   assert(css.includes('max-height: 560px'), 'short homepage embeds keep the Rocket Watch title controls inside the card');
   assert(boot.includes("classList.add('embed')"), 'embed boot marks iframe visits');

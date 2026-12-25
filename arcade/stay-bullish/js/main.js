@@ -1,8 +1,8 @@
 // Stay Bullish game shell: screens, input, loop, progression.
-import { THEME, loadSprites, SPRITES } from './theme.js?v=080';
+import { THEME, loadSprites, SPRITES } from './theme.js?v=081';
 import { WORLD1, WORLD_LEVELS, ALL_LEVELS, PLAYABLE_WORLDS, BOSSES, levelDef, buildLevel, buildDaily, buildEndless, dateKey } from './levels.js';
 import { createRun, step, stars, totalScore, TICK, STANDARD_LOADOUT } from './sim.js';
-import { Renderer } from './render.js?v=081';
+import { Renderer } from './render.js?v=082';
 import { ART } from './art.js';
 import { load, persist, wipe, defaults, sanitize } from './save.js?v=077';
 import { resultsHeadline } from './results.js';
@@ -289,6 +289,7 @@ $('#btn-daily-copy').addEventListener('click', () => { const r = save.daily[toda
 
 // Runs
 function begin(lvl, loadout, ctx) {
+  ensureSprites();
   R.setWorld(lvl.world === 0 ? 0 : (lvl.world || 1), true); R.preloadSkin(rocketDef().id); R.resetRun();
   level = lvl; run = createRun(lvl, loadout); runCtx = ctx; input = false; acc = 0; wasDown = false; hitStop = 0; deathUntil = 0; resetRunSound();
   ghost = null;
@@ -824,12 +825,13 @@ let spritesReady = false;
 function ensureSprites() {
   if (spritesReady) return;
   spritesReady = true;
+  R.ensureArt();
+  R.preloadSkin(rocketDef().id);
   loadSprites().then((sp) => { Object.assign(R.sp, sp); if (screen === 'hangar') fillHangar(); });
 }
 
 applySettings();
 if (save.settings.sound) setSound(true); // restore the player's saved Sound choice (first time visitors stay OFF)
-R.preloadSkin(rocketDef().id);
 show('title');
 requestAnimationFrame(loop);
 

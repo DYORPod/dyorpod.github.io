@@ -1,6 +1,6 @@
 // Canvas renderer. Reads sim state, never changes it. Particles here are visual only.
 // Art: Reel's final per world sprites from js/art.js (generated from Reel's manifests). Vector shapes are the fallback.
-import { THEME } from './theme.js';
+import { THEME } from './theme.js?v=081';
 import { ART } from './art.js';
 import { W, H, ROCKET_X, TOP, BOT } from './levels.js';
 import { hazardY, spikeH, TICK, staticState, ventState, spinAngle, bubbleY, lureY, popupLive, POP_WARN, ghostY, tunnelCol, schoolSpread, jellyY, wellShards, shockR, shockY, trainX, SCHOOL_OFF, envPos, crushState, gridState, ringFrame } from './sim.js';
@@ -20,7 +20,8 @@ export class Renderer {
     this.wa = null; this.hz = {}; this.bossHit = 0; this.bossAtk = 0; this.lastProj = 0; this.fxs = [];
     this.hints = createHintQueue(); this.pulse = null; this.shieldBreak = 0; this.death = null; this.heat = 0; this.dt = 0;
     this.sparkle = null; this.sparkleReady = false;
-    this.loadSparkle();
+    this.artArmed = false;
+    this.oy = 0;
     this.setWorld(1, false);
   }
   resize(cssW, cssH, dpr) {
@@ -28,9 +29,12 @@ export class Renderer {
     // Landscape card (standalone desktop, or an expanded homepage embed): fit the 360 x 480 playfield to the height and center it, so nothing is stretched or cropped.
     const root = document.documentElement;
     this.ox = 0;
+    this.oy = 0;
     const wide = cssW >= 500 && cssH > 0 && cssW / cssH > W / H + 0.01;
+    const tall = !wide && cssW > 0 && cssH > 0 && cssH / cssW > H / W + 0.01;
     const colW = wide ? Math.min(cssW, cssH * (W / H)) : cssW;
     root.classList.toggle('wide', wide);
+    root.classList.toggle('tall', tall);
     root.classList.toggle('short', cssH > 0 && cssH < 560);
     root.classList.toggle('hud-narrow', colW > 0 && colW <= 520);
     root.style.setProperty('--sb-col-w', Math.round(colW) + 'px');
@@ -41,20 +45,28 @@ export class Renderer {
       this.ox = Math.round(((cssW * dpr) / this.scale - W) / 2);
     } else {
       this.scale = (cssW * dpr) / W;
+      if (tall) this.oy = Math.round(((cssH * dpr) / this.scale - H) / 2);
     }
-    this.ctx.setTransform(this.scale, 0, 0, this.scale, this.ox * this.scale, 0);
+    this.ctx.setTransform(this.scale, 0, 0, this.scale, this.ox * this.scale, this.oy * this.scale);
   }
   // Image cache. Every load is counted so tests can prove zero broken sprites.
   load(src) {
     if (!src) return null;
     let i = this.imgs.get(src); if (i) return i;
+    if (!this.artArmed) return null;
     i = new Image(); this.imgs.set(src, i); this.stats.requested++;
     i.onload = () => { this.stats.ok++; }; i.onerror = () => { this.stats.failed.push(src); };
     i.src = src; return i;
   }
   ready(src) { const i = this.load(src); return i && i.complete && i.naturalWidth > 0 ? i : null; }
-  preload(list) { for (const s of list) this.load(s); }
+  preload(list) { if (!this.artArmed) return; for (const s of list) this.load(s); }
   // World art: background layers, hazards by sim kind, boss states, projectiles.
+  ensureArt() {
+    if (this.artArmed) return;
+    this.artArmed = true;
+    this.loadSparkle();
+    this.setWorld(this.waKey || 1, true);
+  }
   setWorld(n, full = true) {
     const remixAll = n === 0;
     if (!ART.worlds[n]) n = 1; const w = ART.worlds[n]; const key = remixAll ? 0 : n;
@@ -102,11 +114,11 @@ export class Renderer {
       for (const a of Object.values(ART.common.fx)) all.push(...a.frames);
     }
     this.xw = null;
-    this.preload(all);
+    if (this.artArmed) this.preload(all);
   }
   hzBase(k) { const h = ART.worlds[1].hazards; for (const a of Object.values(h)) { const fk = a.forge_key && a.forge_key.split(' ')[0]; if (fk === k) return a; } return null; }
   skin(id) { return ART.common.skins[id] || null; }
-  preloadSkin(id) { const s = this.skin(id); if (s) this.preload([s.body, ...s.flame]); else this.preload([ART.common.skins.o.body, ...ART.common.skins.o.flame]); }
+  preloadSkin(id) { if (!this.artArmed) return; const s = this.skin(id); if (s) this.preload([s.body, ...s.flame]); else this.preload([ART.common.skins.o.body, ...ART.common.skins.o.flame]); }
   frameSrc(a, ms) { if (!a) return null; const tot = a.ms.reduce((p, q) => p + q, 0); let t = ms % tot; for (let i = 0; i < a.frames.length; i++) { if (t < a.ms[i]) return a.frames[i]; t -= a.ms[i]; } return a.frames[0]; }
   // Draws an animation frame with its top left at dx, dy. Returns false when the image is not ready.
   anim(a, ms, dx, dy, w, h) { const i = a && this.ready(this.frameSrc(a, ms)); if (!i) return false; this.ctx.drawImage(i, dx, dy, w || a.size[0], h || a.size[1]); return true; }
@@ -123,7 +135,7 @@ export class Renderer {
     const img = new Image();
     img.onload = () => { if (img.naturalWidth >= 512) this.sparkleReady = true; };
     img.onerror = () => { this.sparkleReady = false; };
-    img.src = 'art/collect-sparkle-sheet.png';
+    img.src = 'art/collect-sparkle-sheet.webp';
     this.sparkle = img;
   }
   burst(x, y, n, color, spd) {
@@ -171,12 +183,21 @@ export class Renderer {
     x.save();
     if (this.shake > 0) { this.shake -= dt; const m = THEME.motion.shakePx; x.translate((Math.random() - 0.5) * m * 2, (Math.random() - 0.5) * m * 2); }
     this.bg(x, d);
-    if (this.ox) { x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip(); }
+    if (this.ox || this.oy) { x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip(); }
     if (run) this.world(x, run, view);
     else { this.near(x, d); this.attract(x, view); }
     this.fx(x, dt);
-    if (this.ox) {
+    if (this.ox || this.oy) {
       x.restore();
+      if (this.oy) {
+        const sh = (a) => 'rgba(4,15,20,' + a + ')';
+        x.save();
+        x.fillStyle = C.deep; x.fillRect(0, -this.oy, W, this.oy);
+        x.fillStyle = C.bg; x.fillRect(0, H, W, this.oy + 1);
+        x.fillStyle = sh(0.28); x.fillRect(0, -this.oy, W, this.oy); x.fillRect(0, H, W, this.oy + 1);
+        x.restore();
+      }
+      if (this.ox) {
       // Side panels: carry the ground and ceiling lines across, then shade the panels so the playfield reads as its own lane.
       const l = this.wa.bg[3]; if (run && l) this.layer(x, l, d);
       x.save(); x.globalAlpha = 0.5; x.fillStyle = C.coral; x.fillRect(-this.ox, TOP, this.ox, 2); x.fillRect(W, TOP, this.ox + 1, 2); x.restore();
@@ -187,10 +208,11 @@ export class Renderer {
       x.fillStyle = gl; x.fillRect(-F, 0, 2 * F, H);
       const gr = x.createLinearGradient(W - F, 0, W + F, 0); gr.addColorStop(0, sh(0)); gr.addColorStop(1, sh(0.38));
       x.fillStyle = gr; x.fillRect(W - F, 0, 2 * F, H); x.restore();
+      }
     }
     this.overlay(x, d);
     x.restore();
-    if (this.flash > 0) { x.fillStyle = 'rgba(255,111,97,' + ((this.reduced ? 0.1 : 0.22) * this.flash).toFixed(3) + ')'; x.fillRect(-(this.ox || 0), 0, W + 2 * (this.ox || 0) + 1, H); this.flash = Math.max(0, this.flash - dt * 4); }
+    if (this.flash > 0) { x.fillStyle = 'rgba(255,111,97,' + ((this.reduced ? 0.1 : 0.22) * this.flash).toFixed(3) + ')'; x.fillRect(-(this.ox || 0), -(this.oy || 0), W + 2 * (this.ox || 0) + 1, H + 2 * (this.oy || 0) + 1); this.flash = Math.max(0, this.flash - dt * 4); }
     if (this.banner) { const b = this.banner; b.t += dt; const a = b.t < 0.2 ? b.t / 0.2 : b.t > 1.3 ? Math.max(0, 1 - (b.t - 1.3) / 0.2) : 1; if (b.t > 1.5) this.banner = null; else { x.globalAlpha = a; x.fillStyle = C.bg2; rr(x, 60, 200, 240, 44, 22); x.fill(); x.strokeStyle = C.coral; x.lineWidth = 1.5; x.stroke(); x.fillStyle = C.t1; x.font = '700 16px ' + DISPLAY; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(b.text, 180, 223); x.globalAlpha = 1; } }
   }
   layer(x, l, d) {
@@ -212,6 +234,14 @@ export class Renderer {
     for (let k = 0; k < Math.min(3, L.length); k++) ok = this.layer(x, L[k], d) && ok;
     if (!ok) { // Vector fallback until the layers load.
       const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, C.deep); g.addColorStop(1, C.bg2); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    }
+    if (this.oy) {
+      const sky = x.createLinearGradient(0, -this.oy, 0, 0);
+      sky.addColorStop(0, C.deep); sky.addColorStop(1, C.bg);
+      x.fillStyle = sky; x.fillRect(0, -this.oy, W, this.oy);
+      const ground = x.createLinearGradient(0, H, 0, H + this.oy);
+      ground.addColorStop(0, C.bg2); ground.addColorStop(1, C.deep);
+      x.fillStyle = ground; x.fillRect(0, H, W, this.oy + 1);
     }
   }
   near(x, d) { const l = this.wa.bg[3]; if (l && !this.layer(x, l, d)) { x.fillStyle = C.bg; x.fillRect(0, BOT, W, H - BOT); x.fillStyle = C.brand; x.fillRect(0, BOT, W, 2); }
