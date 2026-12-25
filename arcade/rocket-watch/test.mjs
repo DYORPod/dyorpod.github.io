@@ -464,7 +464,7 @@ function waveHp(seed, w) {
   const boot = fs.readFileSync(new URL('./embed-boot.js', import.meta.url), 'utf8');
   const game = fs.readFileSync(new URL('./game.js', import.meta.url), 'utf8');
   assert(html.includes('embed-boot.js'), 'Rocket Watch loads the embed boot script');
-  assert(html.includes('styles.css?v=094') && html.includes('game.js?v=096'), 'Rocket Watch cache-busts CSS and JS');
+  assert(html.includes('styles.css?v=097') && html.includes('game.js?v=096'), 'Rocket Watch cache-busts CSS and JS');
   assert(html.includes('embed-boot.js?v=091'), 'Rocket Watch cache-busts the embed boot script');
   assert(html.includes('fetchpriority="high"'), 'Rocket Watch title hero is fetched at high priority');
   assert(html.includes('title-hero-800.webp'), 'Rocket Watch title hero offers an 800w source');
