@@ -55,3 +55,9 @@
   .arc-hero .lede{font-size:16px}
   .arc-soon{min-height:240px;padding:30px 22px}
 }
+
+/* Shared Leaderboard CTA in Your Bests header (gold hub CTA) */
+.arc-bests-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.arc-bests-head h2{margin:0}
+.arc-lb-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--gold);color:#061821;font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap;transition:background .15s}
+.arc-lb-link:hover{background:#ecc06a}

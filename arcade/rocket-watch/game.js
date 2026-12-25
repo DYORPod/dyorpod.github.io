@@ -2,7 +2,7 @@
 import * as S from './sim.js';
 import { createAudio } from './audio.js';
 import { encodeSaveCode, decodeSaveCode } from './savecode.js';
-import { createLeaderboard, renderBoards, renderSubmitForm } from './leaderboard-ui.js';
+import { createLeaderboard, renderBoards, renderSubmitForm } from './leaderboard-ui.js?v=096';
 import { readProfile } from '../shared/profile.js';
 
 const $ = (id) => document.getElementById(id);
@@ -570,7 +570,7 @@ function newRun(mode) {
   const seed = mode === 'daily' ? S.dailySeed(day.key) : (Date.now() ^ 0x5f3759df) >>> 0;
   g = S.createGame({ seed, mode });
   runImported = false;
-  lb.startRun(mode === 'free' ? 'freeplay' : mode, S.SIM_VERSION);
+  lb.startRun(mode === 'free' ? 'freeplay' : mode, S.SIM_VERSION, mode === 'free' ? seed : undefined);
   beginPlay();
   saveRun();
 }
@@ -2351,9 +2351,9 @@ function addLeaderboardSubmit(kind) {
   const ac = $('ovActions');
   const note = document.createElement('p');
   note.className = 'lb-note';
-  if (runImported && g.mode === 'daily') {
+  if (runImported) {
     note.id = 'lbImportedNote';
-    note.textContent = 'Imported save: local, Freeplay and Endless play only. The Daily board needs an unbroken run, so this score is not submitted.';
+    note.textContent = 'Imported save: local play only. Ranked leaderboards require a fresh unbroken run, so this score is not submitted online.';
     ac.appendChild(note);
     return;
   }
