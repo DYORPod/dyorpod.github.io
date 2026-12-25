@@ -13,6 +13,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--t1);font-family:var(--font-body);line-height:1.5}
 body{min-height:100svh;display:grid;place-items:center;padding:12px}
+button,a,.btn,.link,.home-pill,.back,.world,.lvl,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit}
 .sb-card{position:relative;width:min(100%,520px,calc((100svh - 24px) * .75));aspect-ratio:3/4;border-radius:var(--radius-card);overflow:hidden;border:1px solid #31d1c655;background:var(--bg);outline:none;-webkit-tap-highlight-color:transparent;container-type:size}
 /* Standalone desktop: a wide landscape card, roomy like Rocket Watch. Homepage embeds stay 3:4. */
@@ -596,6 +597,7 @@ html.wide .sb-card.results-open #results #res-actions .btn{min-width:0;padding-l
 /* Homepage embed cards are short (about 456px on a phone, 533px on desktop). A full 5:2 banner
    plus the standalone padding pushes the footer links past the card, so the embed uses a shorter crop. */
 html.embed:not(.wide) .sb-title-hero,html.embed:not(.wide) .sb-title-hero img{height:112px}
+@container (max-height:560px){html.embed:not(.wide) .sb-title-hero,html.embed:not(.wide) .sb-title-hero img{height:84px}html.embed:not(.wide) .screen.title:has(.sb-title-hero){padding:8px 12px 8px;gap:5px}html.embed:not(.wide) .screen.title:has(.sb-title-hero) h1{font-size:26px}}
 html.embed:not(.wide) .screen.title:has(.sb-title-hero){padding:10px 12px 10px;gap:6px;justify-content:flex-start}
 html.embed:not(.wide) .screen.title:has(.sb-title-hero) h1{font-size:28px;line-height:1}
 html.embed:not(.wide) .screen.title:has(.sb-title-hero) .lede{font-size:12px;line-height:1.25;margin:0}

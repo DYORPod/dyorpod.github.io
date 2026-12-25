@@ -2,7 +2,9 @@
 @font-face{font-family:"Space Grotesk";src:url(fonts/SpaceGrotesk-Variable.woff2) format("woff2");font-weight:300 700;font-style:normal;font-display:swap}
 
 :root{--deep:#040f14;--bg:#061821;--bg2:#0a2630;--el:#0e2f3a;--brand:#13a9a6;--bright:#31d1c6;--gold:#e4b048;--t1:#f5fafa;--t2:#a8bcc1;--bd:#a8bcc124;--sun:#B39DFF}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t1);font-family:Inter,system-ui,sans-serif;line-height:1.5}
+*{box-sizing:border-box}html{touch-action:manipulation}body{margin:0;background:var(--bg);color:var(--t1);font-family:Inter,system-ui,sans-serif;line-height:1.5}
+a,button,summary,label,input,select,textarea,.btn,.xfollow{touch-action:manipulation;-webkit-tap-highlight-color:rgba(49,209,198,.2)}
+a:active,button:active,.btn:active,.xfollow:active{opacity:.88}
 h1,h2,h3,.logo{font-family:"Space Grotesk",system-ui,sans-serif;letter-spacing:-.02em}a{color:inherit}
 .draft{background:var(--gold);color:#061821;text-align:center;font:600 13px/1.4 Inter,sans-serif;padding:8px}
 .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
@@ -209,19 +211,19 @@ body.dyor-mini-visible .dyor-arcade-box{scroll-margin-bottom:calc(var(--dyor-min
 .dyor-browse{width:100%;border-radius:12px;justify-content:space-between;padding:0 14px}
 .dyor-player-scrub{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;min-height:44px}
 .dyor-time{font-variant-numeric:tabular-nums;font-size:12px;color:var(--t2);min-width:3.4em}
-.dyor-player-scrub input[type=range]{-webkit-appearance:none;appearance:none;width:100%;accent-color:var(--bright);height:44px;margin:0;background:transparent}
+.dyor-player-scrub input[type=range]{-webkit-appearance:none;appearance:none;width:100%;accent-color:var(--bright);height:44px;margin:0;background:transparent;touch-action:pan-x}
 .dyor-player-scrub input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:#a8bcc155}
 .dyor-player-scrub input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:var(--bright);margin-top:-8px;border:0}
 .dyor-player-scrub input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:#a8bcc155}
 .dyor-player-scrub input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--bright);border:0}
 .dyor-drawer{display:flex;flex-direction:column;gap:10px;min-width:0;max-width:100%}
 .dyor-drawer[hidden]{display:none!important}
-.dyor-filters{display:flex;flex-wrap:nowrap;gap:8px;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding:2px 0 6px;scrollbar-width:thin}
+.dyor-filters{display:flex;flex-wrap:nowrap;gap:8px;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding:2px 0 6px;scrollbar-width:thin;touch-action:pan-x;overscroll-behavior-x:contain}
 .dyor-filters.is-overflowing{-webkit-mask-image:linear-gradient(to right,#000 0%,#000 calc(100% - 36px),transparent 100%);mask-image:linear-gradient(to right,#000 0%,#000 calc(100% - 36px),transparent 100%)}
 .dyor-filters button{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--bd);background:transparent;color:var(--t2);font:600 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 .dyor-filters button.is-active{background:#13a9a624;border-color:var(--bright);color:var(--t1)}
 .dyor-search input{width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--bd);background:var(--deep);color:var(--t1);font:inherit}
-.dyor-eplist{max-height:280px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px;-webkit-overflow-scrolling:touch}
+.dyor-eplist{max-height:280px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px;-webkit-overflow-scrolling:touch;overscroll-behavior-y:auto}
 .dyor-ep{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;width:100%;min-height:64px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid transparent;background:#0a2630;color:var(--t1);cursor:pointer}
 .dyor-ep img{width:44px;height:44px;border-radius:8px;object-fit:cover}
 .dyor-ep-body{display:block;min-width:0;padding:2px 0}
@@ -229,7 +231,7 @@ body.dyor-mini-visible .dyor-arcade-box{scroll-margin-bottom:calc(var(--dyor-min
 .dyor-ep-meta{display:block;color:var(--t2);font-size:12px;line-height:1.45;margin-top:4px}
 .dyor-ep.is-active{border-color:var(--bright);background:#13a9a61f}
 .dyor-empty{margin:8px 0;color:var(--t2);font-size:13px}
-.dyor-mini{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#04141af2;border-top:1px solid #31d1c655;backdrop-filter:blur(10px)}
+.dyor-mini{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#04141a;border-top:1px solid #31d1c655}
 .dyor-mini-inner{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto auto;gap:6px;align-items:center;max-width:1180px;margin:0 auto;min-height:60px;padding:6px 24px calc(6px + env(safe-area-inset-bottom));box-sizing:border-box}
 .dyor-mini[hidden]{display:none!important}
 .dyor-mini-progress{position:absolute;left:0;top:0;height:3px;width:0;background:var(--bright)}
@@ -259,7 +261,7 @@ body.dyor-mini-visible .dyor-arcade-open{scroll-margin-bottom:calc(88px + env(sa
   .dyor-player-controls{display:grid;grid-template-columns:repeat(4,minmax(44px,1fr));gap:8px}
   .dyor-play,.dyor-skip,.dyor-rate{width:100%}
   .dyor-mini-inner{padding-left:16px;padding-right:16px}
-  .dyor-eplist{max-height:min(42vh,280px)}
+  .dyor-eplist{max-height:none;overflow:visible}
   .lineup .sunday{padding:16px}
 }
 @media(min-width:1101px){
@@ -272,3 +274,6 @@ body.dyor-mini-visible .dyor-arcade-open{scroll-margin-bottom:calc(88px + env(sa
   .dyor-mini button{padding:0 6px;font-size:13px}
   .dyor-copy{padding:0 10px;font-size:13px}
 }
+footer .flinks a,footer .cr a{display:inline-flex;align-items:center;min-height:44px;touch-action:manipulation}
+.dyor-arcade-play,.dyor-arcade-close,.dyor-arcade-open,.dyor-ep,.dyor-filters button,.arc-play{touch-action:manipulation;-webkit-tap-highlight-color:rgba(49,209,198,.2)}
+.dyor-arcade-frame{touch-action:auto}

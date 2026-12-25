@@ -392,6 +392,17 @@ html.embed .title-card .btn.big { min-height: 44px; font-size: 15px; }
 html.embed .title-card > .fine:not(.mode-cue) { margin-top: 6px; }
 html.embed .title-card > .fine:not(.mode-cue):not(.legal-note) { margin-top: auto; }
 html.embed .legal-note, html.embed .legal-links, html.embed .title-card > .fine:last-child { display: none; }
+/* Expanded homepage iframe at 375x667 is about 514px tall. Keep Leaderboard and Save Code fully inside the card. */
+@media (max-height: 560px) {
+  html.embed:not(.wide) .title-card { padding: 8px 12px 10px; gap: 5px; }
+  html.embed:not(.wide) #titleArt { height: 84px; max-height: 84px; }
+  html.embed:not(.wide) .title-card h1 { font-size: 26px; margin: 2px 0 0; }
+  html.embed:not(.wide) .title-card .subtitle { font-size: 14px; }
+  html.embed:not(.wide) .title-card .tagline { font-size: 12px; line-height: 1.28; margin: 2px 0 4px; }
+  html.embed:not(.wide) .title-card .title-actions { gap: 6px; }
+  html.embed:not(.wide) .title-card .btn.big { min-height: 44px; }
+  html.embed:not(.wide) .title-links { gap: 6px; }
+}
 @media (min-width: 700px) {
   html.embed #title { padding: 0; }
   html.embed .title-card { max-width: none; margin: 0; height: 100%; max-height: 100%; }

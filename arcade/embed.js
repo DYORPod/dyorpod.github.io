@@ -15,7 +15,7 @@
       page: '/arcade/stay-bullish/',
       pitch: 'Hold to climb, let go to glide. Dodge hazards and grab Research Sparks.',
       art: '/arcade/stay-bullish/art/hub-card.webp',
-      artFallback: '/arcade/stay-bullish/art/hub-card.png',
+      artFallback: '/arcade/stay-bullish/art/hub-card.webp',
       artW: 1200,
       artH: 480
     },
@@ -26,8 +26,8 @@
       src: '/arcade/rocket-watch/index.html?embed=1&v=082',
       page: '/arcade/rocket-watch/',
       pitch: 'Place research towers and hold the line against waves of noise and FUD.',
-      art: '/arcade/rocket-watch/art/title-hero.png',
-      artFallback: '/arcade/rocket-watch/art/title-hero.png',
+      art: '/arcade/rocket-watch/art/title-hero.webp',
+      artFallback: '/arcade/rocket-watch/art/title-hero.webp',
       artW: 1200,
       artH: 480
     }
@@ -166,6 +166,7 @@
     img.width = game.artW;
     img.height = game.artH;
     img.decoding = 'async';
+    img.loading = 'lazy';
     picture.appendChild(img);
     art.appendChild(picture);
 
@@ -257,6 +258,9 @@
     if (!data || data.source !== 'dyor-arcade') return;
     if (data.type === 'expand' && data.game) setExpanded(data.game);
     else if (data.type === 'collapse') setExpanded(null);
+    else if (data.type === 'scroll' && typeof data.dy === 'number' && isFinite(data.dy)) {
+      window.scrollBy(0, data.dy);
+    }
   });
 
   window.addEventListener('resize', syncMetrics);

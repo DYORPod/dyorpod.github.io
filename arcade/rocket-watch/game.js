@@ -302,7 +302,7 @@ function loadSprite(k, paths) {
   tryNext();
 }
 for (const [k, f] of Object.entries(SPRITE_FILES)) {
-  loadSprite(k, ['art/' + f + '.png']);
+  loadSprite(k, k === 'hero' ? ['art/' + f + '.webp', 'art/' + f + '.png'] : ['art/' + f + '.png']);
 }
 function redrawIcons() {
   document.querySelectorAll('.tower-card').forEach((b) => drawTowerIcon(b.querySelector('canvas'), b.dataset.tower));

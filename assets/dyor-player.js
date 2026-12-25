@@ -17,9 +17,9 @@
   var SHOWS = {
     sunday: { id: "sunday", name: "DYOR Sunday", short: "DYOR Sunday", art: "/assets/sunday.png", alt: "DYOR Sunday logo" },
     watts: { id: "watts", name: "DYOR Watts Next", short: "Watts Next", art: "/assets/ai-energy.png", alt: "DYOR Watts Next logo" },
-    wwfc: { id: "wwfc", name: "Will Work for Crypto", short: "Will Work for Crypto", art: "/assets/dyor-logo-tm.png", alt: "DYOR logo" },
-    deep: { id: "deep", name: "DYOR Deep Dive", short: "Deep Dive", art: "/assets/dyor-logo-tm.png", alt: "DYOR logo" },
-    classic: { id: "classic", name: "Classic DYOR", short: "Classic", art: "/assets/dyor-logo-tm.png", alt: "DYOR logo" }
+    wwfc: { id: "wwfc", name: "Will Work for Crypto", short: "Will Work for Crypto", art: "/assets/dyor-logo-tm.webp", alt: "DYOR logo" },
+    deep: { id: "deep", name: "DYOR Deep Dive", short: "Deep Dive", art: "/assets/dyor-logo-tm.webp", alt: "DYOR logo" },
+    classic: { id: "classic", name: "Classic DYOR", short: "Classic", art: "/assets/dyor-logo-tm.webp", alt: "DYOR logo" }
   };
   var FILTERS = [
     { id: "all", label: "All" },
@@ -380,7 +380,7 @@
         title: current.title,
         artist: info.name,
         album: "DYOR",
-        artwork: [{ src: info.art, sizes: "512x512", type: "image/png" }]
+        artwork: [{ src: info.art, sizes: "512x512", type: info.art.slice(-5) === ".webp" ? "image/webp" : "image/png" }]
       });
     } catch (err) { /* older browsers */ }
     try {
@@ -523,6 +523,8 @@
       img.alt = "";
       img.width = 40;
       img.height = 40;
+      img.loading = "lazy";
+      img.decoding = "async";
       var body = document.createElement("span");
       body.className = "dyor-ep-body";
       var name = document.createElement("span");
@@ -744,7 +746,7 @@
     if (fromNetwork) writeCache(episodes);
     var browse = $("[data-browse]");
     if (browse) browse.textContent = "Browse episodes (" + episodes.length + ") ▾";
-    renderDrawer();
+    if (drawerOpen) renderDrawer();
     var next = current && byGuid[current.guid] ? byGuid[current.guid] : chooseInitial();
     if (next) loadEpisode(next, { play: false });
     return true;

@@ -90,8 +90,15 @@ async function expandGame(page, index) {
 async function runBrowser(name, launcher, base) {
   const browser = await launcher.launch({ headless: true });
   try {
-    for (const width of [375, 390, 1280]) {
-      const height = width >= 1280 ? 800 : 844;
+    const viewports = [
+      { width: 375, height: 667 },
+      { width: 375, height: 844 },
+      { width: 390, height: 844 },
+      { width: 1280, height: 800 }
+    ];
+    for (const viewport of viewports) {
+      const width = viewport.width;
+      const height = viewport.height;
       const page = await browser.newPage({ viewport: { width, height }, ignoreHTTPSErrors: true });
       await page.goto(base + "/", { waitUntil: "networkidle" });
       await page.waitForSelector("[data-dyor-player] [data-title]");
@@ -125,9 +132,40 @@ async function runBrowser(name, launcher, base) {
       });
       assert(/^[A-Z][a-z]{2} \d{1,2}, \d{4} · /.test(hero.sub), name + " " + width + " hero player uses a short month date (got " + hero.sub + ")");
       if (width <= 390) {
-        assert(hero.subNowrap === "nowrap" && hero.subFits && hero.subOneLine, name + " " + width + " hero date and duration stay on one line");
-        assert(hero.pillarNowrap && !hero.pillarSplit, name + " " + width + " hero pillars wrap between phrases");
-        assert(hero.ctaStacked && hero.ctaWidthDelta <= 1, name + " " + width + " stacked hero CTAs match width");
+        assert(hero.subNowrap === "nowrap" && hero.subFits && hero.subOneLine, name + " " + width + "x" + height + " hero date and duration stay on one line");
+        assert(hero.pillarNowrap && !hero.pillarSplit, name + " " + width + "x" + height + " hero pillars wrap between phrases");
+        assert(hero.ctaStacked && hero.ctaWidthDelta <= 1, name + " " + width + "x" + height + " stacked hero CTAs match width");
+      }
+
+      const touch = await page.evaluate(() => {
+        const pick = (sel) => {
+          const el = document.querySelector(sel);
+          return el ? getComputedStyle(el).touchAction : "";
+        };
+        const mini = document.querySelector(".dyor-mini");
+        const seek = document.querySelector("[data-seek]");
+        const list = document.querySelector("[data-eplist]");
+        return {
+          nav: pick("nav a"),
+          cta: pick(".hero .cta .btn"),
+          play: pick("[data-play]"),
+          arcadePlay: pick("[data-arcade-play]"),
+          footer: pick("footer .flinks a"),
+          seek: seek ? getComputedStyle(seek).touchAction : "",
+          miniFilter: mini ? getComputedStyle(mini).backdropFilter || getComputedStyle(mini).webkitBackdropFilter || "none" : "missing",
+          listOverflow: list ? getComputedStyle(list).overflowY : "",
+          listMax: list ? getComputedStyle(list).maxHeight : ""
+        };
+      });
+      assert(touch.nav === "manipulation", name + " " + width + "x" + height + " nav links use touch-action manipulation (got " + touch.nav + ")");
+      assert(touch.cta === "manipulation", name + " " + width + "x" + height + " hero CTA uses touch-action manipulation (got " + touch.cta + ")");
+      assert(touch.play === "manipulation", name + " " + width + "x" + height + " player buttons use touch-action manipulation (got " + touch.play + ")");
+      assert(touch.arcadePlay === "manipulation", name + " " + width + "x" + height + " Arcade Play uses touch-action manipulation (got " + touch.arcadePlay + ")");
+      assert(touch.footer === "manipulation", name + " " + width + "x" + height + " footer links use touch-action manipulation (got " + touch.footer + ")");
+      assert(touch.seek === "pan-x", name + " " + width + "x" + height + " seek slider uses touch-action pan-x (got " + touch.seek + ")");
+      assert(!touch.miniFilter || touch.miniFilter === "none", name + " " + width + "x" + height + " mini-player has no backdrop-filter (got " + touch.miniFilter + ")");
+      if (width <= 390) {
+        assert(touch.listOverflow === "visible" || touch.listMax === "none", name + " " + width + "x" + height + " mobile episode list does not trap page scroll");
       }
       if (width >= 1280) {
         assert(hero.ctaSideBySide, name + " " + width + " desktop hero CTAs stay side by side");
@@ -158,10 +196,24 @@ async function runBrowser(name, launcher, base) {
       const boards = await rw.locator("#btnBoards").boundingBox();
       const save = await rw.locator("#btnSaveCode").boundingBox();
       const frame = await page.locator('.dyor-arcade-frame[data-game="rocket-watch"]').boundingBox();
-      assert(boards && save && boards.height >= 40 && save.height >= 40, name + " " + width + " Rocket Watch Leaderboard and Save Code stay tappable");
+      assert(boards && save && boards.height >= 40 && save.height >= 40, name + " " + width + "x" + height + " Rocket Watch Leaderboard and Save Code stay tappable");
       if (frame && boards && save) {
-        const clipped = boards.x < frame.x - 1 || save.x + save.width > frame.x + frame.width + 1 || boards.y + boards.height > frame.y + frame.height + 1;
-        assert(!clipped, name + " " + width + " Rocket Watch Leaderboard / Save Code are not clipped");
+        const clipped = boards.x < frame.x - 1 || save.x + save.width > frame.x + frame.width + 1 || boards.y + boards.height > frame.y + frame.height + 1 || save.y + save.height > frame.y + frame.height + 1;
+        assert(!clipped, name + " " + width + "x" + height + " Rocket Watch Leaderboard / Save Code are not clipped");
+      }
+      if (width <= 390) {
+        const beforeScroll = await page.evaluate(() => window.scrollY);
+        await page.evaluate(() => {
+          window.postMessage({ source: "dyor-arcade", type: "scroll", dy: 48 }, location.origin);
+        });
+        await page.waitForTimeout(50);
+        const afterScroll = await page.evaluate(() => window.scrollY);
+        const maxScroll = await page.evaluate(() => Math.max(0, document.documentElement.scrollHeight - window.innerHeight));
+        assert(beforeScroll >= maxScroll - 1 || afterScroll > beforeScroll, name + " " + width + "x" + height + " homepage accepts arcade scroll messages");
+        const frameHasBridge = await page.frames().some((f) => f.url().includes("rocket-watch") && f.url().includes("embed=1"));
+        assert(frameHasBridge, name + " " + width + "x" + height + " expanded Rocket Watch iframe is mounted");
+        const bridge = await rw.locator("script[src*='embed-scroll.js']").count();
+        assert(bridge === 1, name + " " + width + "x" + height + " Rocket Watch embed loads the parent scroll bridge");
       }
       await page.close();
     }
