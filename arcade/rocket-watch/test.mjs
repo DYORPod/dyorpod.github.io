@@ -464,8 +464,9 @@ function waveHp(seed, w) {
   const boot = fs.readFileSync(new URL('./embed-boot.js', import.meta.url), 'utf8');
   const game = fs.readFileSync(new URL('./game.js', import.meta.url), 'utf8');
   assert(html.includes('embed-boot.js'), 'Rocket Watch loads the embed boot script');
-  assert(html.includes('styles.css?v=090') && html.includes('game.js?v=090'), 'Rocket Watch cache-busts CSS and JS');
-  assert(html.includes('../shared/embed-scroll.js'), 'Rocket Watch embed can pass vertical swipes to the homepage');
+  assert(html.includes('styles.css?v=090') && html.includes('game.js?v=091'), 'Rocket Watch cache-busts CSS and JS');
+  assert(html.includes('../shared/embed-scroll.js?v=089'), 'Rocket Watch embed can pass vertical swipes to the homepage');
+  assert(game.includes("data.type !== 'embed-visibility'") && game.includes('cancelAnimationFrame'), 'Rocket Watch pauses its loop when the homepage hides the embed');
   assert(css.includes('max-height: 560px'), 'short homepage embeds keep the Rocket Watch title controls inside the card');
   assert(boot.includes("classList.add('embed')"), 'embed boot marks iframe visits');
   assert(boot.includes("classList.toggle('wide'"), 'embed boot marks a landscape iframe');
