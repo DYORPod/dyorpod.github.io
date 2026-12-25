@@ -136,6 +136,10 @@ main .founder p:last-child{margin-bottom:0}
 .dyor-arcade-box{background:#141c20;border:1px solid #B39DFF55;border-radius:20px;padding:22px 24px 24px;min-width:0}
 .dyor-arcade-head{margin:0 0 18px;padding:0;border:0;background:transparent}
 .dyor-arcade-head .eyebrow{display:block;color:var(--gold);font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+/* Homepage DYOR Arcade eyebrow links to the /arcade/ hub. Same look as the span; the ::before pad grows the tap area without moving the layout. */
+.dyor-arcade-head a#dyor-arcade-title{position:relative;width:fit-content;color:var(--gold);text-decoration:none;cursor:pointer;touch-action:auto}
+.dyor-arcade-head a#dyor-arcade-title::before{content:"";position:absolute;inset:-15px -10px -11px}
+.dyor-arcade-head a#dyor-arcade-title:hover,.dyor-arcade-head a#dyor-arcade-title:focus-visible{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .dyor-arcade-sub{margin:6px 0 0;color:var(--t2);font-size:15px;line-height:1.45}
 .dyor-arcade-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:stretch}
 .dyor-arcade-card{min-width:0;display:flex;flex-direction:column;background:var(--bg2);border:1px solid var(--bd);border-radius:16px;overflow:hidden}
