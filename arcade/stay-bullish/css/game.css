@@ -188,6 +188,25 @@ html,body,.sb-card,.sb-card *{-webkit-user-select:none;user-select:none;-webkit-
 .hud,.hud *{pointer-events:none}
 .hud .icon-btn,.hud .icon-btn *{pointer-events:auto}
 #sb-canvas,.sb-play{touch-action:none}
+html.embed,
+html.embed body,
+html.embed .sb-card:not(.playing),
+html.embed .sb-card:not(.playing) #sb-canvas,
+html.embed .sb-card:not(.playing) .sb-play,
+html.embed .screen,
+html.embed .screen button,
+html.embed .screen a,
+html.embed .screen .btn,
+html.embed .screen .link,
+html.embed .screen .home-pill,
+html.embed .screen .back,
+html.embed .screen .world,
+html.embed .screen .lvl,
+html.embed .screen .tab,
+html.embed .overlay,
+html.embed .overlay button{touch-action:pan-y}
+html.embed .sb-card.playing #sb-canvas,
+html.embed .sb-card.playing .sb-play{touch-action:none}
 
 /* Desktop landscape embed (wide iframe): the playfield is centered at 3:4, and the HUD and screens sit over that column.
    Column width comes from --sb-col-w (set in JS) so Safari/WebKit does not depend on cqh inside an iframe. */

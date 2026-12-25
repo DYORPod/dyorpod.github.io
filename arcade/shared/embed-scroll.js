@@ -1,22 +1,34 @@
-/* Homepage embed: let a vertical swipe scroll the parent page when the game
-   is on a title or menu screen. Active play keeps native tap and drag.
-   Deltas use screenY/screenX so moving the parent page cannot reverse the
-   next iframe-local clientY sample. A short coast keeps the swipe feeling
-   continuous after the finger lifts. */
+/* Homepage embed: let native vertical pan and momentum handle title and menu
+   screens via touch-action: pan-y, without canceling touchmove. Active play
+   keeps touch-action: none for tap and drag. When an inner scrollable menu
+   reaches its edge (or if JS fallback is explicitly enabled), a smoothed
+   5-sample velocity bridge with stale-pause cutoff forwards scroll cleanly
+   without ghost coasting or a 1px tail. */
 (function () {
   if (window.self === window.top) return;
+
+  var MAX_SAMPLES = 5;
+  var WINDOW_MS = 90;
+  var STALE_MS = 80;
+  var STOP_VEL = 0.08;
+  var MAX_VEL = 4.5;
 
   var lastY = 0;
   var lastX = 0;
   var lastT = 0;
-  var velY = 0;
+  var samples = [];
   var tracking = false;
   var passing = false;
+  var startedInScroller = false;
   var coastId = 0;
   var useScreen = false;
 
   function coordY(t) { return useScreen ? t.screenY : t.clientY; }
   function coordX(t) { return useScreen ? t.screenX : t.clientX; }
+
+  function forceJsScroll() {
+    return document.documentElement.getAttribute("data-embed-scroll") === "js";
+  }
 
   function activePlay() {
     var card = document.querySelector(".sb-card.playing");
@@ -36,14 +48,27 @@
     return false;
   }
 
-  function canScroll(el, dy) {
+  function isScrollableEl(el) {
     if (!el || el === document.documentElement || el === document.body) return false;
     var style = window.getComputedStyle(el);
     var oy = style.overflowY;
     if (oy !== "auto" && oy !== "scroll") return false;
-    if (el.scrollHeight <= el.clientHeight + 1) return false;
+    return el.scrollHeight > el.clientHeight + 1;
+  }
+
+  function canScroll(el, dy) {
+    if (!isScrollableEl(el)) return false;
     if (dy > 0) return el.scrollTop + el.clientHeight < el.scrollHeight - 1;
     if (dy < 0) return el.scrollTop > 1;
+    return false;
+  }
+
+  function hasInnerScroller(node) {
+    var el = node && node.nodeType === 1 ? node : node && node.parentElement;
+    while (el && el !== document.body) {
+      if (isScrollableEl(el)) return true;
+      el = el.parentElement;
+    }
     return false;
   }
 
@@ -69,9 +94,32 @@
     }
   }
 
-  function startCoast() {
+  function pushSample(y, t) {
+    samples.push({ y: y, t: t });
+    while (samples.length > MAX_SAMPLES) samples.shift();
+    while (samples.length > 2 && t - samples[0].t > WINDOW_MS) samples.shift();
+  }
+
+  function computeVelocity(endT) {
+    if (samples.length < 2) return 0;
+    var newest = samples[samples.length - 1];
+    if (endT - newest.t > STALE_MS) return 0;
+    var oldest = samples[0];
+    for (var i = samples.length - 2; i >= 0; i--) {
+      if (newest.t - samples[i].t <= WINDOW_MS) oldest = samples[i];
+      else break;
+    }
+    var dt = newest.t - oldest.t;
+    if (dt < 4) return 0;
+    var v = (oldest.y - newest.y) / dt;
+    if (v > MAX_VEL) v = MAX_VEL;
+    if (v < -MAX_VEL) v = -MAX_VEL;
+    return v;
+  }
+
+  function startCoast(endT) {
     stopCoast();
-    var v = velY;
+    var v = computeVelocity(endT);
     if (Math.abs(v) < 0.15) return;
     var last = 0;
     function step(ts) {
@@ -79,7 +127,7 @@
       var dt = Math.min(32, ts - last);
       last = ts;
       v *= Math.pow(0.95, dt / 16);
-      if (Math.abs(v) < 0.02) {
+      if (Math.abs(v) < STOP_VEL) {
         coastId = 0;
         return;
       }
@@ -99,7 +147,8 @@
     lastY = coordY(e.touches[0]);
     lastX = coordX(e.touches[0]);
     lastT = e.timeStamp || Date.now();
-    velY = 0;
+    samples = [{ y: lastY, t: lastT }];
+    startedInScroller = hasInnerScroller(e.target);
     tracking = true;
     passing = false;
   }, { passive: true });
@@ -112,28 +161,34 @@
     var dy = lastY - y;
     var dx = lastX - x;
     var now = e.timeStamp || Date.now();
-    var dt = Math.max(1, now - lastT);
     lastY = y;
     lastX = x;
     lastT = now;
-    velY = dy / dt;
+    pushSample(y, now);
     if (!passing) {
       if (Math.abs(dy) < 6 || Math.abs(dy) < Math.abs(dx)) return;
       if (innerCanScroll(e.target, dy)) return;
+      // Primary path: on title/menu surfaces outside inner scrollers, skip preventDefault()
+      // so native touch-action: pan-y compositor handles scroll, momentum, and URL-bar handoff.
+      if (!startedInScroller && !forceJsScroll()) return;
       passing = true;
     }
     if (e.cancelable) e.preventDefault();
     if (dy) tellScroll(dy);
   }, { passive: false });
 
-  document.addEventListener("touchend", function () {
-    if (passing) startCoast();
+  document.addEventListener("touchend", function (e) {
+    if (passing) startCoast(e.timeStamp || Date.now());
     tracking = false;
     passing = false;
+    startedInScroller = false;
+    samples = [];
   }, { passive: true });
   document.addEventListener("touchcancel", function () {
     stopCoast();
     tracking = false;
     passing = false;
+    startedInScroller = false;
+    samples = [];
   }, { passive: true });
 })();
