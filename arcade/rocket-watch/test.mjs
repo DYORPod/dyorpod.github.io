@@ -464,7 +464,7 @@ function waveHp(seed, w) {
   const boot = fs.readFileSync(new URL('./embed-boot.js', import.meta.url), 'utf8');
   const game = fs.readFileSync(new URL('./game.js', import.meta.url), 'utf8');
   assert(html.includes('embed-boot.js'), 'Rocket Watch loads the embed boot script');
-  assert(html.includes('styles.css?v=092') && html.includes('game.js?v=093'), 'Rocket Watch cache-busts CSS and JS');
+  assert(html.includes('styles.css?v=094') && html.includes('game.js?v=093'), 'Rocket Watch cache-busts CSS and JS');
   assert(html.includes('embed-boot.js?v=091'), 'Rocket Watch cache-busts the embed boot script');
   assert(html.includes('fetchpriority="high"'), 'Rocket Watch title hero is fetched at high priority');
   assert(html.includes('title-hero-800.webp'), 'Rocket Watch title hero offers an 800w source');
@@ -487,7 +487,7 @@ function waveHp(seed, w) {
   assert(html.includes('/favicon.ico?v=2') && html.includes('apple-touch-icon'), 'Rocket Watch uses the DYOR favicon set');
   assert(html.includes('id="saveHint"'), 'Save Code hint is present before opening the panel');
   assert(game.includes('https://dyorpod.com/newsletter'), 'end screen links to DYOR Weekly');
-  assert(html.includes('../shared/embed-scroll.js?v=089'), 'Rocket Watch embed can pass vertical swipes to the homepage');
+  assert(html.includes('../shared/embed-scroll.js?v=094'), 'Rocket Watch embed can pass vertical swipes to the homepage');
   assert(game.includes("data.type !== 'embed-visibility'") && game.includes('cancelAnimationFrame'), 'Rocket Watch pauses its loop when the homepage hides the embed');
   assert(css.includes('max-height: 560px'), 'short homepage embeds keep the Rocket Watch title controls inside the card');
   assert(boot.includes("classList.add('embed')"), 'embed boot marks iframe visits');
