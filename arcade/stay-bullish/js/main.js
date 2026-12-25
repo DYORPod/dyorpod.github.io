@@ -480,6 +480,19 @@ document.addEventListener('click', (e) => {
 }, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause('Paused while you were away'); });
 window.addEventListener('blur', () => pause('Paused while you were away'));
+let embedVisible = true, rafId = 0;
+function startLoop() { if (!embedVisible || rafId) return; lastT = 0; rafId = requestAnimationFrame(loop); }
+function stopLoop() { if (rafId) cancelAnimationFrame(rafId); rafId = 0; }
+if (window.self !== window.top) {
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.source !== parent) return;
+    const data = e.data;
+    if (!data || data.source !== 'dyor-arcade' || data.type !== 'embed-visibility') return;
+    embedVisible = !!data.visible;
+    if (!embedVisible) { pause('Paused while you were away'); stopLoop(); }
+    else startLoop();
+  });
+}
 
 // End of run
 function endRun() {
@@ -787,6 +800,8 @@ function haptic(run) { if (!run.events || reduced() || typeof navigator.vibrate 
 
 // Main loop
 function loop(ts) {
+  rafId = 0;
+  if (!embedVisible) return;
   const dt = lastT ? Math.min(0.1, (ts - lastT) / 1000) : 0; lastT = ts;
   if (TEST) { frameLog.push(dt * 1000); if (frameLog.length > 1200) frameLog.shift(); }
   frameCount++;
@@ -817,7 +832,7 @@ function loop(ts) {
   }
   if (state === 'death' && performance.now() >= deathUntil) endRun();
   R.frame(dt, view());
-  requestAnimationFrame(loop);
+  if (embedVisible) rafId = requestAnimationFrame(loop);
 }
 
 let spritesReady = false;
@@ -831,7 +846,7 @@ applySettings();
 if (save.settings.sound) setSound(true); // restore the player's saved Sound choice (first time visitors stay OFF)
 R.preloadSkin(rocketDef().id);
 show('title');
-requestAnimationFrame(loop);
+startLoop();
 
 if (TEST) {
   window.__sb = {
