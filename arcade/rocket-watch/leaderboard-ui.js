@@ -39,14 +39,14 @@ export function usernameHint(err) {
   switch (err) {
     case 'format': return 'Use 3 to 16 letters, numbers, _ or -. Start and end with a letter or number.';
     case 'blocked':
-    case 'reserved': return "That username isn't allowed. Try another.";
+    case 'reserved': return "That username isn’t allowed. Try another.";
     case 'username_taken':
     case 'taken': return 'That username is already taken. Try another.';
     case 'rate_limited': return 'Too many tries. Wait a few minutes and try again.';
     case 'daily_locked_to_100': return 'Daily scores count waves 1 to 100 only. Endless runs go on the Endless board.';
     case 'ticket_used': return 'This run was already sent.';
     case 'ticket_expired': return 'This run is too old to send. Play again to post a score.';
-    case 'daily_over': return "Today's board closed at midnight Pacific. Your score is saved on this device.";
+    case 'daily_over': return "Today’s board closed at midnight Pacific. Your score is saved on this device.";
     default: return 'This score could not be verified, so it was not added. It is saved on this device.';
   }
 }

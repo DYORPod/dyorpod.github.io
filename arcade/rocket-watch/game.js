@@ -232,7 +232,6 @@ function refreshTitle() {
     $('btnFree').textContent = 'Start Freeplay Run';
   }
   if (sv) { staleSaveNotice = ''; $('btnResume').hidden = false; }
-  drawTitleArt();
 }
 
 // ---------- Reel illustrated sprite pack (local ./art/, same origin, CSP img-src 'self') ----------
@@ -256,7 +255,7 @@ const SPRITE_FILES = {
   noise: 'enemy-noise', fud: 'enemy-fud-cloud', headline: 'enemy-fake-headline', echo: 'enemy-echo', deepfake: 'enemy-deepfake',
   botnet: 'enemy-botnet-swarm', astroturf: 'enemy-astroturf-shield', ragebait: 'enemy-rage-bait', firewall: 'enemy-firewall', copycat: 'enemy-copycat', copydecoy: 'enemy-copycat',
   drumbeat: 'boss-w25-drumbeat', echochamber: 'boss-w50-echo-chamber', juggernaut: 'boss-w75-deepfake-juggernaut', blackout: 'boss-w100-blackout-signal',
-  rocket: 'rocket-base', hero: 'title-hero',
+  rocket: 'rocket-base',
   spam: 'enemy-spam-bot', whisper: 'enemy-whisper', rumor: 'enemy-rumor', board: 'board-deck',
 };
 // Pixel coordinates from the firing pack manifest (256x256 PNG space).
@@ -296,13 +295,18 @@ function loadSprite(k, paths) {
     if (i >= paths.length) return;
     im.src = paths[i++];
   };
-  im.onload = () => { spritesLoaded++; bgCache = null; if (screen === 'title') drawTitleArt(); redrawIcons(); };
+  im.onload = () => { spritesLoaded++; bgCache = null; redrawIcons(); if (screen === 'play') syncHud(true); };
   im.onerror = () => { tryNext(); };
   SPR[k] = im;
   tryNext();
 }
-for (const [k, f] of Object.entries(SPRITE_FILES)) {
-  loadSprite(k, k === 'hero' ? ['art/' + f + '.webp', 'art/' + f + '.png'] : ['art/' + f + '.png']);
+let spritesRequested = false;
+function ensureSprites() {
+  if (spritesRequested) return;
+  spritesRequested = true;
+  for (const [k, f] of Object.entries(SPRITE_FILES)) {
+    loadSprite(k, ['art/' + f + '.webp', 'art/' + f + '.png']);
+  }
 }
 function redrawIcons() {
   document.querySelectorAll('.tower-card').forEach((b) => drawTowerIcon(b.querySelector('canvas'), b.dataset.tower));
@@ -559,38 +563,6 @@ function drawSpriteOutlined(x, key, cx, cy, size, rimColor, alpha) {
   return true;
 }
 
-function drawTitleArt() {
-  const c = $('titleArt'); const x = c.getContext('2d');
-  x.clearRect(0, 0, c.width, c.height);
-  if (spriteReady('hero')) {
-    const im = SPR.hero;
-    c.width = 720; c.height = 288;
-    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-    x.save();
-    x.drawImage(im, 0, 0, 720, 288);
-    const fade = x.createLinearGradient(0, 200, 0, 288);
-    fade.addColorStop(0, 'rgba(7,22,29,0)');
-    fade.addColorStop(1, 'rgba(7,22,29,.96)');
-    x.fillStyle = fade; x.fillRect(0, 200, 720, 88);
-    x.restore();
-    return;
-  }
-  // mini track
-  x.lineCap = 'round'; x.lineJoin = 'round';
-  const pts = [[20, 40], [300, 40], [300, 100], [60, 100], [60, 160], [340, 160]];
-  const path = () => { x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) x.lineTo(p[0], p[1]); };
-  x.strokeStyle = 'rgba(49,209,198,.18)'; x.lineWidth = 30; path(); x.stroke();
-  x.strokeStyle = '#164652'; x.lineWidth = 20; path(); x.stroke();
-  x.strokeStyle = 'rgba(49,209,198,.8)'; x.lineWidth = 2; x.setLineDash([8, 8]); path(); x.stroke(); x.setLineDash([]);
-  const enemies = [['noise', 90, 40], ['rumor', 190, 40], ['whisper', 250, 40], ['fud', 250, 100], ['spam', 150, 100], ['headline', 120, 160], ['drumbeat', 250, 160]];
-  for (const [t, ex, ey] of enemies) drawEnemyShape(x, t, ex, ey, 1, 0);
-  drawTowerShape(x, 'fact', 130, 70, 0.9, 0, [0, 0]);
-  drawTowerShape(x, 'source', 40, 130, 0.9, 0, [0, 0]);
-  drawTowerShape(x, 'note', 200, 130, 0.9, 0, [0, 0]);
-  drawTowerShape(x, 'boost', 300, 200, 0.9, 0, [0, 0]);
-  drawRocket(x, 340, 190, 0.8);
-}
-
 // ---------- Run lifecycle ----------
 function newRun(mode) {
   const day = ptToday();
@@ -614,6 +586,7 @@ function resumeRun() {
   if (g.phase === 'won') { unlockEndless(); showWon(); }
 }
 function beginPlay() {
+  ensureSprites();
   screen = 'play';
   $('title').hidden = true; $('play').hidden = false; $('overlay').hidden = true;
   paused = false; selectedType = null; ghostPad = -1; inspectPad = -1; unlockPad = -1; movingPad = -1; drag = null;
@@ -2332,7 +2305,7 @@ $('btnLoadCode').addEventListener('click', () => {
 async function openBoards() {
   $('boardsOverlay').hidden = false;
   const data = await lb.getBoards();
-  $('boardsNote').textContent = data.source === 'local' ? 'Offline mode: scores are saved on this device only.' : 'Online board.';
+  $('boardsNote').textContent = data.source === 'local' ? 'Local high scores are saved on this device.' : 'Online board.';
   renderBoards($('boardsRoot'), data, 'daily');
 }
 $('btnBoards').addEventListener('click', () => { audio.click(); openBoards(); });

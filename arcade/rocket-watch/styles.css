@@ -8,36 +8,46 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--deep); color: var(--t1); font-family: 'Inter', system-ui, sans-serif; overflow: hidden; }
+html, body { margin: 0; height: 100%; background: #061821; color: var(--t1); font-family: 'Inter', system-ui, sans-serif; overflow: hidden; }
 body, #app, #app * {
   -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
 button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 [hidden] { display: none !important; }
 
-#app { position: fixed; inset: 0; display: flex; flex-direction: column; background: radial-gradient(120% 80% at 50% 0%, #0A2630 0%, #061821 55%, #040F14 100%); }
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; background: #061821; }
 .screen { flex: 1; min-height: 0; display: flex; }
 
 /* ---------- Title ---------- */
-#title { align-items: flex-start; justify-content: center; padding: 16px; overflow: auto; }
-.title-card { margin: auto; width: min(440px, 100%); text-align: left; padding: 12px 14px 12px; border-radius: 20px; background: #061821; border: 1px solid #31d1c655; box-shadow: none; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
+#title { align-items: center; justify-content: center; padding: 16px 12px; overflow: auto; }
+.title-stage { width: min(440px, 100%); margin: auto; }
+.title-card { width: 100%; text-align: left; padding: 12px 14px 14px; border-radius: 20px; background: #061821; border: 1px solid #31d1c655; box-shadow: none; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
 .title-card .brand-row, .title-card h1, .title-card .subtitle, .title-card .tagline, .title-card .mode-cue, .title-card .resume-box, .title-card .title-actions, .title-card .fine { padding-left: 0; padding-right: 0; }
 .title-card .brand-row { padding: 0; }
-.brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; letter-spacing: .16em; font-size: 12px; color: var(--bright); font-weight: 700; min-height: 44px; }
-.brand-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 6px; margin-left: -6px; border-radius: 8px; color: var(--bright); text-decoration: none; letter-spacing: .16em; cursor: pointer; touch-action: manipulation; }
-.brand-link:hover, .brand-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.brand-link { display: inline-flex; align-items: center; gap: 3px; min-height: 44px; padding: 0 8px; margin-left: -8px; border-radius: 8px; color: var(--bright); text-decoration: none; font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: .16em; cursor: pointer; touch-action: manipulation; }
+.brand-link::after { content: "\203A"; font-size: 14px; line-height: 1; letter-spacing: 0; opacity: .9; }
+.brand-link:hover, .brand-link:focus-visible { color: #f0c46a; text-decoration: underline; text-underline-offset: 3px; }
 .title-home { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 64px; padding: 4px 14px; color: var(--t1); text-decoration: none; letter-spacing: .02em; cursor: pointer; touch-action: manipulation; border-radius: 14px; border: 1px solid #2b5562; background: #0E2F3A; font-weight: 600; font-size: 13px; }
 .title-home:active, .brand-link:active { transform: scale(.97); }
 .brand-link:focus-visible, .title-home:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .brand-mark { display: none; }
-#titleArt { width: 100%; height: 120px; display: block; margin: 0; border-radius: 12px; object-fit: cover; }
-h1 { font-family: 'Space Grotesk', sans-serif; font-size: 40px; line-height: 1; margin: 4px 0 2px; letter-spacing: -.01em; text-align: left; }
-.subtitle { font-family: 'Space Grotesk', sans-serif; margin: 0; font-size: 18px; color: var(--gold); font-weight: 600; text-align: left; }
-.tagline { color: var(--t2); font-size: 14px; line-height: 1.4; margin: 4px 0 8px; max-width: 42ch; text-align: left; }
+.title-hero { display: block; width: 100%; height: 120px; margin: 0; border-radius: 12px; overflow: hidden; }
+.title-hero img, #titleArt { width: 100%; height: 120px; display: block; margin: 0; border-radius: 12px; object-fit: cover; object-position: center 42%; }
+.title-card h1 { font-family: 'Space Grotesk', sans-serif; font-size: 36px; line-height: 1; margin: 2px 0 0; letter-spacing: -.02em; text-align: left; }
+.title-card .subtitle { font-family: 'Space Grotesk', sans-serif; margin: 0; font-size: 14px; color: var(--gold); font-weight: 600; letter-spacing: .01em; text-align: left; }
+.title-card .tagline { color: var(--t2); font-size: 14px; line-height: 1.4; margin: 2px 0 0; max-width: 36ch; text-align: left; }
 .title-actions { display: grid; gap: 10px; }
-.resume-box { margin: 4px 0 12px; padding: 10px; border-radius: 16px; border: 1px solid rgba(228,176,72,.45); background: rgba(228,176,72,.08); display: grid; gap: 8px; }
+.resume-box { margin: 4px 0 8px; padding: 10px; border-radius: 16px; border: 1px solid rgba(228,176,72,.45); background: rgba(228,176,72,.08); display: grid; gap: 8px; }
 .resume-info { margin: 0; font-size: 14px; color: var(--t1); }
 .fine { font-size: 12px; color: var(--t2); margin: 10px 0 0; }
+.title-card .btn { font-family: 'Inter', sans-serif; font-weight: 700; font-size: 14px; }
+.title-card .btn.primary { min-height: 47px; }
+.title-card .btn:not(.primary) { background: transparent; border: 1px solid rgba(168,188,193,.55); }
+.title-card .btn:not(.primary):hover:not(:disabled) { background: #13a9a614; border-color: #13A9A6; }
+.title-card .btn.big { min-height: 47px; font-size: 14px; font-family: 'Inter', sans-serif; font-weight: 700; }
+.title-card .btn.small-btn { min-height: 44px; font-size: 14px; }
+.title-card .endless-btn small { font-family: 'Inter', sans-serif; font-weight: 600; }
 
 .btn { min-height: 44px; padding: 8px 14px; border-radius: 14px; border: 1px solid #2b5562; background: #0E2F3A; color: var(--t1); font-weight: 600; transition: transform .08s ease, background .12s ease, border-color .12s ease, color .12s ease, box-shadow .12s ease; }
 .btn:hover:not(:disabled) { background: #13404C; border-color: #3d7382; }
@@ -222,7 +232,6 @@ h1 { font-family: 'Space Grotesk', sans-serif; font-size: 40px; line-height: 1; 
   .keys { display: block; }
   .panel.inspecting .keys, .panel.placing .keys, .panel.unlocking .keys { display: none; }
   .panel.inspecting .ability, .panel.unlocking .ability { min-height: 38px; }
-  h1 { font-size: 52px; }
 }
 @media (prefers-reduced-motion: reduce) { .banner { animation: none; } .btn { transition: none; } }
 
@@ -304,59 +313,54 @@ h1 { font-family: 'Space Grotesk', sans-serif; font-size: 40px; line-height: 1; 
   .hud .icon-btn { padding: 4px 4px; font-size: 10px; }
 }
 
-/* compact title screen: safe centering above, tighter spacing so the whole card fits one phone screen */
-@media (max-width: 899px) {
-  #title { padding: 8px 12px; }
-  .title-card { padding: 10px 12px 12px; }
-  .brand-row { min-height: 44px; }
-  #titleArt { width: 100%; max-width: none; height: 104px; max-height: 104px; margin: 0; object-fit: cover; }
-  .title-card h1 { font-size: 32px; margin: 4px 0 0; }
-  .title-card .subtitle { font-size: 16px; line-height: 1.2; }
-  .title-card .tagline { font-size: 13px; line-height: 1.32; margin: 4px 0 6px; max-width: 44ch; }
-  .title-card .mode-cue { font-size: 11.5px; line-height: 1.3; }
-  .title-card .resume-box { margin: 6px 0 8px; padding: 7px 8px 8px; gap: 6px; border-radius: 14px; }
-  .title-card .resume-info { font-size: 12.5px; line-height: 1.3; }
-  .title-card .title-actions { gap: 7px; }
-  .title-card .btn.big { min-height: 46px; padding-top: 5px; padding-bottom: 5px; }
-  .title-card > .fine:not(.mode-cue) { margin-top: 6px; line-height: 1.3; }
-}
-@media (max-width: 899px) and (min-height: 701px) and (max-height: 779px) {
-  #titleArt { height: 96px; max-height: 96px; }
-}
-@media (max-width: 899px) and (min-height: 780px) {
+/* Compact standalone title: keep a crisp banner and 44px tap targets, then center the card. */
+@media (max-width: 820px) {
   #title { padding: 12px; }
-  .title-card { padding: 12px 14px 12px; }
-  #titleArt { height: 120px; max-height: 120px; margin-top: 0; }
-  .title-card h1 { font-size: 36px; margin-top: 4px; }
-  .title-card .subtitle { font-size: 18px; }
-  .title-card .tagline { font-size: 14px; line-height: 1.38; margin: 6px 0 8px; }
-  .title-card .mode-cue { font-size: 12px; }
-  .title-card .resume-box { margin: 8px 0 10px; padding: 8px 10px 10px; gap: 8px; }
-  .title-card .resume-info { font-size: 13.5px; }
+  .title-stage { width: min(440px, 100%); }
+  .title-card { padding: 12px 14px 14px; }
+  .title-hero, .title-hero img, #titleArt { height: 112px; max-height: 112px; }
+  .title-card h1 { font-size: 33px; }
+  .title-card .tagline { font-size: 14px; line-height: 1.35; }
+  .title-card .mode-cue { font-size: 12px; line-height: 1.35; }
   .title-card .title-actions { gap: 8px; }
-  .title-card .btn.big { min-height: 48px; }
-  .title-card > .fine:not(.mode-cue) { margin-top: 8px; }
+  .title-card .btn.big, .title-card .btn.primary { min-height: 47px; }
 }
-@media (max-width: 899px) and (max-height: 706px) {
-  #title { padding: 6px 12px; }
-  .title-card { padding: 8px 12px 8px; }
-  #titleArt { height: 72px; max-height: 72px; }
-  .title-card h1 { font-size: 30px; margin-top: 2px; }
-  .title-card .tagline { margin: 4px 0 4px; }
-  .title-card .resume-box { margin: 5px 0 6px; padding: 6px 8px 6px; gap: 5px; }
-  .title-card .title-actions { gap: 6px; }
-  .title-card .btn.big { min-height: 44px; }
-  .title-card > .fine:not(.mode-cue) { margin-top: 5px; }
+@media (max-width: 820px) and (max-height: 700px) {
+  #title { padding: 8px 12px; }
+  .title-card { padding: 10px 12px 12px; gap: 6px; }
+  .title-hero, .title-hero img, #titleArt { height: 104px; max-height: 104px; }
+  .title-card h1 { font-size: 32px; }
+  .title-card .title-actions { gap: 7px; }
+  .title-card .btn.big, .title-card .btn.primary { min-height: 44px; }
+  .title-card .legal-note, .title-card .legal-links { margin-top: 4px; }
 }
-@media (min-width: 900px) and (max-height: 900px) {
-  #title { padding: 10px 16px; }
-  .title-card { padding: 12px 16px 12px; }
-  #titleArt { width: 100%; max-width: none; height: 120px; max-height: 120px; margin: 0; object-fit: cover; }
-  .title-card h1 { font-size: 46px; margin: 4px 0 0; }
-  .title-card .tagline { margin: 6px 0 8px; }
-  .title-card .resume-box { margin: 6px 0 8px; padding: 8px; gap: 6px; }
-  .title-card .title-actions { gap: 8px; }
-  .title-card > .fine:not(.mode-cue) { margin-top: 7px; }
+/* Standalone desktop: wide 16:9 stage with one outer border and a centered 441px column. */
+@media (min-width: 821px) {
+  html:not(.embed) #title { padding: 16px; align-items: center; justify-content: center; }
+  html:not(.embed) .title-stage {
+    width: min(100%, 1120px, calc((100svh - 32px) * 16 / 9));
+    aspect-ratio: 16 / 9;
+    max-height: calc(100svh - 32px);
+    border-radius: 20px;
+    border: 1px solid #31d1c655;
+    background: #061821;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  html:not(.embed) .title-card {
+    width: min(441px, calc(100% - 32px));
+    margin: 0;
+    padding: 8px 0 10px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: auto;
+    max-height: 100%;
+  }
+  html:not(.embed) .title-hero, html:not(.embed) .title-hero img, html:not(.embed) #titleArt { height: 132px; max-height: 132px; }
+  html:not(.embed) .title-card h1 { font-size: 36px; letter-spacing: -.02em; }
 }
 
 /* Keep inspect controls compact, with usable mobile tap targets */
@@ -378,63 +382,52 @@ h1 { font-family: 'Space Grotesk', sans-serif; font-size: 40px; line-height: 1; 
 }
 
 /* Homepage embed: fill the 3:4 card, then the expanded iframe. Keep every title control inside the card. */
-html.embed, html.embed body { height: 100%; overflow: hidden; }
+html.embed, html.embed body { height: 100%; overflow: hidden; background: #061821; }
 html.embed #app { position: absolute; inset: 0; }
 html.embed #title { padding: 0; align-items: stretch; }
+html.embed .title-stage { width: 100%; height: 100%; margin: 0; }
 html.embed .title-card { width: 100%; max-width: none; margin: 0; height: 100%; overflow: auto; border: 0; border-radius: 0; box-shadow: none; padding: 10px 12px 12px; }
-html.embed #titleArt { height: 112px; max-height: 112px; object-fit: cover; }
+html.embed .title-hero, html.embed .title-hero img, html.embed #titleArt { height: 112px; max-height: 112px; object-fit: cover; }
 html.embed .title-card h1 { font-size: 28px; }
-html.embed .title-card .subtitle { font-size: 15px; }
-html.embed .title-card .tagline { display: block; }
+html.embed .title-card .subtitle { font-size: 13px; }
+html.embed .title-card .tagline { display: block; font-size: 12px; line-height: 1.3; }
 html.embed .title-card .mode-cue { display: none; }
 html.embed .title-card .title-actions { gap: 6px; }
-html.embed .title-card .btn.big { min-height: 44px; font-size: 15px; }
+html.embed .title-card .btn.big, html.embed .title-card .btn.primary { min-height: 44px; font-size: 14px; }
 html.embed .title-card > .fine:not(.mode-cue) { margin-top: 6px; }
-html.embed .title-card > .fine:not(.mode-cue):not(.legal-note) { margin-top: auto; }
 html.embed .legal-note, html.embed .legal-links, html.embed .title-card > .fine:last-child { display: none; }
 /* Expanded homepage iframe at 375x667 is about 514px tall. Keep Leaderboard and Save Code fully inside the card. */
 @media (max-height: 560px) {
   html.embed:not(.wide) .title-card { padding: 8px 12px 10px; gap: 5px; }
-  html.embed:not(.wide) #titleArt { height: 84px; max-height: 84px; }
+  html.embed:not(.wide) .title-hero, html.embed:not(.wide) .title-hero img, html.embed:not(.wide) #titleArt { height: 84px; max-height: 84px; }
   html.embed:not(.wide) .title-card h1 { font-size: 26px; margin: 2px 0 0; }
-  html.embed:not(.wide) .title-card .subtitle { font-size: 14px; }
-  html.embed:not(.wide) .title-card .tagline { font-size: 12px; line-height: 1.28; margin: 2px 0 4px; }
+  html.embed:not(.wide) .title-card .subtitle { font-size: 13px; }
+  html.embed:not(.wide) .title-card .tagline { font-size: 12px; line-height: 1.28; margin: 2px 0 0; }
   html.embed:not(.wide) .title-card .title-actions { gap: 6px; }
-  html.embed:not(.wide) .title-card .btn.big { min-height: 44px; }
+  html.embed:not(.wide) .title-card .btn.big, html.embed:not(.wide) .title-card .btn.primary { min-height: 44px; }
   html.embed:not(.wide) .title-links { gap: 6px; }
 }
 @media (min-width: 700px) {
   html.embed #title { padding: 0; }
   html.embed .title-card { max-width: none; margin: 0; height: 100%; max-height: 100%; }
-  html.embed #titleArt { height: 120px; max-height: 120px; }
-  html.embed .title-card h1 { font-size: 36px; }
 }
-/* Expanded homepage embed: a wide landscape stage, so the title and play layout fill it instead of a phone card. */
+/* Desktop homepage expanded embed: stacked banner, title, and buttons like Stay Bullish. */
 html.embed.wide #title { padding: 0; align-items: stretch; justify-content: stretch; }
+html.embed.wide .title-stage { width: 100%; height: 100%; display: flex; justify-content: center; }
 html.embed.wide .title-card {
-  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
-  column-gap: 22px; row-gap: 4px; align-items: center;
-  width: 100%; max-width: none; height: 100%; max-height: 100%;
-  margin: 0; padding: 12px 22px 16px; text-align: left; overflow: auto; border: 0; border-radius: 0;
+  display: flex; flex-direction: column; align-items: stretch;
+  width: min(441px, calc(100% - 32px)); max-width: 441px; height: 100%; max-height: 100%;
+  margin: 0 auto; padding: 12px 0 12px; text-align: left; overflow: auto; border: 0; border-radius: 0;
 }
-html.embed.wide .title-card .brand-row { grid-column: 1 / -1; }
-html.embed.wide #titleArt {
-  grid-column: 1; grid-row: 2 / span 10; width: 100%; max-width: none; max-height: none;
-  height: auto; margin: 0; object-fit: contain; align-self: center;
+html.embed.wide .title-hero, html.embed.wide .title-hero img, html.embed.wide #titleArt {
+  width: 100%; max-width: none; height: 96px; max-height: 96px; margin: 0; object-fit: cover;
 }
-html.embed.wide .title-card h1,
-html.embed.wide .title-card .subtitle,
-html.embed.wide .title-card .tagline,
-html.embed.wide .title-card .mode-cue,
-html.embed.wide .title-card .resume-box,
-html.embed.wide .title-card .title-actions,
-html.embed.wide .title-card .fine { grid-column: 2; }
-html.embed.wide .title-card h1 { font-size: 36px; margin: 2px 0 0; }
-html.embed.wide .title-card .subtitle { font-size: 16px; }
-html.embed.wide .title-card .tagline { display: block; max-width: none; margin: 4px 0; font-size: 13px; }
+html.embed.wide .title-card h1 { font-size: 32px; margin: 2px 0 0; }
+html.embed.wide .title-card .subtitle { font-size: 13px; }
+html.embed.wide .title-card .tagline { display: block; max-width: none; margin: 2px 0 0; font-size: 13px; }
 html.embed.wide .title-card .mode-cue { display: none; }
 html.embed.wide .title-card .title-actions { gap: 6px; }
-html.embed.wide .title-card .btn.big { min-height: 44px; font-size: 15px; }
+html.embed.wide .title-card .btn.big, html.embed.wide .title-card .btn.primary { min-height: 44px; font-size: 14px; }
 html.embed.wide .title-card > .fine:not(.mode-cue) { display: none; }
 html.embed:not(.wide) #play .stage { min-height: 220px; }
 html.embed:not(.wide) #play .panel { max-height: 46%; overflow: auto; }
@@ -450,7 +443,7 @@ html.embed.wide .dock .tower-card .ttag { display: none; }
 html.embed.wide .keys { display: none; }
 @media (max-height: 480px) {
   html.embed #title { padding: 0; }
-  html.embed #titleArt { height: 88px; max-height: 88px; }
+  html.embed .title-hero, html.embed .title-hero img, html.embed #titleArt { height: 88px; max-height: 88px; }
   html.embed .title-card { height: 100%; max-height: 100%; }
   html.embed .title-card h1 { font-size: 26px; }
   html.embed .title-card .mode-cue, html.embed .title-card > .fine { display: none; }
