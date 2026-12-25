@@ -306,6 +306,7 @@ export function renderSubmitForm(root, lb, run, onDone) {
   const input = doc.createElement('input'); input.maxLength = 16; input.autocomplete = 'off'; input.autocapitalize = 'off'; input.spellcheck = false;
   input.value = lb.getIdentity().username || '';
   label.appendChild(input);
+  const hint = doc.createElement('p'); hint.className = 'rw-lb-note'; hint.textContent = 'Please use a handle, not your real name or other personal information.';
   const btn = doc.createElement('button'); btn.type = 'button'; btn.className = 'rw-lb-btn'; btn.textContent = 'Submit score';
   const msg = doc.createElement('p'); msg.className = 'rw-lb-msg'; msg.setAttribute('aria-live', 'polite');
   input.addEventListener('input', () => { const v = input.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 16); if (v !== input.value) input.value = v; });
@@ -323,6 +324,6 @@ export function renderSubmitForm(root, lb, run, onDone) {
     msg.textContent = 'Placed ' + parts.join(', ') + where + ' as ' + r.username + '.';
     if (onDone) onDone(r);
   });
-  wrap.append(label, btn, msg);
+  wrap.append(label, hint, btn, msg);
   root.appendChild(wrap);
 }
