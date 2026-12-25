@@ -570,7 +570,7 @@ function newRun(mode) {
   const seed = mode === 'daily' ? S.dailySeed(day.key) : (Date.now() ^ 0x5f3759df) >>> 0;
   g = S.createGame({ seed, mode });
   runImported = false;
-  lb.startRun(mode === 'free' ? 'freeplay' : mode, S.SIM_VERSION);
+  lb.startRun(mode === 'free' ? 'freeplay' : mode, S.SIM_VERSION, mode === 'free' ? seed : undefined);
   beginPlay();
   saveRun();
 }

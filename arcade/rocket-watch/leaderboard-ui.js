@@ -130,10 +130,12 @@ export function createLeaderboard(options = {}) {
   }
 
   // Ask the server for a run ticket. Returns null offline; the run is then device only.
-  async function startRun(mode, gameVersion) {
+  async function startRun(mode, gameVersion, seed) {
     ticket = null;
     if (!online || mode === 'endless') return null;
-    const r = await call('/v1/games/rocket-watch/run/start', { mode }, 1500);
+    const body = { mode };
+    if (mode === 'freeplay' && Number.isInteger(seed) && seed >= 1 && seed <= 0xffffffff) body.seed = seed >>> 0;
+    const r = await call('/v1/games/rocket-watch/run/start', body, 1500);
     if (!r.ok || typeof r.runId !== 'string') { if (r.error === 'offline') online = false; return null; }
     ticket = r;
     return r;

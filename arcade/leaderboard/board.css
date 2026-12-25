@@ -97,7 +97,7 @@
   font-weight: 600;
 }
 .lb-retry {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 14px;
   border-radius: 999px;
   border: 1px solid var(--bright);
@@ -315,11 +315,11 @@
   font-weight: 700;
   letter-spacing: .05em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--t2);
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid #e4b04855;
-  background: #e4b04814;
+  border: 1px solid #a8bcc14d;
+  background: #a8bcc112;
 }
 
 .lb-foot-note {
@@ -357,3 +357,16 @@
   .lb-user { font-size: 14px; }
   .lb-score { font-size: 14px; }
 }
+
+/* Shared site footer layout (mirrors /arcade/index.html without inline style tags) */
+footer .frows{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;width:100%}
+footer .flinks,footer .fcredits{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;row-gap:8px;max-width:100%;min-width:0}
+footer .fsep{opacity:.6;margin:0 .45em}
+footer .cr{display:inline-flex;align-items:center;gap:8px}
+footer .flinks a,footer .cr a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;touch-action:manipulation}
+footer .cr a{text-decoration:none}
+footer .cr img{display:block;width:auto}
+footer .cr img[alt="Little Ollie Labs"]{height:23px}
+footer .cr img[alt="E-Clips Studio"]{height:20px}
+footer .tm{margin:0;max-width:100%;font-size:12px;font-weight:400;letter-spacing:.01em;line-height:1.45}
+@media(max-width:560px){footer .fsep{display:none}footer .flinks,footer .fcredits{column-gap:12px}}

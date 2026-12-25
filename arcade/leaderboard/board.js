@@ -119,12 +119,7 @@ function renderColumn(bodyEl, col, { game, isDaily, myHandleLower, playHref }) {
     const msg = document.createElement('p');
     msg.className = 'lb-msg';
     msg.textContent = 'No scores yet. Be the first.';
-    const play = document.createElement('a');
-    play.className = 'lb-play';
-    play.href = playHref;
-    play.textContent = game === 'sb' ? 'Play Stay Bullish' : 'Play Rocket Watch';
     box.appendChild(msg);
-    box.appendChild(play);
     bodyEl.appendChild(box);
     return;
   }
@@ -198,8 +193,8 @@ function syncTabs() {
   $('tab-alltime').classList.toggle('is-active', !isToday);
   $('tab-alltime').setAttribute('aria-selected', String(!isToday));
 
-  $('sub-sb').textContent = isToday ? 'Daily Run' : 'Endless';
-  $('sub-rw').textContent = isToday ? 'Daily Run' : 'All Time';
+  $('sub-sb').textContent = isToday ? 'Daily Run' : 'All Time · Endless';
+  $('sub-rw').textContent = isToday ? 'Daily Run' : 'All Time · Standard';
 
   const isSb = currentMobileGame === 'sb';
   $('mtab-sb').classList.toggle('is-active', isSb);
@@ -248,10 +243,18 @@ async function fetchBoard() {
     renderColumn($('body-sb'), sbCol, { game: 'sb', isDaily, myHandleLower, playHref: '/arcade/stay-bullish/' });
     renderColumn($('body-rw'), rwCol, { game: 'rw', isDaily, myHandleLower, playHref: '/arcade/rocket-watch/' });
 
-    const anyDegraded = (!sbCol || sbCol.status !== 'ok') || (!rwCol || rwCol.status !== 'ok');
-    $('lb-status').textContent = anyDegraded
-      ? 'Partial update. One board is offline right now.'
-      : (isDaily ? 'Live Daily boards · For fun' : 'All time boards · For fun');
+    const sbDown = !sbCol || sbCol.status !== 'ok';
+    const rwDown = !rwCol || rwCol.status !== 'ok';
+    const anyDegraded = sbDown || rwDown;
+    if (sbDown && rwDown) {
+      $('lb-status').textContent = 'Both boards are offline right now.';
+    } else if (sbDown) {
+      $('lb-status').textContent = 'Partial update. Stay Bullish is offline right now.';
+    } else if (rwDown) {
+      $('lb-status').textContent = 'Partial update. Rocket Watch is offline right now.';
+    } else {
+      $('lb-status').textContent = isDaily ? 'Live Daily boards · For fun' : 'All time boards · For fun';
+    }
     $('lb-retry').hidden = !anyDegraded;
 
     const resetMs = isDaily ? (sbCol?.resetsInMs || rwCol?.resetsInMs || 0) : 0;
