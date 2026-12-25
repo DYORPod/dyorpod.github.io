@@ -8,6 +8,7 @@
   if (!root) return;
 
   var FEED = "https://anchor.fm/s/f1cdac20/podcast/rss";
+  var showLock = String(root.getAttribute("data-player-show") || "").trim();
   var AUDIO_HOST = "d3ctxlq1ktw2nl.cloudfront.net";
   var CACHE_KEY = "dyor.player.manifest.v1";
   var LAST_KEY = "dyor.player.last";
@@ -289,6 +290,15 @@
     try {
       storageSet(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), episodes: list }));
     } catch (err) { /* quota */ }
+  }
+
+  function lockShows(list) {
+    if (!showLock || !Array.isArray(list)) return list || [];
+    return list.filter(function (ep) {
+      if (!ep) return false;
+      var show = ep.show || classify(ep.title);
+      return show === showLock;
+    });
   }
 
   function fallbackList() {
@@ -704,13 +714,49 @@
     return document.body.classList.contains("arcade-expanded");
   }
 
-  function updateMini() {
+  function setMiniHeight(value) {
+    var next = String(value);
+    if (document.documentElement.style.getPropertyValue("--dyor-mini-h") === next) return;
+    document.documentElement.style.setProperty("--dyor-mini-h", next);
+  }
+
+  function detachMini() {
+    if (document.body.classList.contains("dyor-mini-visible")) {
+      document.body.classList.remove("dyor-mini-visible");
+    }
+    setMiniHeight("0px");
     if (!mini) return;
+    mini.hidden = true;
+    mini.setAttribute("inert", "");
+    mini.setAttribute("aria-hidden", "true");
+    if (mini.parentNode) mini.parentNode.removeChild(mini);
+  }
+
+  function mountMini() {
+    ensureMini();
+    if (!mini) return;
+    if (!mini.isConnected) document.body.appendChild(mini);
+    if (mini.getAttribute("data-bound") !== "1") {
+      mini.setAttribute("data-bound", "1");
+      mini.addEventListener("click", onRootClick);
+    }
+    mini.hidden = false;
+    mini.removeAttribute("inert");
+    mini.removeAttribute("aria-hidden");
+  }
+
+  function updateMini() {
     var show = started && !heroVisible;
-    mini.hidden = !show;
-    document.body.classList.toggle("dyor-mini-visible", show);
-    document.documentElement.style.setProperty("--dyor-mini-h", show ? Math.ceil(mini.getBoundingClientRect().height) + "px" : "0px");
-    if (show) renderNowPlaying();
+    if (!show) {
+      detachMini();
+      return;
+    }
+    mountMini();
+    if (!document.body.classList.contains("dyor-mini-visible")) {
+      document.body.classList.add("dyor-mini-visible");
+    }
+    setMiniHeight(Math.ceil(mini.getBoundingClientRect().height) + "px");
+    renderNowPlaying();
   }
 
   function observeHero() {
@@ -723,7 +769,9 @@
       return;
     }
     var io = new IntersectionObserver(function (entries) {
-      heroVisible = entries.some(function (entry) { return entry.isIntersecting && entry.intersectionRatio > 0.15; });
+      var nextVisible = entries.some(function (entry) { return entry.isIntersecting && entry.intersectionRatio > 0.15; });
+      if (nextVisible === heroVisible) return;
+      heroVisible = nextVisible;
       updateMini();
     }, { threshold: [0, 0.15, 0.4] });
     io.observe(root);
@@ -744,6 +792,8 @@
     if (!list || !list.length) return false;
     indexEpisodes(list);
     if (fromNetwork) writeCache(episodes);
+    if (showLock) indexEpisodes(lockShows(episodes));
+    if (!episodes.length) return false;
     var browse = $("[data-browse]");
     if (browse) browse.textContent = "Browse episodes (" + episodes.length + ") ▾";
     if (drawerOpen) renderDrawer();
@@ -800,7 +850,6 @@
 
   function bind() {
     root.addEventListener("click", onRootClick);
-    if (mini) mini.addEventListener("click", onRootClick);
     var filters = $(".dyor-filters");
     if (filters) {
       filters.addEventListener("scroll", updateFilterFade, { passive: true });
@@ -880,16 +929,19 @@
     mini.className = "dyor-mini";
     mini.setAttribute("data-dyor-mini", "");
     mini.hidden = true;
+    mini.setAttribute("inert", "");
+    mini.setAttribute("aria-hidden", "true");
     mini.innerHTML = '<div class="dyor-mini-progress" data-mini-progress></div><div class="dyor-mini-inner"><img data-mini-art src="/assets/sunday.png" width="40" height="40" alt=""><div class="dyor-mini-copy"><span data-mini-show>DYOR</span><strong data-mini-title>DYOR Audio Player</strong></div><button type="button" data-skip="-15" aria-label="Skip back 15 seconds">−15s</button><button type="button" data-play aria-label="Play">Play</button><button type="button" data-skip="30" aria-label="Skip forward 30 seconds">+30s</button></div>';
-    document.body.appendChild(mini);
   }
 
   restoreRate();
   bindMediaSession();
-  ensureMini();
+  mini = document.querySelector("[data-dyor-mini]");
+  detachMini();
   bind();
   observeHero();
   observeArcade();
+  updateMini();
 
   var cached = readCache();
   if (cached.length) applyManifest(cached, false);

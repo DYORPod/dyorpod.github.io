@@ -465,6 +465,13 @@ function waveHp(seed, w) {
   const game = fs.readFileSync(new URL('./game.js', import.meta.url), 'utf8');
   assert(html.includes('embed-boot.js'), 'Rocket Watch loads the embed boot script');
   assert(html.includes('styles.css?v=092') && html.includes('game.js?v=091'), 'Rocket Watch cache-busts CSS and JS');
+  assert(html.includes('embed-boot.js?v=091'), 'Rocket Watch cache-busts the embed boot script');
+  assert(html.includes('fetchpriority="high"'), 'Rocket Watch title hero is fetched at high priority');
+  assert(html.includes('title-hero-800.webp'), 'Rocket Watch title hero offers an 800w source');
+  assert(!html.includes('leaderboard-ui.css'), 'Rocket Watch does not render-block on leaderboard CSS');
+  assert(boot.includes('leaderboard-ui.css?v=091'), 'embed boot loads leaderboard CSS after first paint');
+  assert(css.includes('html.embed.wide .title-card') && css.includes('padding: 8px 16px 4px'), 'expanded embed title matches the Stay Bullish stage width');
+  assert(css.includes('height: 276px; max-height: 276px'), 'expanded embed hero keeps an aspect-safe height');
   assert(html.includes('id="btnUp0"') && html.includes('aria-label="Upgrade path A"'), 'upgrade path A has a default accessible name');
   assert(html.includes('id="btnUp1"') && html.includes('aria-label="Upgrade path B"'), 'upgrade path B has a default accessible name');
   assert(css.includes('html:not(.embed), html:not(.embed) body { overscroll-behavior: none; }'), 'standalone Rocket Watch disables overscroll bounce');
@@ -476,7 +483,8 @@ function waveHp(seed, w) {
   assert(css.includes('grid-auto-rows: max-content; align-content: start;'), 'standalone mobile dock keeps tower rows at content height');
   assert(css.includes('min-height: max-content; height: auto; padding: 5px 3px 6px;'), 'standalone mobile tower cards cannot shrink below their labels');
   assert(css.includes('flex-shrink: 0; overflow: visible;'), 'standalone mobile tower cards do not compress inside the scrolling dock');
-  assert(html.includes('../shared/embed-scroll.js'), 'Rocket Watch embed can pass vertical swipes to the homepage');
+  assert(html.includes('../shared/embed-scroll.js?v=089'), 'Rocket Watch embed can pass vertical swipes to the homepage');
+  assert(game.includes("data.type !== 'embed-visibility'") && game.includes('cancelAnimationFrame'), 'Rocket Watch pauses its loop when the homepage hides the embed');
   assert(css.includes('max-height: 560px'), 'short homepage embeds keep the Rocket Watch title controls inside the card');
   assert(boot.includes("classList.add('embed')"), 'embed boot marks iframe visits');
   assert(boot.includes("classList.toggle('wide'"), 'embed boot marks a landscape iframe');

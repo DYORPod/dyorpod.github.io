@@ -45,7 +45,8 @@
 @media(max-width:860px){
   .arc-featured{grid-template-columns:1fr}
   .arc-art{min-height:0;aspect-ratio:16/10}
-  .arc-rw .rw-hero,.arc-sb .sb-hero{object-position:center}
+  .arc-sb .sb-hero{object-position:center}
+  .arc-rw .rw-hero{object-position:100% center}
   .arc-body{padding:24px 22px 26px}
   .arc-play{align-self:stretch;justify-content:center}
 }
