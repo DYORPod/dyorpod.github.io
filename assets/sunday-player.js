@@ -328,8 +328,6 @@ function spotifyHref(link) {
 
   function fail(root, message, keepNotes) {
     var status = root.querySelector(".sunplay-status");
-    var audio = root.querySelector("audio");
-    if (audio) audio.hidden = true;
     if (!keepNotes) clearDescription(root);
     if (!status) return;
     status.hidden = false;
@@ -356,12 +354,13 @@ function spotifyHref(link) {
     }
     if (status) status.hidden = true;
     setDescription(root, episode.description || "");
-    if (!audio) return;
-    audio.addEventListener("error", function () {
-      fail(root, PLAY_FAIL, true);
-    });
-    audio.src = episode.audio;
-    audio.hidden = false;
+    /* Playback chrome lives on the shared DYOR player. Keep any leftover
+       native audio node hidden so /shows and /sunday never flash 0:00 / 0:00. */
+    if (audio && !audio.closest("[data-dyor-player]")) {
+      audio.hidden = true;
+      audio.removeAttribute("controls");
+      audio.removeAttribute("src");
+    }
   }
 
   function apply(episode) {
