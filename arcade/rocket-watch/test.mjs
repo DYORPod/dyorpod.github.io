@@ -483,6 +483,10 @@ function waveHp(seed, w) {
   assert(css.includes('grid-auto-rows: max-content; align-content: start;'), 'standalone mobile dock keeps tower rows at content height');
   assert(css.includes('min-height: max-content; height: auto; padding: 5px 3px 6px;'), 'standalone mobile tower cards cannot shrink below their labels');
   assert(css.includes('flex-shrink: 0; overflow: visible;'), 'standalone mobile tower cards do not compress inside the scrolling dock');
+  assert(html.includes('aria-label="Title">Title</button>'), 'in-game leave control is labeled Title');
+  assert(html.includes('/favicon.ico?v=2') && html.includes('apple-touch-icon'), 'Rocket Watch uses the DYOR favicon set');
+  assert(html.includes('id="saveHint"'), 'Save Code hint is present before opening the panel');
+  assert(game.includes('https://dyorpod.com/newsletter'), 'end screen links to DYOR Weekly');
   assert(html.includes('../shared/embed-scroll.js?v=089'), 'Rocket Watch embed can pass vertical swipes to the homepage');
   assert(game.includes("data.type !== 'embed-visibility'") && game.includes('cancelAnimationFrame'), 'Rocket Watch pauses its loop when the homepage hides the embed');
   assert(css.includes('max-height: 560px'), 'short homepage embeds keep the Rocket Watch title controls inside the card');

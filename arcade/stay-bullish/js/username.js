@@ -94,11 +94,11 @@ export function usernameHint(err) {
   switch (err) {
     case 'format': return 'Use 3 to 16 letters, numbers, _ or -. Start and end with a letter or number.';
     case 'blocked':
-    case 'reserved': return 'That username isn\'t allowed. Try another.';
+    case 'reserved': return 'That username isn’t allowed. Try another.';
     case 'username_taken':
     case 'taken': return 'That username is already taken. Try another.';
     case 'offline': return 'Username service is offline. You can still play.';
     case 'rate_limited': return 'Too many tries. Wait a few minutes and try again.';
-    default: return 'That username isn\'t allowed. Try another.';
+    default: return 'That username isn’t allowed. Try another.';
   }
 }

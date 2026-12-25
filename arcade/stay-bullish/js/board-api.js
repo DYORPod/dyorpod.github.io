@@ -1,7 +1,7 @@
 // Global leaderboard client (Phase 2, local build). Talks only to the one leaderboard origin named in index.html
 // (meta sb-board-api). Empty or missing means the global board is off and the game stays device only, as before.
 // No cookies (credentials omitted), no referrer, no trackers. Every call fails soft, so the game never depends on it.
-import { USERNAME_RE, boardLabel, cleanPlayerToken } from './username.js?v=075';
+import { USERNAME_RE, boardLabel, cleanPlayerToken } from './username.js?v=076';
 export const INITIALS_RE = /^[A-Z0-9]{3}$/;
 const START_TIMEOUT_MS = 1500, CALL_TIMEOUT_MS = 4000;
 
@@ -108,7 +108,7 @@ export function statusText(err, mode, message) {
     case 'format': return 'Use 3 to 16 letters, numbers, _ or -. Start and end with a letter or number.';
     case 'blocked':
     case 'reserved':
-    case 'username': return 'That username isn\'t allowed. Try another.';
+    case 'username': return 'That username isn’t allowed. Try another.';
     case 'username_taken':
     case 'taken': return 'That username is already taken. Try another.';
     case 'rename_cooldown':
@@ -116,7 +116,7 @@ export function statusText(err, mode, message) {
     case 'version': return 'The game was updated. Reload the page to use the global board.';
     case 'ticket_used': return 'This run was already sent.';
     case 'ticket_expired': return 'This run is too old to send. Fly again to post a score.';
-    case 'daily_over': return 'Today\'s board closed at midnight Pacific. Your score is saved on this device.';
+    case 'daily_over': return 'Today’s board closed at midnight Pacific. Your score is saved on this device.';
     case 'rate_limited': return message || 'Too many tries. Wait a few minutes and fly again.';
     case 'offline': return 'Global board is offline. Your score is saved on this device.';
     case 'ticket': return 'This run could not be matched. Your score is saved on this device.';
