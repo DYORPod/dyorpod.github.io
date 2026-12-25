@@ -2,7 +2,7 @@
 import * as S from './sim.js';
 import { createAudio } from './audio.js';
 import { encodeSaveCode, decodeSaveCode } from './savecode.js';
-import { createLeaderboard, renderBoards, renderSubmitForm } from './leaderboard-ui.js';
+import { createLeaderboard, renderBoards, renderSubmitForm } from './leaderboard-ui.js?v=096';
 import { readProfile } from '../shared/profile.js';
 
 const $ = (id) => document.getElementById(id);
