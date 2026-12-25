@@ -959,6 +959,7 @@ function syncInspect() {
     $('pathName' + p).textContent = (p === 0 ? 'A · ' : 'B · ') + path.name;
     $('pathTier' + p).innerHTML = pips(tier, capped ? 2 : null);
     const btn = $('btnUp' + p);
+    btn.setAttribute('aria-label', 'Upgrade path ' + (p === 0 ? 'A' : 'B') + ', ' + path.name);
     if ($('pathDelta' + p)) $('pathDelta' + p).textContent = '';
     if (tier >= 4) { $('pathDesc' + p).textContent = path.tiers[3].name + ': max tier'; btn.textContent = 'Max Tier'; btn.disabled = true; btn.classList.remove('can'); continue; }
     if (capped && tier >= 2) {
@@ -1918,9 +1919,13 @@ function tickEffects() {
 }
 
 // ---------- Main loop ----------
+let embedVisible = true, rafId = 0;
+function startFrame() { if (!embedVisible || rafId) return; lastTs = 0; rafId = requestAnimationFrame(frame); }
+function stopFrame() { if (rafId) cancelAnimationFrame(rafId); rafId = 0; }
 function frame(ts) {
-  requestAnimationFrame(frame);
-  if (screen !== 'play' || !g) { lastTs = ts; return; }
+  rafId = 0;
+  if (!embedVisible) return;
+  if (screen !== 'play' || !g) { lastTs = ts; if (embedVisible) rafId = requestAnimationFrame(frame); return; }
   if (!lastTs) lastTs = ts;
   let dt = Math.min(100, ts - lastTs); lastTs = ts;
   if (!paused && !holdFrame && $('overlay').hidden) {
@@ -1943,6 +1948,7 @@ function frame(ts) {
   tickEffects();
   syncHud(false);
   render(ts);
+  if (embedVisible) rafId = requestAnimationFrame(frame);
 }
 
 // ---------- Input ----------
@@ -2161,6 +2167,19 @@ window.addEventListener('keydown', (ev) => {
 // Auto pause when the tab is hidden or the window loses focus (Stay Bullish lesson).
 function autoPause() { if (screen === 'play' && !paused && $('overlay').hidden && g && g.phase !== 'lost') showPause(); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { autoPause(); if (g && screen === 'play' && g.phase !== 'lost') saveRun(); } });
+if (window.self !== window.top) {
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.source !== parent) return;
+    const data = e.data;
+    if (!data || data.source !== 'dyor-arcade' || data.type !== 'embed-visibility') return;
+    embedVisible = !!data.visible;
+    if (!embedVisible) {
+      autoPause();
+      if (g && screen === 'play' && g.phase !== 'lost') saveRun();
+      stopFrame();
+    } else startFrame();
+  });
+}
 window.addEventListener('pagehide', () => { if (g && screen === 'play' && g.phase !== 'lost') saveRun(); });
 window.addEventListener('blur', () => { autoPause(); });
 
@@ -2199,7 +2218,7 @@ if (localDebug) window.__rw = {
   hold: (v) => { holdFrame = !!v; },
 };
 
-requestAnimationFrame(frame);
+startFrame();
 
 // ---------- Wave 101: Endless Bonus unlock ----------
 const UNLOCK_KEY = 'dyor-rocket-watch-endless-unlock-v1';

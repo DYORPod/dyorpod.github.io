@@ -26,10 +26,9 @@
 <link rel="icon" href="/favicon.ico?v=2" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2">
-<script src="embed-boot.js?v=090"></script>
-<link rel="stylesheet" href="styles.css?v=091">
-<link rel="stylesheet" href="leaderboard-ui.css?v=090">
-<script src="../shared/embed-scroll.js?v=088" defer></script>
+<script src="embed-boot.js?v=091"></script>
+<link rel="stylesheet" href="styles.css?v=092">
+<script src="../shared/embed-scroll.js?v=089" defer></script>
 </head>
 <body>
 <div id="app">
@@ -38,7 +37,8 @@
       <div class="title-card">
         <div class="brand-row"><a class="brand-link" href="../" target="_top" aria-label="DYOR Arcade, all games"><span class="brand-name">DYOR ARCADE</span></a><a class="title-home" href="/" target="_top" aria-label="DYOR Home">Home</a></div>
         <picture class="title-hero">
-          <img id="titleArt" src="art/title-hero.webp" width="1200" height="480" alt="" decoding="async">
+          <source srcset="art/title-hero-800.webp?v=091 800w, art/title-hero.webp?v=091 1200w" type="image/webp" sizes="(max-width: 820px) 92vw, 441px">
+          <img id="titleArt" src="art/title-hero-800.webp?v=091" srcset="art/title-hero-800.webp?v=091 800w, art/title-hero.webp?v=091 1200w" sizes="(max-width: 820px) 92vw, 441px" width="1200" height="480" alt="" decoding="async" fetchpriority="high">
         </picture>
         <h1>Rocket Watch</h1>
         <p class="subtitle">Defend the Signal</p>
@@ -128,8 +128,8 @@
           </div>
         </div>
         <div class="paths">
-          <div class="path" data-path="0"><div class="path-title"><span id="pathName0"></span><span id="pathTier0" class="pips"></span></div><div id="pathDesc0" class="path-desc"></div><div id="pathDelta0" class="path-delta"></div><button id="btnUp0" class="btn up-btn" type="button"></button></div>
-          <div class="path" data-path="1"><div class="path-title"><span id="pathName1"></span><span id="pathTier1" class="pips"></span></div><div id="pathDesc1" class="path-desc"></div><div id="pathDelta1" class="path-delta"></div><button id="btnUp1" class="btn up-btn" type="button"></button></div>
+          <div class="path" data-path="0"><div class="path-title"><span id="pathName0"></span><span id="pathTier0" class="pips"></span></div><div id="pathDesc0" class="path-desc"></div><div id="pathDelta0" class="path-delta"></div><button id="btnUp0" class="btn up-btn" type="button" aria-label="Upgrade path A"></button></div>
+          <div class="path" data-path="1"><div class="path-title"><span id="pathName1"></span><span id="pathTier1" class="pips"></span></div><div id="pathDesc1" class="path-desc"></div><div id="pathDelta1" class="path-delta"></div><button id="btnUp1" class="btn up-btn" type="button" aria-label="Upgrade path B"></button></div>
         </div>
       </div>
 

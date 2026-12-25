@@ -1,8 +1,8 @@
 // Stay Bullish game shell: screens, input, loop, progression.
-import { THEME, loadSprites, SPRITES } from './theme.js?v=080';
+import { THEME, loadSprites, SPRITES } from './theme.js?v=081';
 import { WORLD1, WORLD_LEVELS, ALL_LEVELS, PLAYABLE_WORLDS, BOSSES, levelDef, buildLevel, buildDaily, buildEndless, dateKey } from './levels.js';
 import { createRun, step, stars, totalScore, TICK, STANDARD_LOADOUT } from './sim.js';
-import { Renderer } from './render.js?v=081';
+import { Renderer } from './render.js?v=082';
 import { ART } from './art.js';
 import { load, persist, wipe, defaults, sanitize } from './save.js?v=077';
 import { resultsHeadline } from './results.js';
@@ -289,6 +289,7 @@ $('#btn-daily-copy').addEventListener('click', () => { const r = save.daily[toda
 
 // Runs
 function begin(lvl, loadout, ctx) {
+  ensureSprites();
   R.setWorld(lvl.world === 0 ? 0 : (lvl.world || 1), true); R.preloadSkin(rocketDef().id); R.resetRun();
   level = lvl; run = createRun(lvl, loadout); runCtx = ctx; input = false; acc = 0; wasDown = false; hitStop = 0; deathUntil = 0; resetRunSound();
   ghost = null;
@@ -480,6 +481,19 @@ document.addEventListener('click', (e) => {
 }, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause('Paused while you were away'); });
 window.addEventListener('blur', () => pause('Paused while you were away'));
+let embedVisible = true, rafId = 0;
+function startLoop() { if (!embedVisible || rafId) return; lastT = 0; rafId = requestAnimationFrame(loop); }
+function stopLoop() { if (rafId) cancelAnimationFrame(rafId); rafId = 0; }
+if (window.self !== window.top) {
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.source !== parent) return;
+    const data = e.data;
+    if (!data || data.source !== 'dyor-arcade' || data.type !== 'embed-visibility') return;
+    embedVisible = !!data.visible;
+    if (!embedVisible) { pause('Paused while you were away'); stopLoop(); }
+    else startLoop();
+  });
+}
 
 // End of run
 function endRun() {
@@ -787,6 +801,8 @@ function haptic(run) { if (!run.events || reduced() || typeof navigator.vibrate 
 
 // Main loop
 function loop(ts) {
+  rafId = 0;
+  if (!embedVisible) return;
   const dt = lastT ? Math.min(0.1, (ts - lastT) / 1000) : 0; lastT = ts;
   if (TEST) { frameLog.push(dt * 1000); if (frameLog.length > 1200) frameLog.shift(); }
   frameCount++;
@@ -817,21 +833,22 @@ function loop(ts) {
   }
   if (state === 'death' && performance.now() >= deathUntil) endRun();
   R.frame(dt, view());
-  requestAnimationFrame(loop);
+  if (embedVisible) rafId = requestAnimationFrame(loop);
 }
 
 let spritesReady = false;
 function ensureSprites() {
   if (spritesReady) return;
   spritesReady = true;
+  R.ensureArt();
+  R.preloadSkin(rocketDef().id);
   loadSprites().then((sp) => { Object.assign(R.sp, sp); if (screen === 'hangar') fillHangar(); });
 }
 
 applySettings();
 if (save.settings.sound) setSound(true); // restore the player's saved Sound choice (first time visitors stay OFF)
-R.preloadSkin(rocketDef().id);
 show('title');
-requestAnimationFrame(loop);
+startLoop();
 
 if (TEST) {
   window.__sb = {
