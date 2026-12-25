@@ -32,6 +32,11 @@ const R = new Renderer(cv, {});
 const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
 let state = 'menu', run = null, level = null, input = false, acc = 0, lastT = 0, screen = 'title';
+let embedVisible = true, rafId = 0;
+function needsLoop() { return state !== 'menu'; }
+function startLoop() { if (!embedVisible || !needsLoop() || rafId) return; lastT = 0; rafId = requestAnimationFrame(loop); }
+function stopLoop() { if (rafId) cancelAnimationFrame(rafId); rafId = 0; }
+function syncLoop() { if (embedVisible && needsLoop()) startLoop(); else stopLoop(); }
 let runCtx = null, resultsAt = 0, lastShare = '', curWorld = 1;
 const worldOpen = (n) => n === 1 || !!(save.levels[(n - 1) + '.10'] && save.levels[(n - 1) + '.10'].cleared);
 const listOf = (n) => WORLD_LEVELS[n] || WORLD1;
@@ -53,7 +58,7 @@ function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.
 const starImg = (on) => '<img src="' + (on ? SPRITES.star : SPRITES.starEmpty) + '" alt="">';
 
 // Layout
-function resize() { const r = card.getBoundingClientRect(); R.resize(r.width, r.height, Math.min(window.devicePixelRatio || 1, 2.5)); }
+function resize() { const r = card.getBoundingClientRect(); R.resize(r.width, r.height, Math.min(window.devicePixelRatio || 1, 2.5)); if (!rafId && embedVisible && needsLoop()) R.frame(0, view()); }
 new ResizeObserver(resize).observe(card); resize();
 
 // Screens
@@ -84,6 +89,7 @@ function goHome() {
   state = 'menu'; run = null; ghost = null; pilot = null; input = false; hitStop = 0; R.resetRun();
   $('#pause').hidden = true; $('#results').hidden = true; $('#hud').hidden = true; $('#boss-bar').hidden = true; $('#ready').hidden = true; card.classList.remove('playing');
   show('title');
+  syncLoop();
 }
 function askLeave() {
   if (state !== 'ready' && state !== 'play' && state !== 'paused') return;
@@ -305,6 +311,7 @@ function begin(lvl, loadout, ctx) {
   $('#ready-title').textContent = ctx.title; $('#ready-sub').textContent = ctx.sub || 'Hold to launch';
   $('#ready').hidden = false; state = 'ready'; card.classList.add('playing');
   buildShields(); updateHUD(true); card.focus({ preventScroll: true });
+  syncLoop();
   R.accent = ctx.accent || THEME.palette.bright;
   loadDailyTarget();
   syncHome();
@@ -403,6 +410,7 @@ function quit() {
   hideDailyTarget();
   state = 'menu'; run = null; ghost = null; hitStop = 0; R.resetRun(); $('#pause').hidden = true; $('#results').hidden = true; $('#hud').hidden = true; $('#boss-bar').hidden = true; $('#ready').hidden = true; card.classList.remove('playing');
   show(runCtx && runCtx.mode === 'campaign' ? 'levels' : runCtx ? runCtx.mode : 'title');
+  syncLoop();
 }
 $('#btn-pause').addEventListener('click', (e) => { e.stopPropagation(); if (state === 'paused') resume(); else pause(); });
 $('#btn-resume').addEventListener('click', resume);
@@ -417,7 +425,7 @@ function copy(text, btn) { const done = () => { const o = btn.textContent; btn.t
 
 // Input: one button. Space, Up, W, or press and hold the playfield.
 const THRUST = new Set(['Space', 'ArrowUp', 'KeyW']);
-function press() { const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount && !notFieldSel(sel)) sel.removeAllRanges(); if (state === 'ready') { state = 'play'; $('#ready').hidden = true; sfx('start'); } else if (state === 'play' && !input) sfx('thrust'); if (state === 'play') input = true; }
+function press() { const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount && !notFieldSel(sel)) sel.removeAllRanges(); if (state === 'ready') { state = 'play'; $('#ready').hidden = true; sfx('start'); syncLoop(); } else if (state === 'play' && !input) sfx('thrust'); if (state === 'play') input = true; }
 window.addEventListener('keydown', (e) => {
   if (!e.isTrusted) return; // Ignore script generated events (light anticheat)
   if (!$('#uname').hidden) {
@@ -481,9 +489,6 @@ document.addEventListener('click', (e) => {
 }, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause('Paused while you were away'); });
 window.addEventListener('blur', () => pause('Paused while you were away'));
-let embedVisible = true, rafId = 0;
-function startLoop() { if (!embedVisible || rafId) return; lastT = 0; rafId = requestAnimationFrame(loop); }
-function stopLoop() { if (rafId) cancelAnimationFrame(rafId); rafId = 0; }
 if (window.self !== window.top) {
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.source !== parent) return;
@@ -491,7 +496,7 @@ if (window.self !== window.top) {
     if (!data || data.source !== 'dyor-arcade' || data.type !== 'embed-visibility') return;
     embedVisible = !!data.visible;
     if (!embedVisible) { pause('Paused while you were away'); stopLoop(); }
-    else startLoop();
+    else syncLoop();
   });
 }
 
@@ -802,7 +807,7 @@ function haptic(run) { if (!run.events || reduced() || typeof navigator.vibrate 
 // Main loop
 function loop(ts) {
   rafId = 0;
-  if (!embedVisible) return;
+  if (!embedVisible || !needsLoop()) return;
   const dt = lastT ? Math.min(0.1, (ts - lastT) / 1000) : 0; lastT = ts;
   if (TEST) { frameLog.push(dt * 1000); if (frameLog.length > 1200) frameLog.shift(); }
   frameCount++;
@@ -833,7 +838,7 @@ function loop(ts) {
   }
   if (state === 'death' && performance.now() >= deathUntil) endRun();
   R.frame(dt, view());
-  if (embedVisible) rafId = requestAnimationFrame(loop);
+  if (embedVisible && needsLoop()) rafId = requestAnimationFrame(loop);
 }
 
 let spritesReady = false;
@@ -848,7 +853,8 @@ function ensureSprites() {
 applySettings();
 if (save.settings.sound) setSound(true); // restore the player's saved Sound choice (first time visitors stay OFF)
 show('title');
-startLoop();
+R.frame(0, view());
+syncLoop();
 
 if (TEST) {
   window.__sb = {
@@ -860,7 +866,7 @@ if (TEST) {
     hudScore: () => document.querySelector('#hud-score').textContent,
     mem: () => ({ parts: R.parts.length, pops: R.pops.length, fxs: R.fxs.length, imgs: R.imgs.size, tints: Object.keys(R.tintCache).length, toasts: document.querySelectorAll('.toast').length }),
     art: () => ({ requested: R.stats.requested, ok: R.stats.ok, failed: R.stats.failed.slice(), world: R.wa && R.wa.name, hudStreak: document.querySelector('#hud .hud-cell:nth-child(2) .hud-l').textContent }),
-    autopilot: (log) => { pilot = { log, i: 0, v: false }; if (state === 'ready') { state = 'play'; $('#ready').hidden = true; } }, sound: () => soundDebug(), save: () => save, frames: () => frameLog.slice(), frameCount: () => frameCount,
+    autopilot: (log) => { pilot = { log, i: 0, v: false }; if (state === 'ready') { state = 'play'; $('#ready').hidden = true; syncLoop(); } }, sound: () => soundDebug(), save: () => save, frames: () => frameLog.slice(), frameCount: () => frameCount,
     username: () => ({ username: save.username, playerToken: save.playerToken }), validateUsername, openUsernameModal, closeUsernameModal,
   };
 }

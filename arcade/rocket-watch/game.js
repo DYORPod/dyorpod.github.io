@@ -598,12 +598,14 @@ function beginPlay() {
   clearSelectionUI();
   resize();
   syncHud(true);
+  startFrame();
   if (EMBED) tellParent('expand');
 }
 
 function goTitle() {
   if (g && g.phase !== 'lost' && screen === 'play') saveRun();
   screen = 'title';
+  stopFrame();
   $('play').hidden = true; $('title').hidden = false; $('overlay').hidden = true;
   paused = false;
   refreshTitle();
@@ -1920,12 +1922,12 @@ function tickEffects() {
 
 // ---------- Main loop ----------
 let embedVisible = true, rafId = 0;
-function startFrame() { if (!embedVisible || rafId) return; lastTs = 0; rafId = requestAnimationFrame(frame); }
+function needsFrame() { return screen === 'play' && !!g; }
+function startFrame() { if (!embedVisible || !needsFrame() || rafId) return; lastTs = 0; rafId = requestAnimationFrame(frame); }
 function stopFrame() { if (rafId) cancelAnimationFrame(rafId); rafId = 0; }
 function frame(ts) {
   rafId = 0;
-  if (!embedVisible) return;
-  if (screen !== 'play' || !g) { lastTs = ts; if (embedVisible) rafId = requestAnimationFrame(frame); return; }
+  if (!embedVisible || !needsFrame()) return;
   if (!lastTs) lastTs = ts;
   let dt = Math.min(100, ts - lastTs); lastTs = ts;
   if (!paused && !holdFrame && $('overlay').hidden) {
@@ -1948,7 +1950,7 @@ function frame(ts) {
   tickEffects();
   syncHud(false);
   render(ts);
-  if (embedVisible) rafId = requestAnimationFrame(frame);
+  if (embedVisible && needsFrame()) rafId = requestAnimationFrame(frame);
 }
 
 // ---------- Input ----------

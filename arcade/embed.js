@@ -11,7 +11,7 @@
       id: 'stay-bullish',
       title: 'Stay Bullish',
       iframeTitle: 'Stay Bullish, a DYOR arcade game',
-      src: '/arcade/stay-bullish/index.html?embed=1&v=083',
+      src: '/arcade/stay-bullish/index.html?embed=1&v=093',
       page: '/arcade/stay-bullish/',
       pitch: 'Hold to climb, let go to glide. Dodge hazards and grab Research Sparks.',
       art: '/arcade/stay-bullish/art/hub-card.webp',
@@ -23,7 +23,7 @@
       id: 'rocket-watch',
       title: 'Rocket Watch',
       iframeTitle: 'Rocket Watch, a DYOR arcade game',
-      src: '/arcade/rocket-watch/index.html?embed=1&v=083',
+      src: '/arcade/rocket-watch/index.html?embed=1&v=093',
       page: '/arcade/rocket-watch/',
       pitch: 'Place research towers and hold the line against waves of noise and FUD.',
       art: '/arcade/rocket-watch/art/title-hero.webp',
@@ -38,20 +38,37 @@
   var stage = null;
   var stageFrame = null;
   var closeBtn = null;
+  var stageInView = true;
+  var lastViewportW = 0;
+  var lastStageW = 0;
+  var lastStageH = 0;
+  var lastHeaderH = -1;
+  var lastMiniH = -1;
 
   function gameById(id) {
     for (var i = 0; i < GAMES.length; i++) if (GAMES[i].id === id) return GAMES[i];
     return null;
   }
 
-  function syncMetrics() {
+  function isMobileViewport() {
+    return window.innerWidth <= 820 || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  }
+
+  function syncMetrics(force) {
     var header = document.querySelector('header');
     var mini = document.querySelector('[data-dyor-mini]');
     var headerH = header ? Math.ceil(header.getBoundingClientRect().height) : 0;
     var miniH = mini && !mini.hidden ? Math.ceil(mini.getBoundingClientRect().height) : 0;
-    document.documentElement.style.setProperty('--arcade-header-h', headerH + 'px');
-    document.documentElement.style.setProperty('--dyor-mini-h', miniH + 'px');
-    sizeStage();
+    var changed = headerH !== lastHeaderH || miniH !== lastMiniH;
+    if (headerH !== lastHeaderH) {
+      lastHeaderH = headerH;
+      document.documentElement.style.setProperty('--arcade-header-h', headerH + 'px');
+    }
+    if (miniH !== lastMiniH) {
+      lastMiniH = miniH;
+      document.documentElement.style.setProperty('--dyor-mini-h', miniH + 'px');
+    }
+    sizeStage(force === true || changed);
   }
 
   function stageAvailWidth() {
@@ -62,8 +79,18 @@
     return Math.max(280, box.clientWidth - pad);
   }
 
-  function sizeStage() {
-    if (!stage || !expanded) return;
+  function sizeStage(force) {
+    if (!stage || !expanded) {
+      lastViewportW = 0;
+      lastStageW = 0;
+      lastStageH = 0;
+      return;
+    }
+    // On mobile/touch viewports, ignore vertical-only innerHeight changes (such as iOS Safari's collapsible URL bar)
+    // so scrolling never mutates stage height or reallocates the game canvas mid-fling.
+    if (!force && lastViewportW > 0 && window.innerWidth === lastViewportW && isMobileViewport()) {
+      return;
+    }
     var desktop = window.matchMedia && window.matchMedia('(min-width: 821px)').matches;
     var availW = stageAvailWidth();
     var headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--arcade-header-h')) || 72;
@@ -81,9 +108,14 @@
       w = availW;
       h = Math.max(320, availH);
     }
-    stage.style.width = w + 'px';
-    stage.style.height = h + 'px';
-    stage.style.maxWidth = '100%';
+    lastViewportW = window.innerWidth;
+    if (w !== lastStageW || h !== lastStageH) {
+      lastStageW = w;
+      lastStageH = h;
+      stage.style.width = w + 'px';
+      stage.style.height = h + 'px';
+      stage.style.maxWidth = '100%';
+    }
     if (stageFrame) {
       stageFrame.style.width = '100%';
       stageFrame.style.height = '100%';
@@ -105,7 +137,7 @@
     f.setAttribute('referrerpolicy', 'no-referrer');
     f.setAttribute('data-game', game.id);
     f.addEventListener('load', function () {
-      tellVisibility(f, expanded === game.id && !f.hidden);
+      tellVisibility(f, expanded === game.id && !f.hidden && stageInView);
     });
     stage.appendChild(f);
     frames[game.id] = f;
@@ -124,7 +156,7 @@
       if (!Object.prototype.hasOwnProperty.call(frames, key)) continue;
       var show = !!id && key === id;
       frames[key].hidden = !show;
-      tellVisibility(frames[key], show);
+      tellVisibility(frames[key], show && stageInView);
     }
   }
 
@@ -140,7 +172,11 @@
     var head = host.querySelector('.dyor-arcade-head');
     if (grid) grid.hidden = !!expanded;
     if (head) head.hidden = !!expanded;
+    lastViewportW = 0;
+    lastStageW = 0;
+    lastStageH = 0;
     if (expanded) {
+      stageInView = true;
       var game = gameById(expanded);
       mount(game);
       showFrame(expanded);
@@ -149,13 +185,13 @@
       showFrame(null);
       if (closeBtn) closeBtn.setAttribute('aria-expanded', 'false');
     }
-    syncMetrics();
+    syncMetrics(true);
     if (expanded) {
       host.scrollIntoView({ block: 'start' });
-      requestAnimationFrame(syncMetrics);
+      requestAnimationFrame(function () { syncMetrics(true); });
     } else {
       host.scrollIntoView({ block: 'start' });
-      requestAnimationFrame(syncMetrics);
+      requestAnimationFrame(function () { syncMetrics(true); });
     }
   }
 
@@ -253,6 +289,20 @@
     box.appendChild(bar);
     box.appendChild(stage);
     host.appendChild(box);
+
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(function (entries) {
+        var inView = false;
+        for (var j = 0; j < entries.length; j++) {
+          if (entries[j].isIntersecting) { inView = true; break; }
+        }
+        if (inView === stageInView) return;
+        stageInView = inView;
+        if (expanded && frames[expanded] && !frames[expanded].hidden) {
+          tellVisibility(frames[expanded], stageInView);
+        }
+      }, { rootMargin: '120px 0px' }).observe(stage);
+    }
   }
 
   host.addEventListener('click', function (e) {
@@ -272,7 +322,7 @@
     if (data.type === 'expand' && data.game) setExpanded(data.game);
     else if (data.type === 'collapse') setExpanded(null);
     else if (data.type === 'scroll' && typeof data.dy === 'number' && isFinite(data.dy)) {
-      window.scrollBy(0, data.dy);
+      window.scrollBy({ top: data.dy, left: 0, behavior: 'instant' });
     }
   });
 
