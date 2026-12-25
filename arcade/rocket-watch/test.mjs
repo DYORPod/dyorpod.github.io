@@ -464,7 +464,7 @@ function waveHp(seed, w) {
   const boot = fs.readFileSync(new URL('./embed-boot.js', import.meta.url), 'utf8');
   const game = fs.readFileSync(new URL('./game.js', import.meta.url), 'utf8');
   assert(html.includes('embed-boot.js'), 'Rocket Watch loads the embed boot script');
-  assert(html.includes('styles.css?v=091') && html.includes('game.js?v=091'), 'Rocket Watch cache-busts CSS and JS');
+  assert(html.includes('styles.css?v=092') && html.includes('game.js?v=091'), 'Rocket Watch cache-busts CSS and JS');
   assert(html.includes('id="btnUp0"') && html.includes('aria-label="Upgrade path A"'), 'upgrade path A has a default accessible name');
   assert(html.includes('id="btnUp1"') && html.includes('aria-label="Upgrade path B"'), 'upgrade path B has a default accessible name');
   assert(css.includes('html:not(.embed), html:not(.embed) body { overscroll-behavior: none; }'), 'standalone Rocket Watch disables overscroll bounce');
@@ -473,6 +473,9 @@ function waveHp(seed, w) {
   assert(css.includes('.chip {') && css.includes('min-height: 44px'), 'Rocket Watch wave chips keep a 44px tap target');
   assert(css.includes('.legal-links a {') && css.includes('min-height: 44px'), 'Rocket Watch title legal links keep a 44px tap target');
   assert(css.includes('min-height: min(472px, calc(100dvh - 44px - 150px));'), 'standalone mobile stage reserves height for a 300px board');
+  assert(css.includes('grid-auto-rows: max-content; align-content: start;'), 'standalone mobile dock keeps tower rows at content height');
+  assert(css.includes('min-height: max-content; height: auto; padding: 5px 3px 6px;'), 'standalone mobile tower cards cannot shrink below their labels');
+  assert(css.includes('flex-shrink: 0; overflow: visible;'), 'standalone mobile tower cards do not compress inside the scrolling dock');
   assert(html.includes('../shared/embed-scroll.js'), 'Rocket Watch embed can pass vertical swipes to the homepage');
   assert(css.includes('max-height: 560px'), 'short homepage embeds keep the Rocket Watch title controls inside the card');
   assert(boot.includes("classList.add('embed')"), 'embed boot marks iframe visits');

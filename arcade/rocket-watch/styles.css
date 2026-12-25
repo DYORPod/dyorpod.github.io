@@ -473,15 +473,22 @@ html.embed.wide .keys { display: none; }
   html:not(.embed) #play .controls,
   html:not(.embed) #play .place-bar,
   html:not(.embed) #play .unlock-bar { flex: none; }
-  html:not(.embed) #play .dock { flex: 1 1 auto; min-height: 56px; overflow: auto; }
+  html:not(.embed) #play .dock {
+    flex: 1 1 auto; min-height: 56px; overflow: auto;
+    grid-auto-rows: max-content; align-content: start;
+  }
   html:not(.embed) #play .inspect { flex: 1 1 auto; min-height: 0; overflow: auto; }
   html:not(.embed) .panel.inspecting,
   html:not(.embed) .panel.placing,
   html:not(.embed) .panel.unlocking { overflow: auto; }
   html:not(.embed) .dock { gap: 4px; }
-  html:not(.embed) .dock .tower-card { min-height: 52px; padding: 2px; }
+  html:not(.embed) .dock .tower-card {
+    min-height: max-content; height: auto; padding: 5px 3px 6px;
+    flex-shrink: 0; overflow: visible;
+  }
   html:not(.embed) .dock .tower-card .ticon { width: 28px; height: 28px; }
-  html:not(.embed) .dock .tower-card .tname { font-size: 10px; }
+  html:not(.embed) .dock .tower-card .tname { font-size: 10px; line-height: 1.15; }
+  html:not(.embed) .dock .tower-card .ttag { line-height: 1.2; }
   html:not(.embed) .wave-card {
     position: sticky; top: 0; z-index: 2; gap: 2px 6px;
     background: linear-gradient(180deg, rgba(8,28,36,.98), rgba(8,28,36,.94));
