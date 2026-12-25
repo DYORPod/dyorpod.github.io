@@ -472,7 +472,8 @@ function waveHp(seed, w) {
   assert(boot.includes('leaderboard-ui.css?v=091'), 'embed boot loads leaderboard CSS after first paint');
   assert(css.includes('html.embed.wide .title-card') && css.includes('padding: 8px 16px 4px'), 'expanded embed title matches the Stay Bullish stage width');
   assert(css.includes('height: 276px; max-height: 276px'), 'expanded embed hero keeps an aspect-safe height');
-  assert(html.includes('../shared/embed-scroll.js'), 'Rocket Watch embed can pass vertical swipes to the homepage');
+  assert(html.includes('../shared/embed-scroll.js?v=089'), 'Rocket Watch embed can pass vertical swipes to the homepage');
+  assert(game.includes("data.type !== 'embed-visibility'") && game.includes('cancelAnimationFrame'), 'Rocket Watch pauses its loop when the homepage hides the embed');
   assert(css.includes('max-height: 560px'), 'short homepage embeds keep the Rocket Watch title controls inside the card');
   assert(boot.includes("classList.add('embed')"), 'embed boot marks iframe visits');
   assert(boot.includes("classList.toggle('wide'"), 'embed boot marks a landscape iframe');

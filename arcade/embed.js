@@ -11,7 +11,7 @@
       id: 'stay-bullish',
       title: 'Stay Bullish',
       iframeTitle: 'Stay Bullish, a DYOR arcade game',
-      src: '/arcade/stay-bullish/index.html?embed=1&v=082',
+      src: '/arcade/stay-bullish/index.html?embed=1&v=083',
       page: '/arcade/stay-bullish/',
       pitch: 'Hold to climb, let go to glide. Dodge hazards and grab Research Sparks.',
       art: '/arcade/stay-bullish/art/hub-card.webp',
@@ -23,7 +23,7 @@
       id: 'rocket-watch',
       title: 'Rocket Watch',
       iframeTitle: 'Rocket Watch, a DYOR arcade game',
-      src: '/arcade/rocket-watch/index.html?embed=1&v=082',
+      src: '/arcade/rocket-watch/index.html?embed=1&v=083',
       page: '/arcade/rocket-watch/',
       pitch: 'Place research towers and hold the line against waves of noise and FUD.',
       art: '/arcade/rocket-watch/art/title-hero.webp',
@@ -104,15 +104,27 @@
     f.setAttribute('allow', 'clipboard-write');
     f.setAttribute('referrerpolicy', 'no-referrer');
     f.setAttribute('data-game', game.id);
+    f.addEventListener('load', function () {
+      tellVisibility(f, expanded === game.id && !f.hidden);
+    });
     stage.appendChild(f);
     frames[game.id] = f;
     stageFrame = f;
   }
 
+  function tellVisibility(frame, visible) {
+    if (!frame || !frame.contentWindow) return;
+    try {
+      frame.contentWindow.postMessage({ source: 'dyor-arcade', type: 'embed-visibility', visible: !!visible }, location.origin);
+    } catch (err) { /* iframe can ignore */ }
+  }
+
   function showFrame(id) {
     for (var key in frames) {
       if (!Object.prototype.hasOwnProperty.call(frames, key)) continue;
-      frames[key].hidden = key !== id;
+      var show = !!id && key === id;
+      frames[key].hidden = !show;
+      tellVisibility(frames[key], show);
     }
   }
 
@@ -133,8 +145,9 @@
       mount(game);
       showFrame(expanded);
       if (closeBtn) closeBtn.setAttribute('aria-expanded', 'true');
-    } else if (closeBtn) {
-      closeBtn.setAttribute('aria-expanded', 'false');
+    } else {
+      showFrame(null);
+      if (closeBtn) closeBtn.setAttribute('aria-expanded', 'false');
     }
     syncMetrics();
     if (expanded) {

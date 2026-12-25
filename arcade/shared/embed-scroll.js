@@ -1,12 +1,22 @@
 /* Homepage embed: let a vertical swipe scroll the parent page when the game
-   is on a title or menu screen. Active play keeps native tap and drag. */
+   is on a title or menu screen. Active play keeps native tap and drag.
+   Deltas use screenY/screenX so moving the parent page cannot reverse the
+   next iframe-local clientY sample. A short coast keeps the swipe feeling
+   continuous after the finger lifts. */
 (function () {
   if (window.self === window.top) return;
 
   var lastY = 0;
   var lastX = 0;
+  var lastT = 0;
+  var velY = 0;
   var tracking = false;
   var passing = false;
+  var coastId = 0;
+  var useScreen = false;
+
+  function coordY(t) { return useScreen ? t.screenY : t.clientY; }
+  function coordX(t) { return useScreen ? t.screenX : t.clientX; }
 
   function activePlay() {
     var card = document.querySelector(".sb-card.playing");
@@ -52,13 +62,44 @@
     } catch (err) { /* parent can ignore */ }
   }
 
+  function stopCoast() {
+    if (coastId) {
+      cancelAnimationFrame(coastId);
+      coastId = 0;
+    }
+  }
+
+  function startCoast() {
+    stopCoast();
+    var v = velY;
+    if (Math.abs(v) < 0.15) return;
+    var last = 0;
+    function step(ts) {
+      if (!last) last = ts;
+      var dt = Math.min(32, ts - last);
+      last = ts;
+      v *= Math.pow(0.95, dt / 16);
+      if (Math.abs(v) < 0.02) {
+        coastId = 0;
+        return;
+      }
+      tellScroll(v * dt);
+      coastId = requestAnimationFrame(step);
+    }
+    coastId = requestAnimationFrame(step);
+  }
+
   document.addEventListener("touchstart", function (e) {
+    stopCoast();
     if (!e.touches || e.touches.length !== 1) {
       tracking = false;
       return;
     }
-    lastY = e.touches[0].clientY;
-    lastX = e.touches[0].clientX;
+    useScreen = typeof e.touches[0].screenY === "number" && typeof e.touches[0].screenX === "number";
+    lastY = coordY(e.touches[0]);
+    lastX = coordX(e.touches[0]);
+    lastT = e.timeStamp || Date.now();
+    velY = 0;
     tracking = true;
     passing = false;
   }, { passive: true });
@@ -66,12 +107,16 @@
   document.addEventListener("touchmove", function (e) {
     if (!tracking || !e.touches || e.touches.length !== 1) return;
     if (activePlay()) return;
-    var y = e.touches[0].clientY;
-    var x = e.touches[0].clientX;
+    var y = coordY(e.touches[0]);
+    var x = coordX(e.touches[0]);
     var dy = lastY - y;
     var dx = lastX - x;
+    var now = e.timeStamp || Date.now();
+    var dt = Math.max(1, now - lastT);
     lastY = y;
     lastX = x;
+    lastT = now;
+    velY = dy / dt;
     if (!passing) {
       if (Math.abs(dy) < 6 || Math.abs(dy) < Math.abs(dx)) return;
       if (innerCanScroll(e.target, dy)) return;
@@ -82,10 +127,12 @@
   }, { passive: false });
 
   document.addEventListener("touchend", function () {
+    if (passing) startCoast();
     tracking = false;
     passing = false;
   }, { passive: true });
   document.addEventListener("touchcancel", function () {
+    stopCoast();
     tracking = false;
     passing = false;
   }, { passive: true });
