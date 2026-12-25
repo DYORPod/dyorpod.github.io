@@ -255,7 +255,8 @@
 
     var head = document.createElement('header');
     head.className = 'dyor-arcade-head';
-    var eyebrow = document.createElement('span');
+    var eyebrow = document.createElement('a');
+    eyebrow.href = '/arcade/';
     eyebrow.className = 'eyebrow';
     eyebrow.id = 'dyor-arcade-title';
     eyebrow.textContent = 'DYOR Arcade';
