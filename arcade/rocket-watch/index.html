@@ -3,42 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Play Rocket Watch, a free arcade tower defense game from DYOR. Place research towers, hold the line through 100 waves, then try Daily, Freeplay, or Endless Bonus.">
+<link rel="canonical" href="https://dyorpod.com/arcade/rocket-watch/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Rocket Watch | DYOR">
+<meta property="og:description" content="Play Rocket Watch, a free arcade tower defense game from DYOR. Place research towers, hold the line through 100 waves, then try Daily, Freeplay, or Endless Bonus.">
+<meta property="og:url" content="https://dyorpod.com/arcade/rocket-watch/">
+<meta property="og:site_name" content="DYOR">
+<meta property="og:image" content="https://dyorpod.com/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="DYOR logo. Do your own research, about any topic, anytime.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@DYORPod">
+<meta name="twitter:title" content="Rocket Watch | DYOR">
+<meta name="twitter:description" content="Play Rocket Watch, a free arcade tower defense game from DYOR.">
+<meta name="twitter:image" content="https://dyorpod.com/assets/og-image.png">
+<meta name="twitter:image:alt" content="DYOR logo. Do your own research, about any topic, anytime.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#061821">
-<title>Rocket Watch: Defend the Signal</title>
+<title>Rocket Watch | DYOR</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<script src="embed-boot.js?v=080"></script>
-<link rel="stylesheet" href="styles.css?v=083">
-<link rel="stylesheet" href="leaderboard-ui.css?v=080">
+<script src="embed-boot.js?v=090"></script>
+<link rel="stylesheet" href="styles.css?v=090">
+<link rel="stylesheet" href="leaderboard-ui.css?v=090">
 <script src="../shared/embed-scroll.js?v=088" defer></script>
 </head>
 <body>
 <div id="app">
   <section id="title" class="screen" aria-label="Title">
-    <div class="title-card">
-      <div class="brand-row"><a class="brand-link" href="../" target="_top" aria-label="DYOR Arcade, all games"><span class="brand-name">DYOR ARCADE</span></a><a class="title-home" href="/" target="_top" aria-label="DYOR Home">Home</a></div>
-      <canvas id="titleArt" width="360" height="220" aria-hidden="true"></canvas>
-      <h1>Rocket Watch</h1>
-      <p class="subtitle">Defend the Signal</p>
-      <p class="tagline">Research towers hold the line while noise, rumors and fake headlines march on the DYOR rocket. 100 waves, four milestone bosses, then Wave 101: Endless Bonus.</p>
-      <p class="fine mode-cue">Daily: one shared map each day, scored on the Daily board. Freeplay: Map 1 with a new wave seed each run, play as often as you like.</p>
-      <div id="resumeBox" class="resume-box" hidden>
-        <p id="resumeInfo" class="resume-info"></p>
-        <button id="btnResume" class="btn primary big" type="button">Resume Run</button>
-      </div>
-      <div class="title-actions">
-        <button id="btnDaily" class="btn primary big" type="button">Start Daily Run</button>
-        <button id="btnFree" class="btn big" type="button">Start Freeplay Run</button>
-        <button id="btnEndless" class="btn big endless-btn" type="button" disabled aria-disabled="true"><span>Wave 101: Endless Bonus</span><small id="endlessNote">Beat Wave 100 to unlock</small></button>
-        <div class="title-links">
-          <button id="btnBoards" class="btn small-btn" type="button">Leaderboard</button>
-          <button id="btnSaveCode" class="btn small-btn" type="button">Save Code</button>
+    <div class="title-stage">
+      <div class="title-card">
+        <div class="brand-row"><a class="brand-link" href="../" target="_top" aria-label="DYOR Arcade, all games"><span class="brand-name">DYOR ARCADE</span></a><a class="title-home" href="/" target="_top" aria-label="DYOR Home">Home</a></div>
+        <picture class="title-hero">
+          <img id="titleArt" src="art/title-hero.webp" width="1200" height="480" alt="" decoding="async">
+        </picture>
+        <h1>Rocket Watch</h1>
+        <p class="subtitle">Defend the Signal</p>
+        <p class="tagline">Place research towers and hold the line against noise, rumors, and fake headlines.</p>
+        <p class="fine mode-cue">Daily shares one map today. Freeplay uses a new seed each run.</p>
+        <div id="resumeBox" class="resume-box" hidden>
+          <p id="resumeInfo" class="resume-info"></p>
+          <button id="btnResume" class="btn primary big" type="button">Resume Run</button>
         </div>
+        <div class="title-actions">
+          <button id="btnDaily" class="btn primary big" type="button">Start Daily Run</button>
+          <button id="btnFree" class="btn big" type="button">Start Freeplay Run</button>
+          <button id="btnEndless" class="btn big endless-btn" type="button" disabled aria-disabled="true"><span>Wave 101: Endless Bonus</span><small id="endlessNote">Beat Wave 100 to unlock</small></button>
+          <div class="title-links">
+            <button id="btnBoards" class="btn small-btn" type="button">Leaderboard</button>
+            <button id="btnSaveCode" class="btn small-btn" type="button">Save Code</button>
+          </div>
+        </div>
+        <p class="fine legal-note">A game for entertainment only. Not financial advice.</p>
+        <p class="fine legal-links"><a href="/privacy" target="_top">Privacy</a> · <a href="/terms" target="_top">Terms</a></p>
       </div>
-      <p class="fine">Free arcade game. Nothing to buy. Sound is off by default.</p>
-      <p class="fine legal-note">Entertainment only. Not financial advice.</p>
-      <p class="fine legal-links"><a href="/privacy" target="_top">Privacy</a> · <a href="/terms" target="_top">Terms</a></p>
     </div>
   </section>
 
@@ -146,7 +165,7 @@
     <div class="card wide" role="dialog" aria-modal="true" aria-labelledby="boardsTitle">
       <div class="ov-badge">DYOR ARCADE</div>
       <h2 id="boardsTitle">Leaderboard</h2>
-      <p class="ov-text" id="boardsNote">Scores are saved on this device while the online board is offline.</p>
+      <p class="ov-text" id="boardsNote">Local high scores are saved on this device.</p>
       <div id="boardsRoot"></div>
       <div class="ov-actions"><button id="btnBoardsClose" class="btn big" type="button">Close</button></div>
     </div>
@@ -166,6 +185,6 @@
       <div class="ov-actions"><button id="btnLoadCode" class="btn big primary" type="button">Load Save Code</button><button id="btnSaveClose" class="btn big" type="button">Close</button></div>
     </div>
   </div>
-<script type="module" src="game.js?v=080"></script>
+<script type="module" src="game.js?v=090"></script>
 </body>
 </html>
