@@ -23,9 +23,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#061821">
 <title>Rocket Watch | DYOR</title>
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico?v=2" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2">
 <script src="embed-boot.js?v=090"></script>
-<link rel="stylesheet" href="styles.css?v=090">
+<link rel="stylesheet" href="styles.css?v=091">
 <link rel="stylesheet" href="leaderboard-ui.css?v=090">
 <script src="../shared/embed-scroll.js?v=088" defer></script>
 </head>
@@ -54,6 +56,7 @@
             <button id="btnBoards" class="btn small-btn" type="button">Leaderboard</button>
             <button id="btnSaveCode" class="btn small-btn" type="button">Save Code</button>
           </div>
+          <p class="fine save-hint" id="saveHint">Save Code moves progress between devices. No account needed.</p>
         </div>
         <p class="fine legal-note">A game for entertainment only. Not financial advice.</p>
         <p class="fine legal-links"><a href="/privacy" target="_top">Privacy</a> · <a href="/terms" target="_top">Terms</a></p>
@@ -63,7 +66,7 @@
 
   <section id="play" class="screen" hidden aria-label="Game">
     <header class="hud">
-      <button id="btnHome" class="icon-btn" type="button" aria-label="Back to title">Home</button>
+      <button id="btnHome" class="icon-btn" type="button" aria-label="Title">Title</button>
       <div class="stat lives" title="Signal integrity"><span class="ico signal" aria-hidden="true"></span><span id="hudLives">100</span></div>
       <div class="stat focus" title="Focus"><span class="ico spark" aria-hidden="true"></span><span id="hudFocus">650</span></div>
       <div class="stat wave"><span class="lbl">Wave</span> <span id="hudWave">0</span><span class="lbl dim">/100</span></div>
@@ -185,6 +188,6 @@
       <div class="ov-actions"><button id="btnLoadCode" class="btn big primary" type="button">Load Save Code</button><button id="btnSaveClose" class="btn big" type="button">Close</button></div>
     </div>
   </div>
-<script type="module" src="game.js?v=090"></script>
+<script type="module" src="game.js?v=091"></script>
 </body>
 </html>

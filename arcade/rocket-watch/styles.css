@@ -240,6 +240,9 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 #titleArt { border-radius: 12px; }
 .legal-note, .legal-links { margin-top: 6px; }
 .legal-links a { color: var(--bright); }
+.save-hint { margin: 2px 0 0; text-align: center; }
+.ov-news { margin: 4px 0 0; text-align: center; }
+.ov-news a { color: var(--bright); font-weight: 600; }
 .target-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; padding: 2px; border-radius: 10px; background: #061821; border: 1px solid #2a5360; align-items: stretch; align-content: start; }
 .target-row .tgt { min-height: 34px; height: auto; font-size: 11px; font-weight: 700; padding: 4px 2px; border: 0; border-radius: 8px; background: transparent; color: #C5D6DA; }
 .target-row .tgt:hover:not(:disabled) { background: rgba(49,209,198,.1); color: var(--t1); border-color: transparent; }
@@ -396,6 +399,7 @@ html.embed .title-card .title-actions { gap: 6px; }
 html.embed .title-card .btn.big, html.embed .title-card .btn.primary { min-height: 44px; font-size: 14px; }
 html.embed .title-card > .fine:not(.mode-cue) { margin-top: 6px; }
 html.embed .legal-note, html.embed .legal-links, html.embed .title-card > .fine:last-child { display: none; }
+html.embed .save-hint { display: none; }
 /* Expanded homepage iframe at 375x667 is about 514px tall. Keep Leaderboard and Save Code fully inside the card. */
 @media (max-height: 560px) {
   html.embed:not(.wide) .title-card { padding: 8px 12px 10px; gap: 5px; }

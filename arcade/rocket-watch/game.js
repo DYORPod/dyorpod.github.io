@@ -792,6 +792,17 @@ function addShareButton() {
   btn.addEventListener('click', () => { audio.click(); copyRunSummary(btn, status); });
   ac.appendChild(btn); ac.appendChild(status);
 }
+function addWeeklyLine() {
+  const ac = $('ovActions');
+  if ($('ovNews')) return;
+  const p = document.createElement('p');
+  p.className = 'fine ov-news'; p.id = 'ovNews';
+  p.append('Get the week’s top stories in ');
+  const a = document.createElement('a');
+  a.href = 'https://dyorpod.com/newsletter'; a.target = '_top'; a.rel = 'noopener noreferrer'; a.textContent = 'DYOR Weekly';
+  p.appendChild(a); p.append('.');
+  ac.appendChild(p);
+}
 
 function showWon() {
   clearBanner();
@@ -803,6 +814,7 @@ function showWon() {
   ]);
   addShareButton();
   addLeaderboardSubmit('won');
+  addWeeklyLine();
 }
 function showLost() {
   clearBanner();
@@ -816,6 +828,7 @@ function showLost() {
   ]);
   addShareButton();
   addLeaderboardSubmit('lost');
+  addWeeklyLine();
 }
 function confirmLeave() {
   if (!g || g.phase === 'lost') { goTitle(); return; }

@@ -274,6 +274,7 @@ body.dyor-mini-visible .dyor-arcade-open{scroll-margin-bottom:calc(88px + env(sa
   .dyor-mini button{padding:0 6px;font-size:13px}
   .dyor-copy{padding:0 10px;font-size:13px}
 }
-footer .flinks a,footer .cr a{display:inline-flex;align-items:center;min-height:44px;touch-action:manipulation}
+footer .flinks a,footer .cr a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;touch-action:manipulation}
+.inbox-signup-note a,.arc-note a,#contact a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
 .dyor-arcade-play,.dyor-arcade-close,.dyor-arcade-open,.dyor-ep,.dyor-filters button,.arc-play{touch-action:manipulation;-webkit-tap-highlight-color:rgba(49,209,198,.2)}
 .dyor-arcade-frame{touch-action:auto}

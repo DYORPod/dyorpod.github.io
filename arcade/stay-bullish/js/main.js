@@ -12,8 +12,8 @@ import { readProfile, patchProfile, noteDailyPlayed, noteWeekly, challengeForDat
 import { createLeaderboard, cleanNickname } from './leaderboard.js';
 import { WORLDS, ROCKETS, UPGRADES, ACHIEVEMENTS, loadoutFrom, totalStars, worldStars } from './content.js';
 import { setSound, soundOn, soundDebug, play as sfx, playEvents, resetRunSound } from './sfx.js?v=075';
-import { createBoardApi, statusText } from './board-api.js?v=075';
-import { validateUsername, usernameHint, boardLabel, namesMatch, cleanPlayerToken } from './username.js?v=075';
+import { createBoardApi, statusText } from './board-api.js?v=076';
+import { validateUsername, usernameHint, boardLabel, namesMatch, cleanPlayerToken } from './username.js?v=076';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -635,7 +635,7 @@ async function submitGlobal() {
     rememberIdentity(r.username || checked.username, r.playerToken || save.playerToken);
     gCache[ctx.mode] = null;
     $('#gsub-row').hidden = true; $('#gsub-change').hidden = true; msg.className = 'gsub-msg ok';
-    msg.textContent = 'Placed #' + r.rank + (ctx.mode === 'daily' ? ' on today\'s global board as ' : ' on the Endless global board as ') + (r.username || r.initials || checked.username) + '.';
+    msg.textContent = 'Placed #' + r.rank + (ctx.mode === 'daily' ? ' on today’s global board as ' : ' on the Endless global board as ') + (r.username || r.initials || checked.username) + '.';
     sfx('submit');
     return;
   }
