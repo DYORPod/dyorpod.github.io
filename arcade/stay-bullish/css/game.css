@@ -1,6 +1,7 @@
 /* Stay Bullish. Tokens mirror dyorpod.com assets/site.css and reel-style.md. */
 @font-face{font-family:"Inter";src:url(/assets/fonts/Inter-Variable.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 @font-face{font-family:"Space Grotesk";src:url(/assets/fonts/SpaceGrotesk-Variable.woff2) format("woff2");font-weight:300 700;font-style:normal;font-display:swap}
+@font-face{font-family:"Space Grotesk Fallback";src:local("Arial"),local("Helvetica Neue"),local("sans-serif");size-adjust:104%;ascent-override:92%;descent-override:24%;line-gap-override:0%}
 :root{
   --deep:#040f14;--bg:#061821;--bg2:#0a2630;--el:#0e2f3a;--brand:#13a9a6;--bright:#31d1c6;--gold:#e4b048;--t1:#f5fafa;--t2:#a8bcc1;--bd:#a8bcc124;--sun:#B39DFF;
   --dyor-deep:var(--deep);--dyor-bg:var(--bg);--dyor-surface:var(--bg2);--dyor-raised:var(--el);--dyor-path:#16404c;--dyor-mark:#0ba3a8;
@@ -8,11 +9,11 @@
   --dyor-t1:var(--t1);--dyor-t2:var(--t2);--dyor-bd:var(--bd);
   --radius-card:20px;--radius-panel:16px;--radius-tile:12px;--radius-pill:999px;
   --ease-out:cubic-bezier(.2,.8,.2,1);--ease-pop:cubic-bezier(.34,1.56,.64,1);
-  --font-display:"Space Grotesk",system-ui,sans-serif;--font-body:Inter,system-ui,sans-serif;
+  --font-display:"Space Grotesk","Space Grotesk Fallback",system-ui,sans-serif;--font-body:Inter,system-ui,sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--t1);font-family:var(--font-body);line-height:1.5}
-body{min-height:100svh;display:grid;place-items:center;padding:12px}
+body{min-height:100svh;min-height:100dvh;display:grid;place-items:center;padding:12px}
 button,a,.btn,.link,.home-pill,.back,.world,.lvl,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit}
 .sb-card{position:relative;width:min(100%,520px,calc((100svh - 24px) * .75));aspect-ratio:3/4;border-radius:var(--radius-card);overflow:hidden;border:1px solid #31d1c655;background:var(--bg);outline:none;-webkit-tap-highlight-color:transparent;container-type:size}
@@ -32,7 +33,7 @@ h1,h2,h3,.big,.hud-v,.kicker,.pill{font-family:var(--font-display);letter-spacin
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .kicker{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--gold)}
 .brand-row{position:relative;top:auto;left:auto;right:auto;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
-.title h1{font-size:clamp(32px,10cqw,48px);line-height:1;margin:0;text-align:left}
+.title h1{font-size:clamp(32px,10cqw,48px);line-height:1;min-height:1em;margin:0;text-align:left}
 .lede{color:var(--t2);margin:0 0 4px;font-size:14px;max-width:24em}
 .stack{display:grid;gap:10px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -117,7 +118,7 @@ h1,h2,h3,.big,.hud-v,.kicker,.pill{font-family:var(--font-display);letter-spacin
 .hud{position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:1.3fr .8fr .9fr 1fr 44px;align-items:center;gap:4px;padding:6px 8px 10px 12px;background:linear-gradient(180deg,rgba(6,24,33,.92),rgba(6,24,33,.65));border-bottom:1px solid var(--el);pointer-events:none}
 .hud .icon-btn{pointer-events:auto}
 .hud-cell{display:flex;flex-direction:column;line-height:1.05;min-width:0}
-.hud-l{font-size:9px;letter-spacing:.12em;color:var(--t2);font-weight:700}
+.hud-l{font-size:11px;letter-spacing:.06em;color:var(--t2);font-weight:700}
 .hud-v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .hud-v.gold{color:var(--gold)}.hud-v.bright{color:var(--bright)}
 .hud-v.bump{animation:bump .18s var(--ease-pop)}
@@ -587,7 +588,7 @@ html.wide .sb-card.results-open #results #res-actions .btn{min-width:0;padding-l
 #hud-prog.m100,#boss-hp.m100{width:100%}
 
 .arcade-meta{margin:0;color:var(--t2);font-size:12px;line-height:1.35}
-.sb-title-hero{position:relative;top:auto;left:auto;width:100%;height:120px;margin:0;display:block;pointer-events:none;z-index:0;overflow:hidden;border-radius:12px;flex-shrink:0}
+.sb-title-hero{position:relative;top:auto;left:auto;width:100%;height:120px;aspect-ratio:auto;margin:0;display:block;pointer-events:none;z-index:0;overflow:hidden;border-radius:12px;flex-shrink:0}
 .sb-title-hero img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 34%}
 .screen.title:has(.sb-title-hero){background:#061821;justify-content:flex-start;padding:12px 14px 12px;gap:8px}
 .screen.title:has(.sb-title-hero) > :not(.sb-title-hero):not(.brand-row){position:relative;z-index:1}
@@ -636,12 +637,12 @@ html.embed.wide .screen.title .btn,html.embed.wide .screen.title .btn.sm{min-hei
 
 /* Narrow gameplay HUD (standalone phones at 375 and 390, and short homepage cards): keep STREAK, LEVEL, shields, Pause and Home from colliding. */
 @container (max-width:400px){
-.hud{gap:2px;padding:6px 6px 10px 8px;grid-template-columns:minmax(0,1.15fr) minmax(0,.72fr) minmax(0,1.05fr) auto 40px}
-.hud-l{font-size:8px;letter-spacing:.06em}
+.hud{gap:2px;padding:6px 6px 10px 8px;grid-template-columns:minmax(0,1.15fr) minmax(0,.72fr) minmax(0,1.05fr) auto 44px}
+.hud-l{font-size:10px;letter-spacing:.06em}
 .hud-v{font-size:16px}
 .shields{gap:1px}
 .shields img{width:14px;height:14px}
-.icon-btn{width:40px;height:40px}
+.icon-btn{width:44px;height:44px}
 .sb-card.playing .hud{padding-right:70px}
 #btn-home{top:6px;right:6px;min-width:52px;padding:4px 8px;font-size:12px}
 }
@@ -651,14 +652,30 @@ html.embed.wide .screen.title .btn,html.embed.wide .screen.title .btn.sm{min-hei
 #btn-home{min-width:48px;padding:4px 6px}
 }
 /* Expanded homepage play: the card is wide, but the HUD sits on the 3:4 column, so compact from the column width. */
-html.hud-narrow .hud{gap:2px;padding:6px 6px 10px 8px;grid-template-columns:minmax(36px,1.05fr) minmax(34px,.78fr) minmax(48px,1.15fr) auto 40px}
-html.hud-narrow .hud-l{font-size:8px;letter-spacing:.04em}
+html.hud-narrow .hud{gap:2px;padding:6px 6px 10px 8px;grid-template-columns:minmax(36px,1.05fr) minmax(34px,.78fr) minmax(48px,1.15fr) auto 44px}
+html.hud-narrow .hud-l{font-size:10px;letter-spacing:.06em}
 html.hud-narrow .hud-v{font-size:15px}
 html.hud-narrow .hud-cell{overflow:hidden}
 html.hud-narrow .streak-dots{display:none}
 html.hud-narrow .shields{gap:1px}
 html.hud-narrow .shields img{width:14px;height:14px}
-html.hud-narrow .icon-btn{width:40px;height:40px}
+html.hud-narrow .icon-btn{width:44px;height:44px}
 html.hud-narrow .sb-card.playing .hud{padding-right:70px}
 html.hud-narrow #btn-home{top:6px;min-width:52px;padding:4px 8px;font-size:12px}
 html.hud-narrow.wide #btn-home{right:calc((100% - var(--sb-col-w, 75%)) / 2 + 6px)}
+
+/* Standalone phones: fill the viewport so play is not a small 3:4 card in empty chrome. */
+@media (max-width:820px){
+  html:not(.embed),html:not(.embed) body{height:100%;height:100svh;height:100dvh;overflow:hidden}
+  html:not(.embed) body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:block;min-height:100svh;min-height:100dvh}
+  html:not(.embed) .sb-card{width:100%;height:100%;height:100svh;height:100dvh;max-height:none;aspect-ratio:auto;border-radius:0;border-left:0;border-right:0}
+}
+/* Desktop standalone title: lock the landscape hero before JS adds html.wide, so CLS stays under 0.10. */
+@media (min-width:821px){
+  html:not(.embed) .sb-title-hero,html:not(.embed) .sb-title-hero img{height:132px}
+  html:not(.embed) .screen.title:has(.sb-title-hero) h1{font-size:36px;line-height:1;min-height:36px}
+  html:not(.embed).wide .screen[data-screen="hangar"]{left:0;right:0;width:auto;padding-left:28px;padding-right:28px}
+  html:not(.embed).wide .screen[data-screen="hangar"] .rockets{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+  html:not(.embed).wide .screen[data-screen="hangar"] .rkt{min-height:124px}
+  html:not(.embed).wide:has(.screen[data-screen="hangar"]:not([hidden])) #btn-home{right:8px}
+}

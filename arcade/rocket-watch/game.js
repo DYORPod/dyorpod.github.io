@@ -946,6 +946,7 @@ function syncInspect() {
     $('pathName' + p).textContent = (p === 0 ? 'A · ' : 'B · ') + path.name;
     $('pathTier' + p).innerHTML = pips(tier, capped ? 2 : null);
     const btn = $('btnUp' + p);
+    btn.setAttribute('aria-label', 'Upgrade path ' + (p === 0 ? 'A' : 'B') + ', ' + path.name);
     if ($('pathDelta' + p)) $('pathDelta' + p).textContent = '';
     if (tier >= 4) { $('pathDesc' + p).textContent = path.tiers[3].name + ': max tier'; btn.textContent = 'Max Tier'; btn.disabled = true; btn.classList.remove('can'); continue; }
     if (capped && tier >= 2) {
