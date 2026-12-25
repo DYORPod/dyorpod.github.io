@@ -7,3 +7,15 @@ if (/[?&]embed=1/.test(location.search) || window.self !== window.top) document.
   syncWide();
   window.addEventListener('resize', syncWide);
 })();
+(function () {
+  function loadLeaderboardCss() {
+    if (document.querySelector('link[data-rw-lb]')) return;
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'leaderboard-ui.css?v=091';
+    link.setAttribute('data-rw-lb', '1');
+    document.head.appendChild(link);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadLeaderboardCss);
+  else loadLeaderboardCss();
+})();
