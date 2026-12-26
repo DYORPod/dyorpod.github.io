@@ -242,7 +242,7 @@ assert(pace('12.4') > pace('2.4'), 'world 12 is spicier than world 2');
   assert(home.includes('DYOR Sunday') && home.indexOf('DYOR Sunday') < home.indexOf('DYOR Watts Next'), 'DYOR Sunday stays first in the Shows grid');
   assert(site.includes('.dyor-arcade-stage{box-sizing:border-box;min-width:0;max-width:100%'), 'expanded stage stays inside the arcade box');
   assert(embed.includes('box.clientWidth - pad'), 'expanded stage width uses the arcade box content width');
-  assert(html.includes('css/game.css?v=094') && html.includes('js/main.js?v=093'), 'Stay Bullish cache-busts CSS and JS');
+  assert(html.includes('css/game.css?v=101') && html.includes('js/main.js?v=093'), 'Stay Bullish cache-busts CSS and JS');
   assert(html.includes('js/art.js"') && !html.includes('js/art.js?v=080'), 'Stay Bullish preloads art.js at the same URL the module imports');
   assert(html.includes('SpaceGrotesk-Variable.woff2') && html.includes('rel="preload"'), 'Stay Bullish preloads Space Grotesk to cut title CLS');
   assert(css.includes('.hud-l{font-size:11px;letter-spacing:.06em'), 'Stay Bullish HUD labels are at least 10px');
