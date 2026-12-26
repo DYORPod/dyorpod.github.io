@@ -54,6 +54,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .btn:hover:not(:disabled) { background: #13404C; border-color: #3d7382; }
 .btn:active { transform: scale(.97); }
 .btn:disabled { opacity: .48; cursor: default; }
+a.btn { text-decoration: none; } /* leaderboard modal "Shared Leaderboard" is an anchor styled as a button */
 .btn.primary { background: linear-gradient(180deg, #31D1C6, #13A9A6); color: #040F14; border-color: #31D1C6; box-shadow: 0 6px 18px rgba(49,209,198,.25); }
 .btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #4adfd5, #18b8b4); border-color: #4adfd5; }
 .btn.big { min-height: 52px; font-size: 17px; font-family: 'Space Grotesk', sans-serif; }
