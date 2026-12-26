@@ -22,7 +22,9 @@
   border:0;
 }
 .inbox-signup-embed{
-  min-height:260px;
+  /* Reserve the Beehiiv iframe height for this width so the lazy embed does not jump,
+     without leaving an empty band under the form. Heights measured Dec 25, 2026. */
+  min-height:178px;
   margin:0;
   overflow:hidden;
 }
@@ -63,3 +65,7 @@
 @media (max-width:640px){
   .inbox-signup--page{margin-top:24px;margin-bottom:24px}
 }
+@media (max-width:1149px){.inbox-signup-embed{min-height:202px}}
+@media (max-width:629px){.inbox-signup-embed{min-height:226px}}
+@media (max-width:469px){.inbox-signup-embed{min-height:250px}}
+@media (max-width:347px){.inbox-signup-embed{min-height:274px}}

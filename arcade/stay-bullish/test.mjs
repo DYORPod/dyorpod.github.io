@@ -236,7 +236,7 @@ assert(pace('12.4') > pace('2.4'), 'world 12 is spicier than world 2');
   assert(render.includes('const wide = cssW >= 500 && cssH > 0 && cssW / cssH > W / H + 0.01'), 'landscape letterbox applies on wide desktop cards only');
   assert(render.includes("root.classList.toggle('hud-narrow'"), 'renderer marks a narrow HUD column on wide cards');
   assert(home.includes('/arcade/embed.js?v=098'), 'homepage loads the dual game embed loader');
-  assert(home.includes('assets/site.css?v=098'), 'homepage cache-busts site CSS');
+  assert(home.includes('assets/site.css?v=100'), 'homepage cache-busts site CSS');
   assert(home.includes('<span>📈 Weekday Market Check</span>'), 'hero pillars keep Weekday Market Check on one phrase');
   assert(!home.includes('data-listen-show') && !home.includes('class="listen"'), 'Shows grid cards no longer include Listen buttons');
   assert(home.includes('DYOR Sunday') && home.indexOf('DYOR Sunday') < home.indexOf('DYOR Watts Next'), 'DYOR Sunday stays first in the Shows grid');
