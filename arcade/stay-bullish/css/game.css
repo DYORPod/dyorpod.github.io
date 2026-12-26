@@ -698,3 +698,17 @@ html.hud-narrow.wide #btn-home{right:calc((100% - var(--sb-col-w, 75%)) / 2 + 6p
   html:not(.embed).wide .screen[data-screen="hangar"] .rkt{min-height:124px}
   html:not(.embed).wide:has(.screen[data-screen="hangar"]:not([hidden])) #btn-home{right:8px}
 }
+/* Round 2 M-SF-5: desktop standalone lays out the centered 3:4 column before JS adds html.wide, so the first paint matches the final layout. Same rules as html.wide. --sb-col-w is 75% of the card height, derived from the same viewport limits as the card width, until JS sets the same value inline. Cards whose content box is 520px tall or less keep the full-width title (see the max-height 520px container rule above), so they are left unchanged. */
+@media (min-width:821px){
+  html:not(.embed):not(.wide){--sb-col-w:calc(min(100vw - 32px, 1120px, (100svh - 32px) * 16 / 9) * 27 / 64)}
+  html:not(.embed):not(.wide) .hud,html:not(.embed):not(.wide) .boss-bar,html:not(.embed):not(.wide) .screen,html:not(.embed):not(.wide) .overlay,html:not(.embed):not(.wide) .toasts{left:calc((100% - var(--sb-col-w, 75%)) / 2);right:auto;width:var(--sb-col-w, 75%)}
+  html:not(.embed):not(.wide) .screen.title{left:0;right:0;width:auto;padding-left:calc((100% - var(--sb-col-w, 75%)) / 2 + 16px);padding-right:calc((100% - var(--sb-col-w, 75%)) / 2 + 16px)}
+  html:not(.embed):not(.wide) .screen.title:has(.sb-title-hero){padding-top:16px;gap:6px;justify-content:flex-start}
+}
+@container (max-height:520px){
+  html:not(.embed):not(.wide) .hud,html:not(.embed):not(.wide) .boss-bar,html:not(.embed):not(.wide) .screen,html:not(.embed):not(.wide) .overlay,html:not(.embed):not(.wide) .toasts{left:0;right:0;width:auto}
+  html:not(.embed):not(.wide) .screen.title{padding-left:12px;padding-right:12px}
+  html:not(.embed):not(.wide) .screen.title:has(.sb-title-hero){padding-top:8px;gap:4px}
+}
+/* Round 2 M-SF-7: 44px tap height for the small in-game text links (leaderboard Privacy and Shared Leaderboard, results DYOR Weekly). Negative margin keeps the surrounding layout unchanged. */
+.gpriv a,.res-news a{display:inline-block;padding:15px 4px;margin:-15px -4px}

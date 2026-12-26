@@ -194,7 +194,7 @@ function syncTabs() {
   $('tab-alltime').setAttribute('aria-selected', String(!isToday));
 
   $('sub-sb').textContent = isToday ? 'Daily Run' : 'All Time · Endless';
-  $('sub-rw').textContent = isToday ? 'Daily Run' : 'All Time · Standard';
+  $('sub-rw').textContent = isToday ? 'Daily Run' : 'All Time · Freeplay';
 
   const isSb = currentMobileGame === 'sb';
   $('mtab-sb').classList.toggle('is-active', isSb);

@@ -16,6 +16,7 @@
 }
 .lb-lede {
   color: var(--t2);
+  text-wrap: balance;
   font-size: 16px;
   line-height: 1.55;
   max-width: 44em;
@@ -329,7 +330,7 @@
   font-size: 14px;
   line-height: 1.6;
 }
-.lb-foot-note p { margin: 4px 0; }
+.lb-foot-note p { margin: 4px 0; text-wrap: balance; }
 .lb-foot-note a {
   display: inline-flex;
   align-items: center;

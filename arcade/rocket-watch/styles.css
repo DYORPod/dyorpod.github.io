@@ -619,3 +619,13 @@ html.embed.wide .keys { display: none; }
   /* Keep the invisible inspect placeholder a strip too, so its height matches the dock. */
   html:not(.embed) .panel.inspecting .dock { display: flex; }
 }
+/* Round 2 M-SF-7: in-game tap targets at least 44px. Mobile Title button gets a 44px minimum width; desktop play, pacing and inspect controls rise from 30-42px to 44px. */
+#btnHome { min-width: 44px; }
+@media (min-width: 900px) {
+  .ctl { min-height: 44px; }
+  .inspect-head .icon-btn { min-height: 44px; }
+  .inspect-actions .btn, .panel.inspecting .inspect-actions .btn { min-height: 44px; }
+  .target-row .tgt { min-height: 44px; }
+  .up-btn, .panel.inspecting .up-btn { min-height: 44px; }
+  .panel.inspecting .ability, .panel.unlocking .ability { min-height: 44px; }
+}
