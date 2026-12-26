@@ -219,7 +219,7 @@ function refreshTitle() {
     const st = sv.state;
     box.hidden = false;
     const when = new Date(sv.meta.savedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-    $('resumeInfo').textContent = modeName(st.mode) + ' run saved at wave ' + st.wavesCleared + (st.endless ? ' (Endless)' : ' of 100') + ', ' + st.lives + ' signal, score ' + fmt(st.score) + '. Saved ' + when + '.';
+    $('resumeInfo').textContent = modeName(st.mode) + ' run saved at wave ' + st.wavesCleared + (st.endless ? ' (Endless)' : ' of 100') + ', ' + st.lives + (st.lives === 1 ? ' signal' : ' signals') + ', score ' + fmt(st.score) + '. Saved ' + when + '.';
     $('btnResume').textContent = 'Resume Run (Wave ' + (st.phase === 'build' ? st.wavesCleared : st.wave) + ')';
     $('btnDaily').textContent = 'New Daily Run';
     $('btnFree').textContent = 'New Freeplay Run';

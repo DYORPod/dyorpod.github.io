@@ -906,6 +906,12 @@
     audio.addEventListener("error", function () {
       setStatus("This episode could not play here. Listen on Spotify.");
     });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !drawerOpen || e.defaultPrevented) return;
+      setDrawer(false);
+      var browse = $("[data-browse]");
+      if (browse) browse.focus();
+    });
     root.addEventListener("keydown", function (e) {
       if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
       if (e.key === " " || e.key === "k") {

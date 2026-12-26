@@ -120,6 +120,10 @@ function renderColumn(bodyEl, col, { game, isDaily, myHandleLower, playHref }) {
     msg.className = 'lb-msg';
     msg.textContent = 'No scores yet. Be the first.';
     box.appendChild(msg);
+    const hint = document.createElement('p');
+    hint.className = 'lb-msg lb-empty-hint';
+    hint.textContent = 'Finish a Daily or Endless run and choose a username to appear here.';
+    box.appendChild(hint);
     bodyEl.appendChild(box);
     return;
   }
