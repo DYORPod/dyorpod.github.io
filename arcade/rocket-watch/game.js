@@ -885,9 +885,9 @@ function syncHud(force) {
   $('btnPause').textContent = 'Pause';
   if (autoWave && autoStartAt >= 0 && g.phase === 'build') {
     const left = Math.max(0, Math.ceil((autoStartAt - g.tick) / 60));
-    $('btnAuto').textContent = 'Auto Wave ' + left + 's';
+    $('btnAuto').textContent = 'Auto ' + left + 's';
   }
-  $('btnAuto').textContent = autoWave ? 'Auto Wave On' : 'Auto Wave Off';
+  $('btnAuto').textContent = autoWave ? 'Auto On' : 'Auto Off';
   $('btnAuto').setAttribute('aria-pressed', String(autoWave));
   $('btnSfx').textContent = audio.enabled ? 'Sound On' : 'Sound Off';
   $('btnSfx').setAttribute('aria-pressed', String(audio.enabled));
@@ -1926,7 +1926,7 @@ function render(ts) {
   drawRocket(ctx, end[0] - 2, end[1] - 2, 0.62);
 
   const pulse = reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(ts / 260);
-  const placing = !!selectedType || !!drag || movingPad >= 0;
+  const placing = !!selectedType || !!(drag && drag.placing) || movingPad >= 0;
   for (let i = 0; i < S.PADS.length; i++) {
     if (S.padTower(g, i)) { drawPad(ctx, i, 'occupied', 0); continue; }
     if (!S.padOpen(g, i)) { drawPad(ctx, i, 'locked', 0); continue; }
@@ -2075,7 +2075,7 @@ function render(ts) {
 
   // ghost preview
   let gp = -1, gx = 0, gy = 0, gtype = null;
-  if (drag && drag.moved) { gtype = drag.type; gx = drag.wx; gy = drag.wy - (drag.touch ? 56 : 0); gp = nearestPad(gx, gy, 26); }
+  if (drag && drag.placing) { gtype = drag.type; gx = drag.wx; gy = drag.wy - (drag.touch ? TOUCH_DRAG_OFF : 0); gp = nearestPad(gx, gy, PAD_TOL); }
   else if (selectedType && ghostPad >= 0) { gtype = selectedType; gp = ghostPad; [gx, gy] = S.PADS[ghostPad]; }
   else if (selectedType && hoverPad >= 0) { gtype = selectedType; gp = hoverPad; [gx, gy] = S.PADS[hoverPad]; }
   if (gtype) {
@@ -2269,32 +2269,109 @@ function closeInfoSheets() {
   enemySelId = 0; enemyInfoType = null; dockInfoType = null;
 }
 
-// Drag from dock. Touch: a tap selects, a press and hold opens tower details, and a swipe scrolls the tray.
-// Mouse: unchanged drag-to-place.
-const HOLD_MS = 420;        // stationary hold that opens tower details
-const HOLD_SLOP = 11;      // px of finger jitter allowed before the hold is treated as a scroll or drag
-const SCROLL_SLOP = 8;     // px of movement that counts as a drag for mouse placement
+// Drag from dock.
+// Touch: sideways swipe scrolls the tray natively; upward drag toward the map places a tower live;
+// quick tap selects for tap-to-place; stationary press-and-hold opens tower details.
+// Mouse: drag-to-place or click to select.
+const HOLD_MS = 450;        // stationary hold that opens tower details
+const HOLD_SLOP = 10;       // px of finger jitter allowed before hold cancels
+const DRAG_UP_SLOP = 12;    // upward vertical px that locks into drag-to-place on touch
+const SCROLL_SLOP = 8;      // px of movement that counts as a drag for mouse placement
+const TOUCH_DRAG_OFF = 46;  // world units above finger so thumb does not hide the ghost
 let holdTimer = 0;
 let suppressDockClick = false;
 function cancelHold(d) {
   if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; }
   if (d && d.card) d.card.classList.remove('holding');
 }
+function setDragClass(on) {
+  $('play').classList.toggle('dragging-tower', !!on);
+  $('dock').classList.toggle('dragging-tower', !!on);
+}
+function updateDragWorld(d, clientX, clientY) {
+  const r = canvas.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  d.wx = (clientX - r.left) * S.WORLD_W / r.width;
+  d.wy = (clientY - r.top) * S.WORLD_H / r.height;
+}
+function startPlacingDrag(d, clientX, clientY) {
+  d.placing = true;
+  d.moved = true;
+  cancelHold(d);
+  if (d.card) d.card.classList.add('dragging');
+  closeInfoSheets();
+  selectedType = null; ghostPad = -1; inspectPad = -1; unlockPad = -1; movingPad = -1;
+  setDragClass(true);
+  updateDragWorld(d, clientX, clientY);
+  syncHud(true);
+}
+function finishDrag(d, clientX, clientY) {
+  drag = null;
+  cancelHold(d);
+  if (d.card) d.card.classList.remove('dragging');
+  setDragClass(false);
+  if (d.placing) {
+    if (clientX != null && clientY != null) updateDragWorld(d, clientX, clientY);
+    const off = d.touch ? TOUCH_DRAG_OFF : 0;
+    const pad = nearestPad(d.wx, d.wy - off, PAD_TOL);
+    selectedType = d.type; inspectPad = -1;
+    if (pad >= 0) {
+      ghostPad = pad;
+      const v = placeValidity(pad);
+      if (v.ok && act({ op: 'place', pad, type: d.type })) { selectedType = null; ghostPad = -1; }
+      else { selectedType = null; ghostPad = -1; }
+    } else {
+      selectedType = null; ghostPad = -1;
+    }
+    suppressDockClick = true;
+    syncHud(true);
+    return d;
+  }
+  if (d.touch) {
+    // A hold already opened details, and a swipe was a scroll: neither selects or places.
+    if (d.held || d.scroll || d.moved) { suppressDockClick = true; return d; }
+    closeInfoSheets();
+    selectTower(d.type);
+    return d;
+  }
+  if (!d.moved) { closeInfoSheets(); selectTower(d.type); return d; }
+  return d;
+}
+function cancelDrag(d) {
+  drag = null;
+  cancelHold(d);
+  if (d.card) d.card.classList.remove('dragging');
+  setDragClass(false);
+  if (d.touch) suppressDockClick = true;
+}
+
 document.querySelectorAll('.tower-card').forEach((b) => {
   b.addEventListener('pointerdown', (ev) => {
     if (screen !== 'play' || !g) return;
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     audio.unlock();
     const touch = ev.pointerType !== 'mouse';
-    drag = { type: b.dataset.tower, pointerId: ev.pointerId, sx: 0, sy: 0, wx: -100, wy: -100, moved: false, touch, x0: ev.clientX, y0: ev.clientY, card: b, held: false, scroll: false };
+    drag = {
+      type: b.dataset.tower,
+      pointerId: ev.pointerId,
+      wx: -100, wy: -100,
+      moved: false,
+      placing: false,
+      touch,
+      x0: ev.clientX, y0: ev.clientY,
+      scrollLeft0: $('dock').scrollLeft,
+      card: b,
+      held: false,
+      scroll: false,
+    };
     suppressDockClick = false;
     if (touch) {
-      // No pointer capture on touch: capturing can keep iOS from handing the gesture to the scroller.
+      // No pointer capture on touch so native horizontal scroll works seamlessly when swiping sideways.
       b.classList.add('holding');
       const d = drag;
       holdTimer = setTimeout(() => {
         holdTimer = 0;
-        if (drag !== d || d.moved || d.scroll) return;
+        if (drag !== d || d.moved || d.scroll || d.placing) return;
         d.held = true;
         b.classList.remove('holding');
         openDockInfo(d.type);
@@ -2303,59 +2380,37 @@ document.querySelectorAll('.tower-card').forEach((b) => {
     }
     try { b.setPointerCapture(ev.pointerId); } catch (e) {}
   });
-  b.addEventListener('pointermove', (ev) => {
-    if (!drag || drag.pointerId !== ev.pointerId) return;
-    const dist = Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0);
-    if (drag.touch) {
-      if (dist > HOLD_SLOP && !drag.held) { drag.scroll = true; drag.moved = true; cancelHold(drag); }
-      return;
-    }
-    if (Math.abs(ev.clientX - drag.x0) + Math.abs(ev.clientY - drag.y0) > SCROLL_SLOP) drag.moved = true;
-    const r = canvas.getBoundingClientRect();
-    drag.wx = (ev.clientX - r.left) * S.WORLD_W / r.width;
-    drag.wy = (ev.clientY - r.top) * S.WORLD_H / r.height;
-  });
-  const end = (ev) => {
-    if (!drag || drag.pointerId !== ev.pointerId) return null;
-    const d = drag; drag = null;
-    cancelHold(d);
-    if (d.touch) {
-      // A hold already opened details, and a swipe was a scroll: neither selects or places.
-      if (d.held || d.scroll || d.moved) { suppressDockClick = true; return d; }
-      closeInfoSheets();
-      selectTower(d.type);
-      return d;
-    }
-    if (!d.moved) { closeInfoSheets(); selectTower(d.type); return d; }
-    const off = d.touch ? 56 : 0;
-    const pad = nearestPad(d.wx, d.wy - off, PAD_TOL);
-    selectedType = d.type; inspectPad = -1;
-    if (pad >= 0) {
-      ghostPad = pad;
-      const v = placeValidity(pad);
-      if (v.ok && act({ op: 'place', pad, type: d.type })) { selectedType = null; ghostPad = -1; }
-    } else { selectedType = null; ghostPad = -1; }
-    syncHud(true);
-    return d;
-  };
-  b.addEventListener('pointerup', (ev) => {
-    const wasTap = !!drag && drag.pointerId === ev.pointerId && !drag.moved && !drag.held && !drag.scroll && drag.touch;
-    const d = end(ev);
-    if (!d) return;
-    // Touch taps also send a compatibility click a few ms later. Selecting hides the dock, so that
-    // click can land on Cancel or Pause underneath. Swallow only that one click, near the tap point.
-    if (wasTap && selectedType) armTapGhostGuard(ev.clientX, ev.clientY);
-    if (d.touch && (d.held || d.scroll)) armTapGhostGuard(ev.clientX, ev.clientY);
-  });
-  const cancel = (ev) => {
-    if (!drag || (ev && drag.pointerId !== ev.pointerId)) return;
-    // iOS sends pointercancel once it starts scrolling the tray. Drop the hold and never select.
-    cancelHold(drag);
-    if (drag.touch) suppressDockClick = true;
-    drag = null;
-  };
-  b.addEventListener('pointercancel', cancel);
-  b.addEventListener('lostpointercapture', (ev) => { if (drag && drag.touch && drag.pointerId === ev.pointerId) cancel(ev); });
+  // Fallback for touch-only synthetic events that do not fire pointerdown
+  b.addEventListener('touchstart', (ev) => {
+    if (screen !== 'play' || !g || drag) return;
+    const t = ev.touches && ev.touches[0];
+    if (!t) return;
+    audio.unlock();
+    drag = {
+      type: b.dataset.tower,
+      pointerId: null,
+      touchId: t.identifier,
+      wx: -100, wy: -100,
+      moved: false,
+      placing: false,
+      touch: true,
+      x0: t.clientX, y0: t.clientY,
+      scrollLeft0: $('dock').scrollLeft,
+      card: b,
+      held: false,
+      scroll: false,
+    };
+    suppressDockClick = false;
+    b.classList.add('holding');
+    const d = drag;
+    holdTimer = setTimeout(() => {
+      holdTimer = 0;
+      if (drag !== d || d.moved || d.scroll || d.placing) return;
+      d.held = true;
+      b.classList.remove('holding');
+      openDockInfo(d.type);
+    }, HOLD_MS);
+  }, { passive: true });
   // Keyboard and assistive activation arrive as click with detail 0.
   b.addEventListener('click', (ev) => {
     if (ev.detail !== 0) return;
@@ -2364,8 +2419,103 @@ document.querySelectorAll('.tower-card').forEach((b) => {
     selectTower(b.dataset.tower);
   });
 });
-// The tray scrolling (or the page) cancels any pending hold.
-$('dock').addEventListener('scroll', () => { if (drag && drag.touch) { drag.scroll = true; cancelHold(drag); } }, { passive: true });
+
+// Track drag movement and release on window so dragging a tower off the tray onto the canvas never loses tracking.
+window.addEventListener('pointermove', (ev) => {
+  if (!drag || drag.pointerId == null || drag.pointerId !== ev.pointerId) return;
+  const dx = ev.clientX - drag.x0;
+  const dy = ev.clientY - drag.y0;
+  const dist = Math.hypot(dx, dy);
+  if (drag.touch) {
+    if (drag.held || drag.scroll) return;
+    if (!drag.placing) {
+      if (Math.abs($('dock').scrollLeft - drag.scrollLeft0) > 4) {
+        drag.scroll = true; drag.moved = true; cancelHold(drag); return;
+      }
+      if (dy < -DRAG_UP_SLOP && Math.abs(dy) > Math.abs(dx) * 1.15) {
+        startPlacingDrag(drag, ev.clientX, ev.clientY);
+        return;
+      }
+      if (Math.abs(dx) > HOLD_SLOP && Math.abs(dx) >= Math.abs(dy)) {
+        drag.scroll = true; drag.moved = true; cancelHold(drag); return;
+      }
+      if (dist > HOLD_SLOP) cancelHold(drag);
+      return;
+    }
+    updateDragWorld(drag, ev.clientX, ev.clientY);
+    return;
+  }
+  if (!drag.placing && Math.abs(dx) + Math.abs(dy) > SCROLL_SLOP) {
+    startPlacingDrag(drag, ev.clientX, ev.clientY);
+    return;
+  }
+  if (drag.placing) updateDragWorld(drag, ev.clientX, ev.clientY);
+});
+
+window.addEventListener('pointerup', (ev) => {
+  if (!drag || drag.pointerId == null || drag.pointerId !== ev.pointerId) return;
+  const wasTap = !drag.moved && !drag.held && !drag.scroll && !drag.placing && drag.touch;
+  const d = finishDrag(drag, ev.clientX, ev.clientY);
+  if (!d) return;
+  if (wasTap && selectedType) armTapGhostGuard(ev.clientX, ev.clientY);
+  if (d.touch && (d.held || d.scroll || d.placing)) armTapGhostGuard(ev.clientX, ev.clientY);
+});
+
+window.addEventListener('pointercancel', (ev) => {
+  if (!drag || drag.pointerId == null || drag.pointerId !== ev.pointerId) return;
+  // iOS sends pointercancel once native horizontal scrolling starts. If we already locked into
+  // upward drag-to-place, let touchmove/touchend finish the drop cleanly instead of aborting.
+  if (drag.placing) return;
+  cancelDrag(drag);
+});
+
+// Non-passive touchmove/touchend on window: prevents iOS vertical rubber-band scroll once
+// the player pulls a tower upward off the tray, and guarantees drop placement even if pointercancel fired.
+window.addEventListener('touchmove', (ev) => {
+  if (!drag || !drag.touch || drag.scroll || drag.held) return;
+  const t = (drag.touchId != null ? [...ev.touches].find((x) => x.identifier === drag.touchId) : ev.touches[0]) || ev.touches[0];
+  if (!t) return;
+  const dx = t.clientX - drag.x0;
+  const dy = t.clientY - drag.y0;
+  if (drag.placing) {
+    if (ev.cancelable) ev.preventDefault();
+    updateDragWorld(drag, t.clientX, t.clientY);
+    return;
+  }
+  if (Math.abs($('dock').scrollLeft - drag.scrollLeft0) > 4) {
+    drag.scroll = true; drag.moved = true; cancelHold(drag); return;
+  }
+  if (dy < -DRAG_UP_SLOP && Math.abs(dy) > Math.abs(dx) * 1.15) {
+    if (ev.cancelable) ev.preventDefault();
+    startPlacingDrag(drag, t.clientX, t.clientY);
+    return;
+  }
+  if (Math.abs(dx) > HOLD_SLOP && Math.abs(dx) >= Math.abs(dy)) {
+    drag.scroll = true; drag.moved = true; cancelHold(drag);
+  }
+}, { passive: false });
+
+window.addEventListener('touchend', (ev) => {
+  if (!drag || !drag.touch) return;
+  const t = (drag.touchId != null ? [...ev.changedTouches].find((x) => x.identifier === drag.touchId) : ev.changedTouches[0]) || ev.changedTouches[0];
+  const cx = t ? t.clientX : null, cy = t ? t.clientY : null;
+  const wasTap = !drag.moved && !drag.held && !drag.scroll && !drag.placing;
+  const d = finishDrag(drag, cx, cy);
+  if (!d) return;
+  if (cx != null && cy != null) {
+    if (wasTap && selectedType) armTapGhostGuard(cx, cy);
+    if (d.held || d.scroll || d.placing) armTapGhostGuard(cx, cy);
+  }
+});
+
+window.addEventListener('touchcancel', () => {
+  if (drag && drag.touch) cancelDrag(drag);
+});
+
+// The tray scrolling cancels any pending hold (unless already locked into upward drag-to-place).
+$('dock').addEventListener('scroll', () => {
+  if (drag && drag.touch && !drag.placing) { drag.scroll = true; drag.moved = true; cancelHold(drag); }
+}, { passive: true });
 // iOS Safari can still raise its own long-press callout on a held card; block it on the dock only.
 $('dock').addEventListener('contextmenu', (ev) => ev.preventDefault());
 

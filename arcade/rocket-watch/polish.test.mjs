@@ -86,5 +86,22 @@ function run(types, waves, focus) {
   assert(!/[\u2013\u2014]/.test(added), 'move bar copy has no en or em dashes');
 }
 
+// Mobile-native rework & drag-to-place restoration (Petey, Dec 26 2026)
+{
+  const fs = await import('fs');
+  const read = (f) => fs.readFileSync(new URL('./' + f, import.meta.url), 'utf8');
+  const html = read('index.html'), js = read('game.js'), css = read('styles.css');
+  assert(js.includes("window.addEventListener('pointermove'"), 'tower drag tracks movement on window');
+  assert(js.includes("window.addEventListener('touchmove'"), 'tower drag locks upward touch pull on window');
+  assert(js.includes('startPlacingDrag('), 'upward drag starts live tower placement');
+  assert(js.includes('drag && drag.placing'), 'ghost preview and pad glow activate only during active placement drag');
+  assert(!/\.style\./.test(js), 'game.js has zero .style.* DOM writes (CSP hygiene)');
+  assert(!/\son[a-z]+=|style="/.test(html), 'index.html has zero inline handlers or style attributes');
+  assert(!/[\u2013\u2014]/.test(html), 'index.html has zero en or em dashes');
+  assert(css.includes('html:not(.embed) #play .dock-utility'), 'mobile utility row combines abilities and pacing controls');
+  assert(css.includes('max-height: 38dvh;'), 'mobile tower inspector is capped as a compact non-blocking drawer');
+  assert(css.includes('max-height: 36dvh;'), 'mobile enemy inspector is capped as a compact non-blocking drawer');
+}
+
 if (failed) { console.error(failed + ' failed, ' + passed + ' passed'); process.exit(1); }
 console.log('polish: ' + passed + ' passed');
