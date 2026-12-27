@@ -657,7 +657,9 @@ function spawn(g, type, s, laneHint) {
 function ex(e) { return PATH.xs[Math.max(0, Math.min(PATH.total, e.s))]; }
 function ey(e) { return PATH.ys[Math.max(0, Math.min(PATH.total, e.s))]; }
 
-function applyBurn(e, st) {
+function applyBurn(e, st, src) {
+  // Remember which tower lit the burn so its later ticks credit that tower's damage stats.
+  if (src) e.burnBy = src.id;
   e.burn = Math.max(e.burn || 0, st.burnTicks || 90);
   e.burnDps = Math.max(e.burnDps || 0, st.burn || 1);
   e.burnEvery = st.burnEvery || 18;
@@ -685,12 +687,22 @@ function damageEnemy(g, e, dmg, opts) {
   if (armor && !opts.pierce) dmg = Math.max(0, dmg - armor);
   if (armor && opts.vsArmor) dmg += opts.vsArmor;
   e.flash = 2;
+  const marked = e.mark > 0;
+  const hpBefore = e.hp;
   if (opts.src) ev(g, { k: 'hit', x: ex(e), y: ey(e), src: opts.src });
-  if (dmg <= 0) { ev(g, { k: 'clank', x: ex(e), y: ey(e) }); return; }
+  if (dmg <= 0) {
+    ev(g, { k: 'clank', x: ex(e), y: ey(e) });
+    if (opts.by) creditTower(opts.by, 0, false);
+    const [cx0, cy0] = enemyXY(e);
+    ev(g, { k: 'dmg', x: cx0, y: cy0, id: e.id, d: 0, kind: 'block' });
+    return;
+  }
+  let killed = false;
   while (dmg > 0 && !e.dead) {
     e.hp--; dmg--;
     if (e.hp <= 0) {
       e.dead = true;
+      killed = true;
       g.kills++;
       g.score += def.boss ? def.reward : 1 + (def.child ? 1 : 0);
       const reward = killReward(g.wave, e.type);
@@ -715,7 +727,7 @@ function damageEnemy(g, e, dmg, opts) {
         for (const o of g.enemies) {
           if (o.dead || o === e) continue;
           const dx = ex(o) - sx, dy = ey(o) - sy;
-          if (dx * dx + dy * dy <= (36 * FP) ** 2) applyBurn(o, { burn: e.burnDps, burnTicks: Math.max(40, e.burn), burnEvery: e.burnEvery, melt: e.melt, spread: 0, slowBurn: 0 });
+          if (dx * dx + dy * dy <= (36 * FP) ** 2) applyBurn(o, { burn: e.burnDps, burnTicks: Math.max(40, e.burn), burnEvery: e.burnEvery, melt: e.melt, spread: 0, slowBurn: 0 }, e.burnBy ? { id: e.burnBy } : null);
         }
       }
       if (def.child) {
@@ -727,6 +739,21 @@ function damageEnemy(g, e, dmg, opts) {
       }
     }
   }
+  // Tower stats: count layers actually removed (overkill is not counted) and the killing blow.
+  const dealt = Math.max(0, hpBefore - (killed ? 0 : e.hp));
+  if (opts.by) creditTower(opts.by, dealt, killed);
+  if (dealt > 0 || killed) {
+    const [dx0, dy0] = enemyXY(e);
+    const kind = opts.burn ? 'burn' : opts.crit ? 'crit' : marked ? 'mark' : 'hit';
+    ev(g, { k: 'dmg', x: dx0, y: dy0, id: e.id, d: dealt, kind, kill: killed });
+  }
+}
+
+// Per-tower combat stats shown in the placed-tower inspector. Display only: never read by game rules.
+function creditTower(t, dealt, killed) {
+  t.hits = (t.hits || 0) + 1;
+  if (dealt > 0) t.dmg = (t.dmg || 0) + dealt;
+  if (killed) t.kills = (t.kills || 0) + 1;
 }
 
 export const BOSS_LEAK_CAP = 40;
@@ -831,7 +858,7 @@ function fireTowers(g) {
           for (const e of g.enemies) {
             if (e.dead) continue;
             const dx = ex(e) - tx, dy = ey(e) - ty;
-            if (dx * dx + dy * dy <= ((st.range + 20) * FP) ** 2) { damageEnemy(g, e, st.pulse + 0, { pierce: false, src: 'boost' }); hits++; }
+            if (dx * dx + dy * dy <= ((st.range + 20) * FP) ** 2) { damageEnemy(g, e, st.pulse + 0, { pierce: false, src: 'boost', by: t }); hits++; }
           }
           ev(g, { k: 'pulse', pad: t.pad, r: st.range + 20 });
         }
@@ -858,7 +885,7 @@ function fireTowers(g) {
     if (t.type === 'fact') {
       let dmg = st.dmg + aura.dmg;
       if (st.crit && (rngNext(g) % 100) < 20) dmg *= st.crit > 0 ? 2 : 1;
-      damageEnemy(g, target, dmg, { pierce: st.pierce, vsArmor: st.vsArmor, src: t.type });
+      damageEnemy(g, target, dmg, { pierce: st.pierce, vsArmor: st.vsArmor, src: t.type, by: t, crit: dmg > st.dmg + aura.dmg });
       if (st.slowOnHit) { target.slow = 60; target.slowPct = st.slowOnHit; }
       g.shots.push({ k: 'ping', x0: tx, y0: ty, id: target.id, x1: ex(target), y1: ey(target), life: 7, type: t.type });
       ev(g, { k: 'fire', type: t.type, pad: t.pad });
@@ -870,7 +897,7 @@ function fireTowers(g) {
         if (!visible(e, true)) continue;
         const dx = ex(e) - cx, dy = ey(e) - cy;
         if (dx * dx + dy * dy <= sr2) {
-          damageEnemy(g, e, st.dmg + aura.dmg, { pierce: true, src: t.type });
+          damageEnemy(g, e, st.dmg + aura.dmg, { pierce: true, src: t.type, by: t });
           if (st.stun && !ENEMIES[e.type].boss) e.stun = Math.max(e.stun, st.stun);
           if (st.knock && !ENEMIES[e.type].boss) e.s = Math.max(0, e.s - st.knock * FP / 4 | 0);
         }
@@ -898,7 +925,7 @@ function fireTowers(g) {
         const def = ENEMIES[e.type];
         let dmg = st.dmg + aura.dmg;
         if (st.vsBig && (e.type === 'fud' || def.armor || def.boss)) dmg += st.vsBig;
-        damageEnemy(g, e, dmg, { pierce: st.pierce, src: 'arc' });
+        damageEnemy(g, e, dmg, { pierce: st.pierce, src: 'arc', by: t });
         if (st.stun && !e.dead) {
           if (def.boss) { e.slow = Math.max(e.slow, st.stun); e.slowPct = Math.max(e.slowPct, 30); }
           else e.stun = Math.max(e.stun, st.stun);
@@ -909,15 +936,15 @@ function fireTowers(g) {
       ev(g, { k: 'fire', type: 'arc', pad: t.pad });
     } else if (t.type === 'correction') {
       let dmg = st.dmg + aura.dmg;
-      damageEnemy(g, target, dmg, { pierce: st.pierce, vsArmor: st.vsArmor, src: t.type });
-      applyBurn(target, st);
+      damageEnemy(g, target, dmg, { pierce: st.pierce, vsArmor: st.vsArmor, src: t.type, by: t });
+      applyBurn(target, st, t);
       if (st.splash) {
         const sr2 = (st.splash * FP) ** 2;
         const cx = ex(target), cy = ey(target);
         for (const e of g.enemies) {
           if (e.dead || e === target) continue;
           const dx = ex(e) - cx, dy = ey(e) - cy;
-          if (dx * dx + dy * dy <= sr2) { damageEnemy(g, e, Math.max(1, dmg - 1), { pierce: st.pierce, vsArmor: st.vsArmor, src: t.type }); applyBurn(e, st); }
+          if (dx * dx + dy * dy <= sr2) { damageEnemy(g, e, Math.max(1, dmg - 1), { pierce: st.pierce, vsArmor: st.vsArmor, src: t.type, by: t }); applyBurn(e, st, t); }
         }
       }
       g.shots.push({ k: 'ember', x0: tx, y0: ty, id: target.id, x1: ex(target), y1: ey(target), life: 8, type: t.type });
@@ -940,15 +967,16 @@ function fireTowers(g) {
       const n = Math.max(1, st.marks || 1);
       for (let i = 0; i < marked.length && i < n; i++) {
         applyMark(marked[i], st);
-        if (st.dmg) damageEnemy(g, marked[i], st.dmg + aura.dmg, { pierce: false, src: t.type });
+        if (st.dmg) damageEnemy(g, marked[i], st.dmg + aura.dmg, { pierce: false, src: t.type, by: t });
       }
       ev(g, { k: 'flag', pad: t.pad, r: range / FP });
       ev(g, { k: 'fire', type: t.type, pad: t.pad });
     } else if (t.type === 'verifier') {
       let dmg = st.dmg + aura.dmg;
       if (ENEMIES[target.type].boss) dmg += st.vsBoss || 0;
-      if (st.crit && (rngNext(g) % 100) < 20) dmg *= 2;
-      damageEnemy(g, target, dmg, { pierce: true, shred: !!st.shred, vsArmor: st.shred ? 2 : 0, src: t.type });
+      const vcrit = !!st.crit && (rngNext(g) % 100) < 20;
+      if (vcrit) dmg *= 2;
+      damageEnemy(g, target, dmg, { pierce: true, shred: !!st.shred, vsArmor: st.shred ? 2 : 0, src: t.type, by: t, crit: vcrit });
       if (st.line) {
         const ax = tx, ay = ty, bx = ex(target), by = ey(target);
         const vx = bx - ax, vy = by - ay;
@@ -960,7 +988,7 @@ function fireTowers(g) {
           const tline = Math.max(0, Math.min(1, (wx * vx + wy * vy) / len2));
           const px = ax + vx * tline, py = ay + vy * tline;
           const dx = ex(e) - px, dy = ey(e) - py;
-          if (dx * dx + dy * dy <= (10 * FP) ** 2) damageEnemy(g, e, Math.max(1, Math.round(dmg * 0.6)), { pierce: true, shred: !!st.shred, src: t.type });
+          if (dx * dx + dy * dy <= (10 * FP) ** 2) damageEnemy(g, e, Math.max(1, Math.round(dmg * 0.6)), { pierce: true, shred: !!st.shred, src: t.type, by: t, crit: vcrit });
         }
       }
       g.shots.push({ k: 'rail', x0: tx, y0: ty, id: target.id, x1: ex(target), y1: ey(target), life: 8, type: t.type });
@@ -971,7 +999,7 @@ function fireTowers(g) {
         if (e.dead) continue;
         const dx = ex(e) - tx2, dy = ey(e) - ty2;
         if (dx * dx + dy * dy <= range * range) {
-          if (st.dmg) damageEnemy(g, e, st.dmg, { pierce: false, src: t.type });
+          if (st.dmg) damageEnemy(g, e, st.dmg, { pierce: false, src: t.type, by: t });
           if (canSlow(e, st)) {
             e.slow = Math.max(e.slow, st.slowTicks); e.slowPct = Math.max(e.slowPct, st.slowPct);
             if (st.freeze && !ENEMIES[e.type].boss) e.frozen = Math.max(e.frozen, st.freeze);
@@ -1006,7 +1034,7 @@ function tickStatuses(g) {
     e.burnTick = (e.burnTick || 0) + 1;
     if (e.burnTick >= (e.burnEvery || 18)) {
       e.burnTick = 0;
-      damageEnemy(g, e, e.burnDps || 1, { pierce: true, src: 'correction' });
+      damageEnemy(g, e, e.burnDps || 1, { pierce: true, src: 'correction', burn: true, by: e.burnBy ? g.towers.find((x) => x.id === e.burnBy) : null });
     }
     if (e.burn > 0 && e.slowBurn) {
       e.slow = Math.max(e.slow || 0, e.burn);
@@ -1251,6 +1279,7 @@ export function validateState(o) {
     if (!intIn(t.spent, 0, BIG) || !numIn(t.cd, 0, 100000)) return false;
     if (!optNum(t.oc, 0, 3) || (t.oc && !isTowerMaxed(t))) return false;
     if (!optNum(t.angle, -1e6, 1e6) || !optNum(t.pulse, -1e6, 1e6) || !optNum(t.pops, 0, BIG)) return false;
+    if (!optNum(t.dmg, 0, BIG) || !optNum(t.hits, 0, BIG) || !optNum(t.kills, 0, BIG)) return false;
     if (!optNum(t.aim, 0, BIG) || !optNum(t.jammed, 0, 100000)) return false;
     if (t.target !== undefined && !TARGET_MODES.includes(t.target)) return false;
   }
@@ -1260,7 +1289,7 @@ export function validateState(o) {
     if (!isObj(e) || !hasEnemy(e.type)) return false;
     if (!intIn(e.id, 1, BIG) || !intIn(e.lane, 0, 4)) return false;
     if (!numIn(e.s, -100000, PATH.total + 1000) || !numIn(e.hp, -1e6, 1e7) || !numIn(e.maxHp, 1, 1e7)) return false;
-    for (const k of ['slow', 'slowPct', 'frozen', 'stun', 'flash', 'bossTimer', 'jam', 'spd', 'acc', 'boosted', 'burn', 'burnDps', 'burnEvery', 'burnTick', 'melt', 'spread', 'slowBurn', 'mark', 'markAmp', 'strip', 'shielded', 'enraged']) if (!optNum(e[k], -1e6, BIG)) return false;
+    for (const k of ['slow', 'slowPct', 'frozen', 'stun', 'flash', 'bossTimer', 'jam', 'spd', 'acc', 'boosted', 'burn', 'burnDps', 'burnEvery', 'burnTick', 'melt', 'spread', 'slowBurn', 'mark', 'markAmp', 'strip', 'shielded', 'enraged', 'burnBy']) if (!optNum(e[k], -1e6, BIG)) return false;
   }
   // spawn queue: [waveTick, enemyType]
   if (!Array.isArray(o.spawnQueue) || o.spawnQueue.length > 20000) return false;
