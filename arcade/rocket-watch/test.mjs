@@ -464,7 +464,7 @@ function waveHp(seed, w) {
   const boot = fs.readFileSync(new URL('./embed-boot.js', import.meta.url), 'utf8');
   const game = fs.readFileSync(new URL('./game.js', import.meta.url), 'utf8');
   assert(html.includes('embed-boot.js'), 'Rocket Watch loads the embed boot script');
-  assert(html.includes('styles.css?v=103') && html.includes('game.js?v=103'), 'Rocket Watch cache-busts CSS and JS');
+  assert(html.includes('styles.css?v=104') && html.includes('game.js?v=104'), 'Rocket Watch cache-busts CSS and JS');
   assert(game.includes('armTapGhostGuard(ev.clientX, ev.clientY)') && game.includes("document.addEventListener('pointerdown', () => { tapGhostGuard = null; }, true)"), 'touch tap-to-select arms a ghost-click guard that the next pointerdown clears');
   assert(html.includes('embed-boot.js?v=091'), 'Rocket Watch cache-busts the embed boot script');
   assert(html.includes('fetchpriority="high"'), 'Rocket Watch title hero is fetched at high priority');
@@ -498,6 +498,71 @@ function waveHp(seed, w) {
   assert(css.includes('html.embed.wide #play'), 'expanded embed gameplay uses the desktop board and panel');
   assert(game.includes("tellParent('expand')"), 'starting a homepage run asks the parent to expand');
   assert(game.includes("tellParent('collapse')"), 'homepage title Home collapses instead of leaving the page');
+}
+
+
+// Six-tower tray, no-scroll 3x2 grid, and iOS touch drag-to-place (Petey, Dec 26, 2026, 7:50 PM PT)
+{
+  const fs = await import('node:fs');
+  const html = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
+  const game = fs.readFileSync(new URL('./game.js', import.meta.url), 'utf8');
+  eq(S.PLAYABLE_TOWERS.join(','), 'fact,note,source,boost,arc,verifier', 'playable roster is the 6 kept towers in cost order');
+  eq(S.RETIRED_TOWERS.join(','), 'research,correction,redflag', 'retired towers are Research Desk, Correction Notice, Red Flag Desk');
+  eq(S.TOWER_IDS.join(','), 'fact,source,note,boost,research,arc,correction,redflag,verifier', 'save validation roster keeps the original 9 names in the original order');
+  const dock = html.slice(html.indexOf('id="dock"'), html.indexOf('id="placeBar"'));
+  const ids = [...dock.matchAll(/data-tower="([a-z]+)"/g)].map((m) => m[1]);
+  eq(ids.join(','), 'fact,note,source,boost,arc,verifier', 'tray shows exactly the 6 kept towers in order');
+  const keys = [...dock.matchAll(/<span class="tkey">(\d)<\/span>/g)].map((m) => m[1]);
+  eq(keys.join(','), '1,2,3,4,5,6', 'tray hotkey labels run 1 to 6');
+  assert(!/data-tower="(research|correction|redflag)"/.test(html), 'retired towers are gone from the page');
+  assert(html.includes('Keys: 1 to 6 pick a tower'), 'keyboard help says 1 to 6');
+  assert(game.includes("selectTower(S.PLAYABLE_TOWERS[+k - 1])") && !game.includes("k <= '9'"), 'keys 1 to 6 pick playable towers');
+  assert(!/Red Flag|Correction Notice/.test(game.slice(game.indexOf('const ENEMY_INFO'), game.indexOf('const ENEMY_ORDER'))), 'enemy counters no longer recommend retired towers');
+  assert(!/Red Flag|Correction/.test(game.slice(game.indexOf('const ENEMY_COUNTER'), game.indexOf('const TOWER_ACCENT'))), 'enemy counter tips no longer recommend retired towers');
+
+  // Old save codes that contain retired towers still decode, keep their towers, and keep simulating.
+  const g = S.createGame({ seed: 4242, mode: 'free' });
+  g.focus = 5000;
+  const pads = [];
+  for (let i = 0; i < S.PADS.length && pads.length < 4; i++) if (S.padOpen(g, i)) pads.push(i);
+  assert(S.applyAction(g, { op: 'place', pad: pads[0], type: 'research' }), 'old run places Research Desk');
+  assert(S.applyAction(g, { op: 'place', pad: pads[1], type: 'correction' }), 'old run places Correction Notice');
+  assert(S.applyAction(g, { op: 'place', pad: pads[2], type: 'redflag' }), 'old run places Red Flag Desk');
+  assert(S.applyAction(g, { op: 'place', pad: pads[3], type: 'verifier' }), 'old run places Source Verifier');
+  S.applyAction(g, { op: 'start' });
+  for (let i = 0; i < 300; i++) S.step(g);
+  const code = encodeSaveCode({ v: 1, sim: S.SIM_VERSION, state: S.serialize(g), meta: { speed: 1, autoWave: false }, profile: {} });
+  const dec = decodeSaveCode(code);
+  assert(dec.ok && dec.state, 'save code holding retired towers still decodes');
+  eq(dec.state.towers.map((t) => t.type).join(','), 'research,correction,redflag,verifier', 'retired towers keep their identity after decoding');
+  for (let i = 0; i < 200; i++) S.step(dec.state);
+  assert(dec.state.towers.length === 4, 'retired towers keep working after load');
+  const logTypes = dec.state.log.filter((l) => l[1] === 'place').map((l) => l[3]);
+  assert(logTypes.includes('research') && logTypes.includes('correction') && logTypes.includes('redflag'), 'action log keeps retired tower placements by name');
+
+  // Layout: fixed 3x2 grid, no horizontal scroll, touch-action none.
+  const tail = css.slice(css.indexOf('Six-tower tray and real iOS drag-to-place'));
+  assert(tail.length > 100, 'six-tower tray CSS block exists');
+  assert(/grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/.test(tail), 'tray is a 3 column grid');
+  assert(/overflow-x: visible;/.test(tail) && !/overflow-x: auto/.test(tail), 'tray CSS block has no horizontal scroll');
+  assert(!/-webkit-overflow-scrolling: touch/.test(tail), 'tray CSS block drops momentum scrolling');
+  assert(/touch-action: none !important;/.test(tail), 'mobile tray and cards use touch-action none');
+  assert(/#board \{ touch-action: none; \}/.test(tail), 'board keeps touch-action none');
+  assert(/html\.embed #play \.dock \{[^}]*grid-template-columns: repeat\(3/.test(tail), 'homepage embed uses the 3 column grid');
+
+  // Touch drag: non-passive touchstart, any-direction slop, dual pad snap shared by highlight and drop.
+  assert(/b\.addEventListener\('touchstart'[\s\S]*?\{ passive: false \}\);/.test(game), 'card touchstart is non-passive');
+  assert(game.includes("window.addEventListener('touchmove'") && game.includes('const TOUCH_DRAG_SLOP = 8;'), 'window touchmove starts drag after 8 px');
+  assert(game.includes('if (dist <= TOUCH_DRAG_SLOP)'), 'touch drag starts on movement in any direction');
+  assert(!game.includes('DRAG_UP_SLOP'), 'touch drag no longer requires an upward pull');
+  assert(game.includes('const TOUCH_DRAG_OFF = 28;'), 'touch ghost offset is a gentler 28 world units');
+  eq((game.match(/dragSnapPad\(drag\)/g) || []).length + (game.match(/pad = dragSnapPad\(d\)/g) || []).length, 2, 'drag highlight and drop use the same pad lookup');
+  assert(game.includes('const lifted = nearestPad(d.wx, d.wy - TOUCH_DRAG_OFF, PAD_TOL);') && game.includes('return nearestPad(d.wx, d.wy, PAD_TOL);'), 'touch drop snaps to the ghost point, then falls back to the thumb point');
+  assert(game.includes('if (drag.touch) return;'), 'pointercancel never aborts a touch drag');
+  assert(game.includes('b.setPointerCapture(ev.pointerId)'), 'mouse drag still uses pointer capture');
+  assert(!/\son[a-z]+=|style="/.test(html), 'no inline handlers or styles');
+  assert(!/[\u2013\u2014]/.test(html + tail), 'no en or em dashes in page copy or new CSS');
 }
 
 if (failed) {

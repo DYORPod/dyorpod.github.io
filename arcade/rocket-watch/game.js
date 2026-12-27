@@ -49,13 +49,13 @@ const ENEMY_TRAIT = {
   noise: 'Splits into 2 Rumors.',
   fud: 'Slow cloud, 3 layers.',
   spam: 'Fast sprinter. Community Note helps.',
-  headline: 'Armor 2. Needs pierce, strip, or burn.',
+  headline: 'Armor 2. Needs piercing damage.',
   echo: 'Speeds up nearby noise.',
   deepfake: 'Stealth. Needs a camo tower.',
   botnet: 'Swarm speeds up in packs and on deaths.',
-  astroturf: 'Astroturf Shield cuts damage until marked.',
+  astroturf: 'Astroturf Shield cuts damage by 40 percent.',
   ragebait: 'Rage Bait enrages and sprints under half HP.',
-  firewall: 'Firewall. Heavy armor. Strip, melt, or pierce.',
+  firewall: 'Firewall. Heavy armor. Needs piercing damage.',
   copycat: 'Copycat splits into fast decoys.',
   copydecoy: 'Fast leftover decoy.',
   drumbeat: 'Boss. Speeds nearby enemies.',
@@ -69,13 +69,13 @@ const ENEMY_COUNTER = {
   noise: 'Splash or chain',
   fud: 'Signal Arc Cloud Breaker',
   spam: 'Community Note slow',
-  headline: 'Fact Check pierce or Correction burn',
+  headline: 'Fact Check Armor Pierce or Source Verifier',
   echo: 'Focus fire the Echo first',
   deepfake: 'Community Note or Source Verifier',
   botnet: 'Splash, chain, or slow',
-  astroturf: 'Red Flag mark drops the shield',
+  astroturf: 'Source Verifier Shield Shred',
   ragebait: 'Burst it before enrage',
-  firewall: 'Red Flag strip or Correction melt',
+  firewall: 'Source Verifier or Primary Source pierce',
   copycat: 'Splash the decoys',
   drumbeat: 'Save Focus for Strike',
   echochamber: 'Clear Echoes, then the boss',
@@ -1077,19 +1077,19 @@ const ENEMY_INFO = {
   noise: { badge: 'Splits', desc: 'Pops into 2 Rumors, which each split into 2 Whispers.', counters: [['Primary Source', 'splash clears the layers it leaves behind'], ['Signal Arc', 'chain jumps between the split layers']] },
   fud: { badge: 'Layers', desc: 'Slow cloud with 3 layers and no armor.', counters: [['Signal Arc', 'Cloud Breaker adds heavy shock damage to FUD Clouds'], ['Fact Check', 'cheap rapid hits chew through its layers']] },
   spam: { badge: 'Fast', desc: 'Fast sprinter with 1 layer.', counters: [['Community Note', 'slow gives other towers more time to hit it'], ['Primary Source', 'splash catches fast packs']] },
-  headline: { badge: 'Armor 2', desc: 'Armor 2 blocks 2 damage from each hit that does not pierce.', counters: [['Primary Source', 'splash pierces armor'], ['Correction Notice', 'shots pierce armor and burn ignores armor'], ['Source Verifier', 'rail shots pierce armor'], ['Red Flag Desk', 'Armor Strip removes 1 armor while marked']] },
+  headline: { badge: 'Armor 2', desc: 'Armor 2 blocks 2 damage from each hit that does not pierce.', counters: [['Primary Source', 'splash pierces armor'], ['Fact Check', 'Armor Pierce upgrade pierces armor'], ['Source Verifier', 'rail shots pierce armor']] },
   echo: { badge: 'Support', desc: 'Speeds up nearby enemies by 40 percent while they stay close.', counters: [['Focus fire', 'set targeting to Strong or take the Echo out first'], ['Source Verifier', 'long range, high damage shots']] },
-  deepfake: { badge: 'Hidden', desc: 'Hidden. Towers can only target it if they see hidden enemies.', counters: [['Community Note', 'sees hidden from the start'], ['Source Verifier', 'sees hidden from the start'], ['Fact Check', 'sees hidden after Long Lens or Lightning Desk'], ['Red Flag Desk', 'sees hidden after Expose']] },
+  deepfake: { badge: 'Hidden', desc: 'Hidden. Towers can only target it if they see hidden enemies.', counters: [['Community Note', 'sees hidden from the start'], ['Source Verifier', 'sees hidden from the start'], ['Fact Check', 'sees hidden after Long Lens or Lightning Desk']] },
   botnet: { badge: 'Swarm', desc: 'Fast swarm. Moves faster in packs, and nearby bots speed up when one dies.', counters: [['Primary Source', 'splash hits the whole pack'], ['Signal Arc', 'chain jumps between bots'], ['Community Note', 'slow offsets the swarm speed boosts']] },
-  astroturf: { badge: 'Shield', desc: 'Shields itself and enemies close to it, cutting damage to 60 percent until it is marked.', counters: [['Red Flag Desk', 'a mark drops the shield'], ['Source Verifier', 'Shield Shred ignores the shield']] },
-  ragebait: { badge: 'Enrages', desc: 'Enrages below half HP and moves 45 percent faster.', counters: [['Source Verifier', 'big hits finish it before it sprints'], ['Community Note', 'slow and freeze hold it back'], ['Red Flag Desk', 'marked enemies take more damage']] },
-  firewall: { badge: 'Armor 5', desc: 'Heavy armor. Armor 5 blocks 5 damage from each hit that does not pierce.', counters: [['Correction Notice', 'burn ignores armor, and Armor Melt removes 1 armor'], ['Red Flag Desk', 'Armor Strip removes armor while marked'], ['Primary Source', 'splash pierces armor'], ['Source Verifier', 'rail shots pierce armor']] },
+  astroturf: { badge: 'Shield', desc: 'Shields itself and enemies close to it, cutting damage to 60 percent until it is marked.', counters: [['Source Verifier', 'Shield Shred ignores the shield'], ['Primary Source', 'splash still lands, though the shield cuts damage']] },
+  ragebait: { badge: 'Enrages', desc: 'Enrages below half HP and moves 45 percent faster.', counters: [['Source Verifier', 'big hits finish it before it sprints'], ['Community Note', 'slow and freeze hold it back']] },
+  firewall: { badge: 'Armor 5', desc: 'Heavy armor. Armor 5 blocks 5 damage from each hit that does not pierce.', counters: [['Source Verifier', 'rail shots pierce armor'], ['Primary Source', 'splash pierces armor'], ['Fact Check', 'Armor Pierce upgrade pierces armor'], ['Signal Arc', 'Armor Surge upgrade pierces armor']] },
   copycat: { badge: 'Splits', desc: 'Splits into 2 fast Copycat Decoys when popped.', counters: [['Primary Source', 'splash catches the decoys'], ['Signal Arc', 'chain jumps to the decoys'], ['Community Note', 'slow keeps fast decoys in range']] },
   copydecoy: { badge: 'Fast', desc: 'Fast decoy left behind by a Copycat.', counters: [['Primary Source', 'splash catches fast decoys'], ['Community Note', 'slow keeps them in range']] },
-  drumbeat: { badge: 'Boss', desc: 'Boss. Periodically speeds up enemies near it on the track by 40 percent.', counters: [['Source Verifier', 'Boss Sight and Final Check add boss damage'], ['Red Flag Desk', 'marked enemies take more damage'], ['Strike', 'the Strike ability deals heavy boss damage']] },
+  drumbeat: { badge: 'Boss', desc: 'Boss. Periodically speeds up enemies near it on the track by 40 percent.', counters: [['Source Verifier', 'Boss Sight and Final Check add boss damage'], ['Strike', 'the Strike ability deals heavy boss damage']] },
   echochamber: { badge: 'Boss', desc: 'Boss. Periodically spawns 3 Echoes behind it.', counters: [['Primary Source', 'splash clears the Echoes'], ['Signal Arc', 'chain clears the Echoes'], ['Source Verifier', 'boss damage upgrades']] },
-  juggernaut: { badge: 'Boss', desc: 'Boss with armor 3. Periodically spawns 3 hidden Deepfakes behind it.', counters: [['Correction Notice', 'burn ignores armor'], ['Source Verifier', 'pierces armor and adds boss damage'], ['Community Note', 'sees the hidden Deepfakes it spawns']] },
-  blackout: { badge: 'Boss', desc: 'Final boss with armor 3. Periodically jams the nearest tower for a short time and drops fast Spam Bots near the end of the track.', counters: [['Correction Notice', 'burn ignores armor'], ['Source Verifier', 'pierces armor and adds boss damage'], ['Spread out towers', 'one jam then cannot silence the whole defense']] },
+  juggernaut: { badge: 'Boss', desc: 'Boss with armor 3. Periodically spawns 3 hidden Deepfakes behind it.', counters: [['Primary Source', 'splash pierces armor'], ['Source Verifier', 'pierces armor and adds boss damage'], ['Community Note', 'sees the hidden Deepfakes it spawns']] },
+  blackout: { badge: 'Boss', desc: 'Final boss with armor 3. Periodically jams the nearest tower for a short time and drops fast Spam Bots near the end of the track.', counters: [['Primary Source', 'splash pierces armor'], ['Source Verifier', 'pierces armor and adds boss damage'], ['Spread out towers', 'one jam then cannot silence the whole defense']] },
 };
 const ENEMY_ORDER = ['noise', 'rumor', 'whisper', 'fud', 'spam', 'headline', 'echo', 'deepfake', 'botnet', 'astroturf', 'ragebait', 'firewall', 'copycat', 'copydecoy', 'drumbeat', 'echochamber', 'juggernaut', 'blackout'];
 
@@ -2094,7 +2094,7 @@ function render(ts) {
 
   // ghost preview
   let gp = -1, gx = 0, gy = 0, gtype = null;
-  if (drag && drag.placing) { gtype = drag.type; gx = drag.wx; gy = drag.wy - (drag.touch ? TOUCH_DRAG_OFF : 0); gp = nearestPad(gx, gy, PAD_TOL); }
+  if (drag && drag.placing) { gtype = drag.type; gx = drag.wx; gy = drag.wy - (drag.touch ? TOUCH_DRAG_OFF : 0); gp = dragSnapPad(drag); }
   else if (selectedType && ghostPad >= 0) { gtype = selectedType; gp = ghostPad; [gx, gy] = S.PADS[ghostPad]; }
   else if (selectedType && hoverPad >= 0) { gtype = selectedType; gp = hoverPad; [gx, gy] = S.PADS[hoverPad]; }
   if (gtype) {
@@ -2190,7 +2190,7 @@ function frame(ts) {
 
 // ---------- Input ----------
 function selectTower(type) {
-  if (!g || g.phase === 'lost') return;
+  if (!g || g.phase === 'lost' || !S.PLAYABLE_TOWERS.includes(type)) return;
   if (g.focus < S.TOWERS[type].cost) { toast('Need ' + S.TOWERS[type].cost + ' Focus for ' + S.TOWERS[type].name); audio.click(); return; }
   if (selectedType === type) { selectedType = null; ghostPad = -1; }
   else { selectedType = type; ghostPad = -1; inspectPad = -1; unlockPad = -1; }
@@ -2200,7 +2200,7 @@ function selectTower(type) {
 function enemyTipText(type) {
   const hidden = S.ENEMIES[type].hidden ? ' Stealth.' : '';
   const armor = S.ENEMIES[type].armor ? ' Armor ' + dispDmg(S.ENEMIES[type].armor) + '.' : '';
-  const mark = type === 'astroturf' || S.ENEMIES[type].armor ? ' Mark helps.' : '';
+  const mark = '';
   return S.ENEMIES[type].name + ': ' + scaleDamageCopy(ENEMY_TRAIT[type] || 'Standard wave foe.') + hidden + armor + mark + ' Counter: ' + (ENEMY_COUNTER[type] || 'Any tower') + '.';
 }
 function showChipTip(type) {
@@ -2289,14 +2289,16 @@ function closeInfoSheets() {
 }
 
 // Drag from dock.
-// Touch: sideways swipe scrolls the tray natively; upward drag toward the map places a tower live;
+// Touch: a drag in any direction from a tower card places that tower live on the map;
 // quick tap selects for tap-to-place; stationary press-and-hold opens tower details.
+// The 6-tower tray never scrolls, and touch-action: none plus non-passive touchmove keep
+// iOS Safari from claiming the gesture and firing pointercancel.
 // Mouse: drag-to-place or click to select.
 const HOLD_MS = 450;        // stationary hold that opens tower details
 const HOLD_SLOP = 10;       // px of finger jitter allowed before hold cancels
-const DRAG_UP_SLOP = 12;    // upward vertical px that locks into drag-to-place on touch
-const SCROLL_SLOP = 8;      // px of movement that counts as a drag for mouse placement
-const TOUCH_DRAG_OFF = 46;  // world units above finger so thumb does not hide the ghost
+const TOUCH_DRAG_SLOP = 8;  // px of movement in any direction that starts touch drag-to-place
+const SCROLL_SLOP = 8;      // px of movement that starts mouse drag-to-place
+const TOUCH_DRAG_OFF = 28;  // world units above finger so thumb does not hide the ghost
 let holdTimer = 0;
 let suppressDockClick = false;
 function cancelHold(d) {
@@ -2313,6 +2315,14 @@ function updateDragWorld(d, clientX, clientY) {
   d.wx = (clientX - r.left) * S.WORLD_W / r.width;
   d.wy = (clientY - r.top) * S.WORLD_H / r.height;
 }
+// Pad lookup shared by the drag highlight and the drop, so the highlighted pad is always where it lands.
+// Touch: try the ghost point above the finger first, then the point under the thumb itself.
+function dragSnapPad(d) {
+  if (!d.touch) return nearestPad(d.wx, d.wy, PAD_TOL);
+  const lifted = nearestPad(d.wx, d.wy - TOUCH_DRAG_OFF, PAD_TOL);
+  if (lifted >= 0) return lifted;
+  return nearestPad(d.wx, d.wy, PAD_TOL);
+}
 function startPlacingDrag(d, clientX, clientY) {
   d.placing = true;
   d.moved = true;
@@ -2325,14 +2335,15 @@ function startPlacingDrag(d, clientX, clientY) {
   syncHud(true);
 }
 function finishDrag(d, clientX, clientY) {
-  drag = null;
+  if (d.done) return d;
+  d.done = true;
+  if (drag === d) drag = null;
   cancelHold(d);
   if (d.card) d.card.classList.remove('dragging');
   setDragClass(false);
   if (d.placing) {
     if (clientX != null && clientY != null) updateDragWorld(d, clientX, clientY);
-    const off = d.touch ? TOUCH_DRAG_OFF : 0;
-    const pad = nearestPad(d.wx, d.wy - off, PAD_TOL);
+    const pad = dragSnapPad(d);
     selectedType = d.type; inspectPad = -1;
     if (pad >= 0) {
       ghostPad = pad;
@@ -2347,8 +2358,8 @@ function finishDrag(d, clientX, clientY) {
     return d;
   }
   if (d.touch) {
-    // A hold already opened details, and a swipe was a scroll: neither selects or places.
-    if (d.held || d.scroll || d.moved) { suppressDockClick = true; return d; }
+    // A hold already opened details: it neither selects nor places.
+    if (d.held || d.moved) { suppressDockClick = true; return d; }
     closeInfoSheets();
     selectTower(d.type);
     return d;
@@ -2357,79 +2368,79 @@ function finishDrag(d, clientX, clientY) {
   return d;
 }
 function cancelDrag(d) {
-  drag = null;
+  if (d.done) return;
+  d.done = true;
+  if (drag === d) drag = null;
   cancelHold(d);
   if (d.card) d.card.classList.remove('dragging');
   setDragClass(false);
   if (d.touch) suppressDockClick = true;
 }
+function armHold(b, d) {
+  b.classList.add('holding');
+  holdTimer = setTimeout(() => {
+    holdTimer = 0;
+    if (drag !== d || d.moved || d.placing) return;
+    d.held = true;
+    b.classList.remove('holding');
+    openDockInfo(d.type);
+  }, HOLD_MS);
+}
+function beginTouchDrag(b, touchId, pointerId, x, y) {
+  audio.unlock();
+  drag = {
+    type: b.dataset.tower,
+    pointerId,
+    touchId,
+    wx: -100, wy: -100,
+    moved: false,
+    placing: false,
+    touch: true,
+    x0: x, y0: y,
+    card: b,
+    held: false,
+    done: false,
+  };
+  suppressDockClick = false;
+  armHold(b, drag);
+}
 
 document.querySelectorAll('.tower-card').forEach((b) => {
+  // Mouse (and pen) use Pointer Events with capture. Touch is driven by the Touch Events below.
   b.addEventListener('pointerdown', (ev) => {
     if (screen !== 'play' || !g) return;
-    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    if (ev.pointerType === 'touch') {
+      // Remember the pointer id so a stray pointercancel can be matched, but never start a second drag.
+      if (drag && drag.touch && drag.pointerId == null) drag.pointerId = ev.pointerId;
+      return;
+    }
+    if (ev.button !== 0) return;
     audio.unlock();
-    const touch = ev.pointerType !== 'mouse';
     drag = {
       type: b.dataset.tower,
       pointerId: ev.pointerId,
+      touchId: null,
       wx: -100, wy: -100,
       moved: false,
       placing: false,
-      touch,
+      touch: false,
       x0: ev.clientX, y0: ev.clientY,
-      scrollLeft0: $('dock').scrollLeft,
       card: b,
       held: false,
-      scroll: false,
+      done: false,
     };
     suppressDockClick = false;
-    if (touch) {
-      // No pointer capture on touch so native horizontal scroll works seamlessly when swiping sideways.
-      b.classList.add('holding');
-      const d = drag;
-      holdTimer = setTimeout(() => {
-        holdTimer = 0;
-        if (drag !== d || d.moved || d.scroll || d.placing) return;
-        d.held = true;
-        b.classList.remove('holding');
-        openDockInfo(d.type);
-      }, HOLD_MS);
-      return;
-    }
     try { b.setPointerCapture(ev.pointerId); } catch (e) {}
   });
-  // Fallback for touch-only synthetic events that do not fire pointerdown
+  // Touch start is non-passive so the card can claim the gesture from the first contact.
   b.addEventListener('touchstart', (ev) => {
-    if (screen !== 'play' || !g || drag) return;
-    const t = ev.touches && ev.touches[0];
+    if (screen !== 'play' || !g) return;
+    if (drag && !drag.done) return; // one finger at a time
+    const t = ev.changedTouches && ev.changedTouches[0];
     if (!t) return;
-    audio.unlock();
-    drag = {
-      type: b.dataset.tower,
-      pointerId: null,
-      touchId: t.identifier,
-      wx: -100, wy: -100,
-      moved: false,
-      placing: false,
-      touch: true,
-      x0: t.clientX, y0: t.clientY,
-      scrollLeft0: $('dock').scrollLeft,
-      card: b,
-      held: false,
-      scroll: false,
-    };
-    suppressDockClick = false;
-    b.classList.add('holding');
-    const d = drag;
-    holdTimer = setTimeout(() => {
-      holdTimer = 0;
-      if (drag !== d || d.moved || d.scroll || d.placing) return;
-      d.held = true;
-      b.classList.remove('holding');
-      openDockInfo(d.type);
-    }, HOLD_MS);
-  }, { passive: true });
+    if (ev.cancelable) ev.preventDefault();
+    beginTouchDrag(b, t.identifier, null, t.clientX, t.clientY);
+  }, { passive: false });
   // Keyboard and assistive activation arrive as click with detail 0.
   b.addEventListener('click', (ev) => {
     if (ev.detail !== 0) return;
@@ -2439,31 +2450,34 @@ document.querySelectorAll('.tower-card').forEach((b) => {
   });
 });
 
-// Track drag movement and release on window so dragging a tower off the tray onto the canvas never loses tracking.
-window.addEventListener('pointermove', (ev) => {
-  if (!drag || drag.pointerId == null || drag.pointerId !== ev.pointerId) return;
-  const dx = ev.clientX - drag.x0;
-  const dy = ev.clientY - drag.y0;
-  const dist = Math.hypot(dx, dy);
-  if (drag.touch) {
-    if (drag.held || drag.scroll) return;
-    if (!drag.placing) {
-      if (Math.abs($('dock').scrollLeft - drag.scrollLeft0) > 4) {
-        drag.scroll = true; drag.moved = true; cancelHold(drag); return;
-      }
-      if (dy < -DRAG_UP_SLOP && Math.abs(dy) > Math.abs(dx) * 1.15) {
-        startPlacingDrag(drag, ev.clientX, ev.clientY);
-        return;
-      }
-      if (Math.abs(dx) > HOLD_SLOP && Math.abs(dx) >= Math.abs(dy)) {
-        drag.scroll = true; drag.moved = true; cancelHold(drag); return;
-      }
-      if (dist > HOLD_SLOP) cancelHold(drag);
+function touchDragMove(clientX, clientY) {
+  const d = drag;
+  if (d.held) return;
+  if (!d.placing) {
+    const dist = Math.hypot(clientX - d.x0, clientY - d.y0);
+    if (dist <= TOUCH_DRAG_SLOP) {
+      if (dist > HOLD_SLOP) cancelHold(d);
       return;
     }
-    updateDragWorld(drag, ev.clientX, ev.clientY);
+    startPlacingDrag(d, clientX, clientY);
     return;
   }
+  updateDragWorld(d, clientX, clientY);
+}
+
+// Track drag movement and release on window so dragging a tower off the tray onto the canvas never loses tracking.
+window.addEventListener('pointermove', (ev) => {
+  if (!drag || drag.done) return;
+  if (drag.touch) {
+    // Touch drags are tracked by touchmove. Only use pointermove if touch events never arrived.
+    if (ev.pointerType !== 'touch' || drag.touchId != null) return;
+    if (drag.pointerId != null && drag.pointerId !== ev.pointerId) return;
+    touchDragMove(ev.clientX, ev.clientY);
+    return;
+  }
+  if (drag.pointerId !== ev.pointerId) return;
+  const dx = ev.clientX - drag.x0;
+  const dy = ev.clientY - drag.y0;
   if (!drag.placing && Math.abs(dx) + Math.abs(dy) > SCROLL_SLOP) {
     startPlacingDrag(drag, ev.clientX, ev.clientY);
     return;
@@ -2472,69 +2486,69 @@ window.addEventListener('pointermove', (ev) => {
 });
 
 window.addEventListener('pointerup', (ev) => {
-  if (!drag || drag.pointerId == null || drag.pointerId !== ev.pointerId) return;
-  const wasTap = !drag.moved && !drag.held && !drag.scroll && !drag.placing && drag.touch;
-  const d = finishDrag(drag, ev.clientX, ev.clientY);
-  if (!d) return;
-  if (wasTap && selectedType) armTapGhostGuard(ev.clientX, ev.clientY);
-  if (d.touch && (d.held || d.scroll || d.placing)) armTapGhostGuard(ev.clientX, ev.clientY);
+  if (!drag || drag.done) return;
+  if (drag.touch) {
+    // Touch release is handled by touchend. Fallback only when this drag has no touch identifier.
+    if (ev.pointerType !== 'touch' || drag.touchId != null) return;
+    const wasTap = !drag.moved && !drag.held && !drag.placing;
+    const d = finishDrag(drag, ev.clientX, ev.clientY);
+    if (wasTap && selectedType) armTapGhostGuard(ev.clientX, ev.clientY);
+    if (d.held || d.placing) armTapGhostGuard(ev.clientX, ev.clientY);
+    return;
+  }
+  if (drag.pointerId !== ev.pointerId) return;
+  finishDrag(drag, ev.clientX, ev.clientY);
 });
 
 window.addEventListener('pointercancel', (ev) => {
-  if (!drag || drag.pointerId == null || drag.pointerId !== ev.pointerId) return;
-  // iOS sends pointercancel once native horizontal scrolling starts. If we already locked into
-  // upward drag-to-place, let touchmove/touchend finish the drop cleanly instead of aborting.
-  if (drag.placing) return;
+  if (!drag || drag.done) return;
+  // iOS can send pointercancel for a touch even when the finger is still down. The touch events
+  // keep tracking and touchend or touchcancel decides, so never abort a touch drag here.
+  if (drag.touch) return;
+  if (drag.pointerId !== ev.pointerId) return;
   cancelDrag(drag);
 });
 
-// Non-passive touchmove/touchend on window: prevents iOS vertical rubber-band scroll once
-// the player pulls a tower upward off the tray, and guarantees drop placement even if pointercancel fired.
+function trackedTouch(list, id) {
+  if (!list) return null;
+  if (id == null) return list[0] || null;
+  for (const t of list) if (t.identifier === id) return t;
+  return null;
+}
+
+// Non-passive touchmove on window: as soon as the finger moves past the slop in any direction,
+// preventDefault stops iOS Safari from scrolling, bouncing, or cancelling the gesture.
 window.addEventListener('touchmove', (ev) => {
-  if (!drag || !drag.touch || drag.scroll || drag.held) return;
-  const t = (drag.touchId != null ? [...ev.touches].find((x) => x.identifier === drag.touchId) : ev.touches[0]) || ev.touches[0];
+  if (!drag || !drag.touch || drag.done) return;
+  const t = trackedTouch(ev.touches, drag.touchId);
   if (!t) return;
-  const dx = t.clientX - drag.x0;
-  const dy = t.clientY - drag.y0;
-  if (drag.placing) {
+  if (drag.held) { if (ev.cancelable) ev.preventDefault(); return; }
+  const dist = Math.hypot(t.clientX - drag.x0, t.clientY - drag.y0);
+  if (drag.placing || dist > TOUCH_DRAG_SLOP) {
     if (ev.cancelable) ev.preventDefault();
-    updateDragWorld(drag, t.clientX, t.clientY);
-    return;
   }
-  if (Math.abs($('dock').scrollLeft - drag.scrollLeft0) > 4) {
-    drag.scroll = true; drag.moved = true; cancelHold(drag); return;
-  }
-  if (dy < -DRAG_UP_SLOP && Math.abs(dy) > Math.abs(dx) * 1.15) {
-    if (ev.cancelable) ev.preventDefault();
-    startPlacingDrag(drag, t.clientX, t.clientY);
-    return;
-  }
-  if (Math.abs(dx) > HOLD_SLOP && Math.abs(dx) >= Math.abs(dy)) {
-    drag.scroll = true; drag.moved = true; cancelHold(drag);
-  }
+  touchDragMove(t.clientX, t.clientY);
 }, { passive: false });
 
 window.addEventListener('touchend', (ev) => {
-  if (!drag || !drag.touch) return;
-  const t = (drag.touchId != null ? [...ev.changedTouches].find((x) => x.identifier === drag.touchId) : ev.changedTouches[0]) || ev.changedTouches[0];
+  if (!drag || !drag.touch || drag.done) return;
+  const t = trackedTouch(ev.changedTouches, drag.touchId);
+  if (!t && drag.touchId != null) return;
   const cx = t ? t.clientX : null, cy = t ? t.clientY : null;
-  const wasTap = !drag.moved && !drag.held && !drag.scroll && !drag.placing;
+  const wasTap = !drag.moved && !drag.held && !drag.placing;
   const d = finishDrag(drag, cx, cy);
-  if (!d) return;
   if (cx != null && cy != null) {
     if (wasTap && selectedType) armTapGhostGuard(cx, cy);
-    if (d.held || d.scroll || d.placing) armTapGhostGuard(cx, cy);
+    if (d.held || d.placing) armTapGhostGuard(cx, cy);
   }
 });
 
-window.addEventListener('touchcancel', () => {
-  if (drag && drag.touch) cancelDrag(drag);
+window.addEventListener('touchcancel', (ev) => {
+  if (!drag || !drag.touch || drag.done) return;
+  if (drag.touchId != null && ev.changedTouches && ev.changedTouches.length && !trackedTouch(ev.changedTouches, drag.touchId)) return;
+  cancelDrag(drag);
 });
 
-// The tray scrolling cancels any pending hold (unless already locked into upward drag-to-place).
-$('dock').addEventListener('scroll', () => {
-  if (drag && drag.touch && !drag.placing) { drag.scroll = true; drag.moved = true; cancelHold(drag); }
-}, { passive: true });
 // iOS Safari can still raise its own long-press callout on a held card; block it on the dock only.
 $('dock').addEventListener('contextmenu', (ev) => ev.preventDefault());
 
@@ -2622,7 +2636,7 @@ window.addEventListener('keydown', (ev) => {
   }
   if (screen !== 'play') return;
   const k = ev.key;
-  if (k >= '1' && k <= '9') { selectTower(S.TOWER_IDS[+k - 1]); ev.preventDefault(); }
+  if (k >= '1' && k <= '6') { selectTower(S.PLAYABLE_TOWERS[+k - 1]); ev.preventDefault(); }
   else if (k === ' ' || k === 'p' || k === 'P') { if (!$('overlay').hidden && paused) { /* resume via button */ } else togglePause(); ev.preventDefault(); }
   else if (k === 's' || k === 'S') { cycleSpeed(); ev.preventDefault(); }
   else if (k === 'Escape') {

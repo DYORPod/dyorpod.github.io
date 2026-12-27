@@ -104,7 +104,7 @@ function run(types, waves, focus) {
 
   // Dec 26: Exit label, tower blurbs, one-tap enemy chip, 10x display damage
   assert(html.includes('id="btnHome"') && html.includes('>Exit</button>') && !html.includes('aria-label="Title">Title</button>'), 'in-game HUD leave button reads Exit');
-  const blurbs = { fact: 'Rapid shots', source: 'Splash blast', note: 'Slows, sees hidden', boost: 'Focus income', research: 'Focus, no attack', arc: 'Chain lightning', correction: 'Burning hits', redflag: 'Marks foes', verifier: 'Long range sniper' };
+  const blurbs = { fact: 'Rapid shots', note: 'Slows, sees hidden', source: 'Splash blast', boost: 'Focus income', arc: 'Chain lightning', verifier: 'Long range sniper' };
   for (const [id, text] of Object.entries(blurbs)) {
     const card = html.slice(html.indexOf('data-tower="' + id + '"'));
     assert(card.slice(0, card.indexOf('</button>')).includes('<span class="trole">' + text + '</span>'), id + ' card shows blurb "' + text + '"');
@@ -115,6 +115,21 @@ function run(types, waves, focus) {
   assert(js.includes('const DMG_DISPLAY_SCALE = 10;'), 'damage display scale constant is 10');
   assert(js.includes("['Damage', dispDmg(t.dmg || 0), 'dmg']") && js.includes("dispDmg(S.hpScale(wave, type))") && js.includes('text: dispDmg(e.d)'), 'tower Damage, enemy HP and floating hits use the display scale');
   assert(S.TOWERS.fact.base.dmg === 1 && S.ENEMIES.fud.hp === 3, 'sim damage and HP values are unchanged by the display scale');
+}
+
+
+// Six-tower tray and iOS drag (Dec 26, 2026)
+{
+  const fs = await import('fs');
+  const read = (f) => fs.readFileSync(new URL('./' + f, import.meta.url), 'utf8');
+  const html = read('index.html'), js = read('game.js'), css = read('styles.css');
+  assert((html.match(/class="tower-card"/g) || []).length === 6, 'tray has 6 tower cards');
+  assert(!/data-tower="(research|correction|redflag)"/.test(html), 'retired tower cards are removed');
+  assert(css.includes('Six-tower tray and real iOS drag-to-place'), 'six-tower tray CSS is present');
+  assert(/touch-action: none !important;/.test(css), 'mobile tray uses touch-action none');
+  assert(js.includes("{ passive: false });") && js.includes('beginTouchDrag('), 'touch drag uses non-passive touch listeners');
+  assert(js.includes('function dragSnapPad(d)'), 'touch drop uses dual-target pad snapping');
+  assert(html.includes('styles.css?v=104') && html.includes('game.js?v=104'), 'cache-bust version bumped to 104');
 }
 
 if (failed) { console.error(failed + ' failed, ' + passed + ' passed'); process.exit(1); }

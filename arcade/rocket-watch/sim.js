@@ -260,6 +260,11 @@ export const TOWERS = {
   },
 };
 export const TOWER_IDS = ['fact', 'source', 'note', 'boost', 'research', 'arc', 'correction', 'redflag', 'verifier'];
+// Dec 26, 2026: the tray offers 6 towers. TOWER_IDS keeps the original 9 in their original order because
+// save codes and the action log store tower types by name and validate them against TOWER_IDS, so saves
+// that already contain Research Desk, Correction Notice or Red Flag Desk still load and keep playing.
+export const PLAYABLE_TOWERS = ['fact', 'note', 'source', 'boost', 'arc', 'verifier'];
+export const RETIRED_TOWERS = ['research', 'correction', 'redflag'];
 
 export function towerStats(t) {
   const def = TOWERS[t.type];
