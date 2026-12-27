@@ -288,3 +288,15 @@ footer .flinks a,footer .cr a{display:inline-flex;align-items:center;justify-con
 .inbox-signup-note a,.arc-note a,#contact a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
 .dyor-arcade-play,.dyor-arcade-close,.dyor-arcade-open,.dyor-ep,.dyor-filters button,.arc-play{touch-action:manipulation;-webkit-tap-highlight-color:rgba(49,209,198,.2)}
 .dyor-arcade-frame{touch-action:auto}
+
+/* Mobile tap targets (Dec 26, 2026): small inline links get an invisible 44px tall tap area on phones, so nothing moves. Desktop is unchanged.
+   Show titles grow upward and Live on X links grow downward, so the two tap areas meet without covering each other.
+   Inline links in paragraphs use vertical padding, which also covers links that wrap onto two lines. */
+@media(max-width:768px){
+.lineup a.titlelink,.lineup a.livex,.lineup .hostsec a,.r4 .pagehead.showhero a.livex,.r4 .pagehead.showhero .hostline a,.sunday-weekly a,.inbox-signup-more a,main p a:not([class]):not(#contact a){position:relative}
+.lineup a.titlelink::after,.lineup a.livex::after,.lineup .hostsec a::after,.r4 .pagehead.showhero a.livex::after,.r4 .pagehead.showhero .hostline a::after,.sunday-weekly a::after,.inbox-signup-more a::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+.lineup a.titlelink::after{top:auto;bottom:0;transform:none}
+.lineup a.livex::after{top:-4px;bottom:auto;height:46px;transform:none}
+.lineup .hostsec a::after,.r4 .pagehead.showhero .hostline a::after{left:-6px;right:-6px}
+main p a:not([class]):not(#contact a):not(.inbox-signup-note a):not(.arc-note a){padding-top:14px;padding-bottom:14px}
+}
