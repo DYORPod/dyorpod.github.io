@@ -1763,7 +1763,7 @@ function buildBackground() {
     else { x.fillStyle = '#0E2F3A'; x.strokeStyle = '#2b5562'; x.lineWidth = 1.5; rrect(x, -6, -9, 12, 18, 4); x.fill(); x.stroke(); }
     x.restore();
   };
-  prop(8, 66, 1); prop(352, 128, 0); prop(8, 190, 0); prop(352, 252, 1); prop(8, 314, 1); prop(352, 376, 0);
+  prop(8, 66, 1); prop(452, 128, 0); prop(8, 190, 0); prop(452, 252, 1); prop(8, 314, 1); prop(452, 376, 0);
   // recessed glowing signal trench
   const P = S.PATH;
   x.lineJoin = 'round'; x.lineCap = 'round';

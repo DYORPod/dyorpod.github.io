@@ -7,7 +7,7 @@ export const SIM_VERSION = 'rw-td-focus-9';
 export const TARGET_MODES = ['first', 'strong', 'last', 'close'];
 export const ROTATING_TURRETS = ['fact', 'source', 'correction', 'verifier'];
 export const TICK_HZ = 60;
-export const WORLD_W = 360;
+export const WORLD_W = 460;
 export const WORLD_H = 560;
 export const TOTAL_WAVES = 100;
 export const START_FOCUS = 650;
@@ -43,11 +43,11 @@ export function isqrt(n) {
   return x;
 }
 
-// ---------- Map: piecewise linear looping path, logical units 360 x 560 ----------
+// ---------- Map: piecewise linear looping path, logical units 460 x 560 ----------
 export const WAYPOINTS = [
-  [24, 34], [336, 34], [336, 96], [24, 96], [24, 158], [336, 158],
-  [336, 220], [24, 220], [24, 282], [336, 282], [336, 344], [24, 344],
-  [24, 406], [336, 406], [336, 468], [24, 468], [24, 530], [336, 530],
+  [31, 34], [429, 34], [429, 96], [31, 96], [31, 158], [429, 158],
+  [429, 220], [31, 220], [31, 282], [429, 282], [429, 344], [31, 344],
+  [31, 406], [429, 406], [429, 468], [31, 468], [31, 530], [429, 530],
 ];
 export const BASE_PAD_COUNT = 18;
 export const EXTRA_PAD_COSTS = [5000, 9000];
@@ -55,9 +55,9 @@ export const EXTRA_PAD_WAVES = [22, 36];
 export const PADS = (() => {
   const pads = [];
   const ys = [65, 127, 189, 251, 313, 375, 437, 499];
-  const xs = [[75, 180, 285], [125, 235]];
-  ys.forEach((y, i) => { for (const x of (i === 6 ? [180] : i === 7 ? [110, 250] : xs[i % 2])) pads.push([x, y]); });
-  pads.push([75, 437], [285, 437]);
+  const xs = [[96, 230, 364], [160, 300]];
+  ys.forEach((y, i) => { for (const x of (i === 6 ? [230] : i === 7 ? [141, 319] : xs[i % 2])) pads.push([x, y]); });
+  pads.push([96, 437], [364, 437]);
   return pads;
 })();
 
@@ -295,6 +295,10 @@ export function towerStats(t) {
     else if (t.type === 'verifier') { s.dmg += 4 * oc; s.cd = Math.max(4, Math.round((s.cd * (100 - 8 * oc)) / 100)); s.vsBoss = (s.vsBoss || 0) + 2 * oc; }
     s.range += oc * 2;
   }
+  // Wider board (Dec 26, 2026): the map is stretched horizontally by WORLD_W / 360. Tower reach grows by
+  // a quarter of that stretch (about 7% at 460 wide). Bot bench: strong clears 100 with 6/6 wins and
+  // about 22 lives lost, matching the old 360-wide map (about 21 lost); full scaling made it much easier.
+  for (const k of ['range', 'splash', 'chainRange']) if (s[k]) s[k] = Math.round((s[k] * (360 + (WORLD_W - 360) * 0.25)) / 360);
   return s;
 }
 
@@ -446,7 +450,7 @@ export function moveFee(g) {
 }
 export const LATE_INCOME_START = 60;
 export const ABILITIES = {
-  orbital: { name: 'Orbital Strike', cost: 1800, cd: 40 * 60, radius: 82 },
+  orbital: { name: 'Orbital Strike', cost: 1800, cd: 40 * 60, radius: Math.round(82 * (360 + (WORLD_W - 360) * 0.25) / 360) },
   emp: { name: 'EMP Slow', cost: 900, cd: 30 * 60, slowPct: 55, ticks: 200 },
   repair: { name: 'Signal Repair', cost: 1200, cd: 46 * 60, heal: 12 },
 };
@@ -863,9 +867,9 @@ function fireTowers(g) {
           for (const e of g.enemies) {
             if (e.dead) continue;
             const dx = ex(e) - tx, dy = ey(e) - ty;
-            if (dx * dx + dy * dy <= ((st.range + 20) * FP) ** 2) { damageEnemy(g, e, st.pulse + 0, { pierce: false, src: 'boost', by: t }); hits++; }
+            if (dx * dx + dy * dy <= ((st.range + Math.round(20 * (360 + (WORLD_W - 360) * 0.25) / 360)) * FP) ** 2) { damageEnemy(g, e, st.pulse + 0, { pierce: false, src: 'boost', by: t }); hits++; }
           }
-          ev(g, { k: 'pulse', pad: t.pad, r: st.range + 20 });
+          ev(g, { k: 'pulse', pad: t.pad, r: st.range + Math.round(20 * (360 + (WORLD_W - 360) * 0.25) / 360) });
         }
       }
       continue;
