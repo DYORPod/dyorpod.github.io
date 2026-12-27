@@ -714,3 +714,41 @@ html.embed #play .panel { overscroll-behavior: contain; -webkit-overflow-scrolli
 }
 html.embed.wide .panel.enemy-open, html.embed.wide .panel.dockinfo { overflow-y: auto; }
 html.embed.wide .panel.enemy-open #enemyInfo, html.embed.wide .panel.dockinfo #dockInfo { flex: none; overflow: visible; }
+
+/* Dec 26 polish: Move mode. Tapping Move hides the tower sheet and the lower tray, the board grows
+   into the freed space, and a slim bar under the board offers Cancel. Layout is driven by .move-mode. */
+.move-bar {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(8,28,36,.96), rgba(4,15,20,.98)); border-top: 1px solid rgba(49,209,198,.45);
+}
+.move-bar[hidden] { display: none; }
+.move-bar-text { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px; color: #D6FFFB; }
+.move-bar .move-cancel { min-height: 44px; min-width: 96px; border-color: rgba(49,209,198,.55); color: #D6FFFB; }
+html #play.move-mode .panel, html:not(.embed) #play.move-mode .panel, html.embed #play.move-mode .panel { display: none; }
+#play.move-mode .stage { flex: 1 1 auto; height: auto; min-height: 0; }
+html:not(.embed) #play.move-mode .stage,
+html.embed #play.move-mode .stage { flex: 1 1 auto; height: auto; min-height: 0; }
+@media (max-width: 899px) {
+  html:not(.embed) #play.move-mode .stage { flex: 1 1 auto; height: auto; min-height: 0; }
+}
+@media (max-width: 899px) and (max-height: 720px) {
+  html:not(.embed) #play.move-mode .stage { flex: 1 1 auto; height: auto; min-height: 0; }
+}
+@media (min-width: 900px) {
+  #play.move-mode { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); position: relative; }
+  #play.move-mode .hud { grid-column: 1; grid-row: 1; }
+  #play.move-mode .stage { grid-column: 1; grid-row: 2; }
+  /* Desktop: the side panel never covered the board, so float the slim Move bar in the right gutter
+     instead of taking a row, and the board keeps its full height. */
+  #play.move-mode .move-bar { position: absolute; right: 18px; bottom: 18px; z-index: 5; border: 1px solid rgba(49,209,198,.45); border-radius: 14px; right: 12px; flex-direction: column; align-items: stretch; gap: 6px; width: 150px; padding: 8px; box-shadow: 0 10px 28px rgba(0,0,0,.45); }
+  #play.move-mode .move-bar-text { text-align: center; font-size: 14px; }
+}
+html.embed.wide #play.move-mode { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); position: relative; }
+html.embed.wide #play.move-mode .hud { grid-column: 1; grid-row: 1; }
+html.embed.wide #play.move-mode .stage { grid-column: 1; grid-row: 2; }
+html.embed.wide #play.move-mode .move-bar { position: absolute; right: 12px; bottom: 18px; z-index: 5; flex-direction: column; align-items: stretch; gap: 6px; width: 150px; border: 1px solid rgba(49,209,198,.45); border-radius: 14px; padding: 8px; }
+html.embed.wide #play.move-mode .move-bar-text { text-align: center; font-size: 14px; }
+/* Move mode can make the stage taller than the board's aspect allows. Size the canvas from its own
+   bitmap (set by resize() to the fitted board size) and cap it to the stage, so it never stretches. */
+#play.move-mode #board { height: auto; width: auto; max-width: 100%; max-height: 100%; }
