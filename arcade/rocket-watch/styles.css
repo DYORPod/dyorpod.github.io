@@ -1292,3 +1292,25 @@ html.embed:not(.wide) #play .stage { padding-top: 10px; }
   .stage { padding-top: 10px; }
 }
 html.embed.wide #play .stage { padding-top: 10px; }
+
+/* Homepage embed on phones (Petey, Dec 26, 2026, 10:16 PM PT): put Strike / EMP / Repair and
+   1x / Pause / Auto Off on one combined utility row, like standalone, so the bottom row no longer
+   peeks below the embed panel. Buttons stay 44px tall. */
+@media (max-width: 899px) {
+  html.embed:not(.wide) #play .dock-utility {
+    display: grid;
+    grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
+    gap: 4px;
+    align-items: stretch;
+  }
+  html.embed:not(.wide) #play .ability-bar {
+    padding: 0; gap: 3px; background: none; border: 0; border-radius: 0;
+  }
+  html.embed:not(.wide) #play .ability { min-height: 44px; min-width: 0; padding: 2px 2px; border-radius: 8px; }
+  html.embed:not(.wide) #play .ability .ab-name { font-size: 11px; line-height: 1.1; }
+  html.embed:not(.wide) #play .ability .ab-meta { font-size: 8.5px; line-height: 1.1; white-space: nowrap; }
+  html.embed:not(.wide) #play .controls { display: grid; grid-template-columns: 0.68fr 1fr 1.05fr; gap: 3px; }
+  html.embed:not(.wide) #play .controls .ctl {
+    min-height: 44px; min-width: 0; padding: 2px 3px; font-size: 11px; border-radius: 8px; white-space: nowrap;
+  }
+}
