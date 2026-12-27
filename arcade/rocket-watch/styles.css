@@ -1035,9 +1035,28 @@ html.embed.wide #play.move-mode .move-bar-text { text-align: center; font-size: 
   html:not(.embed.wide) .panel.inspecting #inspect .path-title {
     font-size: 11.5px;
   }
-  html:not(.embed.wide) .panel.inspecting #inspect .path-desc,
+  /* Upgrade descriptions restored on stacked phone layouts (Dec 27, 2026): PR #70 hid .path-desc and
+     .path-delta here to keep the sheet compact, which left only "Tier N + cost" on the upgrade buttons.
+     Show the next tier's effect and its stat change again, in compact type so the sheet stays short. */
+  html:not(.embed.wide) .panel.inspecting #inspect .path-desc {
+    display: block;
+    font-size: 10.5px;
+    line-height: 1.25;
+    color: #D6E4E8;
+  }
   html:not(.embed.wide) .panel.inspecting #inspect .path-delta {
-    display: none;
+    display: block;
+    font-size: 10px;
+    line-height: 1.25;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .path-delta:empty { display: none; }
+  html:not(.embed.wide) .panel.inspecting #inspect .path-lock { font-size: 10px; }
+  /* The phone homepage embed iframe is shorter than a standalone phone screen, so the 38dvh cap cut the
+     upgrade buttons off (already partly true before the descriptions came back). Let the embed sheet grow
+     with its content, up to 56dvh on tall phones and 72dvh on short ones, so descriptions and buttons show. */
+  html.embed:not(.wide) .panel.inspecting #inspect:not([hidden]) {
+    max-height: 56vh;
+    max-height: 56dvh;
   }
   html:not(.embed.wide) .panel.inspecting #inspect .up-btn {
     min-height: 44px;
@@ -1180,6 +1199,66 @@ html.embed.wide #play.move-mode .move-bar-text { text-align: center; font-size: 
     gap: 2px;
     padding-top: 2px;
     padding-bottom: calc(2px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Late-round enemy preview stays one compact row (Petey, Dec 27, 2026): on desktop and in the phone
+   homepage embed the wave chips wrapped onto one row per enemy type, so waves with 6+ types grew the
+   wave card past 400px and squeezed the tower tray and board. Keep them on a single sideways-scrolling
+   row with tighter chips, the same pattern standalone phones already use. Base .chip keeps its 44px rule. */
+@media (min-width: 900px) {
+  .wave-card .preview,
+  html.embed.wide #play .wave-card .preview {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 4px;
+    min-width: 0;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(49,209,198,.55) rgba(32,64,74,.5);
+    -webkit-overflow-scrolling: touch;
+    /* Fade the right edge so a cut-off chip hints that more enemy types scroll into view. */
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), rgba(0,0,0,.15) 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), rgba(0,0,0,.15) 100%);
+  }
+  .wave-card .preview .chip,
+  html.embed.wide #play .wave-card .preview .chip {
+    flex: none;
+    min-height: 30px;
+    padding: 3px 9px 3px 6px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .wave-card .preview .chip canvas,
+  html.embed.wide #play .wave-card .preview .chip canvas { width: 16px; height: 16px; }
+}
+@media (max-width: 899px) {
+  html.embed:not(.wide) #play .wave-card .preview {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 4px;
+    min-width: 0;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), rgba(0,0,0,.15) 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), rgba(0,0,0,.15) 100%);
+  }
+  html.embed:not(.wide) #play .wave-card .preview::-webkit-scrollbar { display: none; }
+  html.embed:not(.wide) #play .wave-card .preview .chip {
+    flex: none;
+    min-height: 26px;
+    padding: 2px 8px 2px 5px;
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+  html.embed:not(.wide) #play .wave-card .preview .chip canvas { width: 16px; height: 16px; }
+}
+@media (max-width: 899px) and (max-height: 600px) {
+  html.embed:not(.wide) .panel.inspecting #inspect:not([hidden]) {
+    max-height: 72vh;
+    max-height: 72dvh;
   }
 }
 
