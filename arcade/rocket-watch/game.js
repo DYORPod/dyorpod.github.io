@@ -873,7 +873,7 @@ function confirmLeave() {
 let hudCache = '';
 function syncHud(force) {
   if (!g) return;
-  const key = [g.lives, g.focus, g.wave, g.score, g.phase, speed, paused, autoWave, audio.enabled, selectedType, ghostPad, inspectPad, unlockPad, g.towers.length, g.towers.map((t) => t.tiers.join('') + t.spent + (t.oc || 0)).join(','), g.endless, g.padsUnlocked, g.abilityCd.orbital, g.abilityCd.emp, g.abilityCd.repair, g.enemies.length, enemySelId, enemyInfoType, dockInfoType, inspectPad >= 0 ? ((S.padTower(g, inspectPad) || {}).dmg || 0) + '/' + ((S.padTower(g, inspectPad) || {}).hits || 0) + '/' + ((S.padTower(g, inspectPad) || {}).kills || 0) : '', enemySelId ? ((selectedEnemy() || {}).hp || 0) : ''].join('|');
+  const key = [g.lives, g.focus, g.wave, g.score, g.phase, speed, paused, autoWave, audio.enabled, selectedType, ghostPad, inspectPad, unlockPad, movingPad, g.towers.length, g.towers.map((t) => t.tiers.join('') + t.spent + (t.oc || 0)).join(','), g.endless, g.padsUnlocked, g.abilityCd.orbital, g.abilityCd.emp, g.abilityCd.repair, g.enemies.length, enemySelId, enemyInfoType, dockInfoType, inspectPad >= 0 ? ((S.padTower(g, inspectPad) || {}).dmg || 0) + '/' + ((S.padTower(g, inspectPad) || {}).hits || 0) + '/' + ((S.padTower(g, inspectPad) || {}).kills || 0) : '', enemySelId ? ((selectedEnemy() || {}).hp || 0) : ''].join('|');
   if (!force && key === hudCache) return;
   hudCache = key;
   $('hudLives').textContent = g.lives;
@@ -903,7 +903,29 @@ function syncHud(force) {
   syncDockInfo();
   syncUnlockBar();
   syncAbilities();
+  syncMoveMode();
 }
+
+// Move mode: hide the tower sheet and the lower tray so the board grows into the freed space
+// and every pad, including the lowest ones, is open to tap. Driven by a class, never inline styles.
+let moveModeOn = false;
+function syncMoveMode() {
+  const on = movingPad >= 0 && inspectPad === movingPad && !!S.padTower(g, movingPad);
+  const play = $('play');
+  const bar = $('moveBar');
+  if (on === moveModeOn && play.classList.contains('move-mode') === on) return;
+  moveModeOn = on;
+  play.classList.toggle('move-mode', on);
+  if (on) play.setAttribute('data-move-mode', '1'); else play.removeAttribute('data-move-mode');
+  bar.hidden = !on;
+  resize();
+}
+function cancelMove() {
+  if (movingPad < 0) return;
+  movingPad = -1;
+  syncHud(true);
+}
+$('btnCancelMove').addEventListener('click', cancelMove);
 
 function nextWaveNumber() { return g.phase === 'wave' ? g.wave : g.wave + 1; }
 function syncWaveCard() {
@@ -1904,7 +1926,7 @@ function render(ts) {
   drawRocket(ctx, end[0] - 2, end[1] - 2, 0.62);
 
   const pulse = reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(ts / 260);
-  const placing = !!selectedType || !!drag;
+  const placing = !!selectedType || !!drag || movingPad >= 0;
   for (let i = 0; i < S.PADS.length; i++) {
     if (S.padTower(g, i)) { drawPad(ctx, i, 'occupied', 0); continue; }
     if (!S.padOpen(g, i)) { drawPad(ctx, i, 'locked', 0); continue; }

@@ -63,5 +63,28 @@ function run(types, waves, focus) {
   assert(g.kills > 0 && g.score > 0, 'run progressed normally with stats tracking');
 }
 
+
+// Move mode (Petey, Dec 26 5:34 PM PT): tapping Move hides the tower sheet and lower tray,
+// the board grows into the freed space, and a slim bar with Cancel sits clear of the map.
+{
+  const fs = await import('fs');
+  const read = (f) => fs.readFileSync(new URL('./' + f, import.meta.url), 'utf8');
+  const html = read('index.html'), js = read('game.js'), css = read('styles.css');
+  assert(/id="moveBar"[^>]*hidden/.test(html), 'move bar exists and starts hidden');
+  assert(html.includes('Tap an open pad to move'), 'move bar tells the player to tap an open pad');
+  assert(/id="btnCancelMove"[^>]*>Cancel</.test(html), 'move bar has a Cancel button');
+  assert(html.indexOf('id="moveBar"') < html.indexOf('id="panel"'), 'move bar sits between the board and the lower panel');
+  assert(js.includes("$('btnCancelMove').addEventListener('click', cancelMove)"), 'Cancel is wired with addEventListener');
+  assert(js.includes("play.classList.toggle('move-mode', on)"), 'move mode is driven by a class');
+  assert(js.includes('movingPad, g.towers.length'), 'HUD sync notices move mode changes');
+  assert(/html #play\.move-mode \.panel[^{]*\{ display: none; \}/.test(css), 'move mode hides the lower panel and tower sheet');
+  assert(css.includes('#play.move-mode #board { height: auto; width: auto; max-width: 100%; max-height: 100%; }'), 'move mode keeps the board aspect ratio');
+  assert(/\.move-bar \.move-cancel \{ min-height: 44px;/.test(css), 'Cancel is at least 44px tall');
+  assert(js.includes('|| movingPad >= 0;'), 'open pads glow while moving');
+  const added = html.slice(html.indexOf('id="moveBar"'), html.indexOf('id="panel"'));
+  assert(!/\son[a-z]+=|style=/.test(added), 'move bar has no inline handlers or styles');
+  assert(!/[\u2013\u2014]/.test(added), 'move bar copy has no en or em dashes');
+}
+
 if (failed) { console.error(failed + ' failed, ' + passed + ' passed'); process.exit(1); }
 console.log('polish: ' + passed + ' passed');
