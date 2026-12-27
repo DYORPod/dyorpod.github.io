@@ -101,6 +101,20 @@ function run(types, waves, focus) {
   assert(css.includes('html:not(.embed) #play .dock-utility'), 'mobile utility row combines abilities and pacing controls');
   assert(css.includes('max-height: 38dvh;'), 'mobile tower inspector is capped as a compact non-blocking drawer');
   assert(css.includes('max-height: 36dvh;'), 'mobile enemy inspector is capped as a compact non-blocking drawer');
+
+  // Dec 26: Exit label, tower blurbs, one-tap enemy chip, 10x display damage
+  assert(html.includes('id="btnHome"') && html.includes('>Exit</button>') && !html.includes('aria-label="Title">Title</button>'), 'in-game HUD leave button reads Exit');
+  const blurbs = { fact: 'Rapid shots', source: 'Splash blast', note: 'Slows, sees hidden', boost: 'Focus income', research: 'Focus, no attack', arc: 'Chain lightning', correction: 'Burning hits', redflag: 'Marks foes', verifier: 'Long range sniper' };
+  for (const [id, text] of Object.entries(blurbs)) {
+    const card = html.slice(html.indexOf('data-tower="' + id + '"'));
+    assert(card.slice(0, card.indexOf('</button>')).includes('<span class="trole">' + text + '</span>'), id + ' card shows blurb "' + text + '"');
+  }
+  assert(css.includes('.tower-card .trole {\n  order: 1;') || /\.tower-card \.trole \{[^}]*order: 1;/.test(css), 'tower blurb sits between the name and the cost');
+  assert(!js.includes("chip.addEventListener('mouseenter'") && !js.includes("chip.addEventListener('focus', () => showChipTip"), 'wave chips no longer show the shifting tip on touch focus');
+  assert(css.includes('@media (hover: none), (pointer: coarse)'), 'touch devices never render the wave chip tip');
+  assert(js.includes('const DMG_DISPLAY_SCALE = 10;'), 'damage display scale constant is 10');
+  assert(js.includes("['Damage', dispDmg(t.dmg || 0), 'dmg']") && js.includes("dispDmg(S.hpScale(wave, type))") && js.includes('text: dispDmg(e.d)'), 'tower Damage, enemy HP and floating hits use the display scale');
+  assert(S.TOWERS.fact.base.dmg === 1 && S.ENEMIES.fud.hp === 3, 'sim damage and HP values are unchanged by the display scale');
 }
 
 if (failed) { console.error(failed + ' failed, ' + passed + ' passed'); process.exit(1); }

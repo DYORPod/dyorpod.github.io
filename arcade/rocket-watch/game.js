@@ -644,7 +644,7 @@ function pushDamageNumber(e) {
   const same = live.find((f) => f.eid === e.id && f.life > 24);
   if (same) {
     same.d += e.d;
-    same.text = String(same.d);
+    same.text = dispDmg(same.d);
     if (e.kind === 'crit' || (e.kind === 'mark' && same.kind === 'hit')) { same.kind = e.kind; same.c = DMG_COLOR[e.kind]; same.big = e.kind === 'crit'; }
     same.life = Math.max(same.life, 40);
     return;
@@ -654,7 +654,7 @@ function pushDamageNumber(e) {
     const idx = floats.findIndex((f) => f.dmg);
     if (idx >= 0) floats.splice(idx, 1);
   }
-  floats.push({ x: Math.max(12, Math.min(S.WORLD_W - 12, e.x)), y: e.y - 12, text: String(e.d), life: e.kind === 'crit' ? 54 : 44, c: DMG_COLOR[e.kind] || DMG_COLOR.hit, dmg: true, eid: e.id, d: e.d, kind: e.kind, big: e.kind === 'crit' });
+  floats.push({ x: Math.max(12, Math.min(S.WORLD_W - 12, e.x)), y: e.y - 12, text: dispDmg(e.d), life: e.kind === 'crit' ? 54 : 44, c: DMG_COLOR[e.kind] || DMG_COLOR.hit, dmg: true, eid: e.id, d: e.d, kind: e.kind, big: e.kind === 'crit' });
 }
 
 // ---------- Events to effects ----------
@@ -950,8 +950,10 @@ function syncWaveCard() {
       chip.title = enemyTipText(type);
       chip.setAttribute('aria-label', chip.title);
       chip.addEventListener('click', () => openEnemyType(type));
-      chip.addEventListener('mouseenter', () => showChipTip(type));
-      chip.addEventListener('focus', () => showChipTip(type));
+      // Hover tip is mouse only. On touch, focus fires before click and the tip used to grow the
+      // wave bar, shifting the chip up so the first tap missed and a second tap was needed.
+      chip.addEventListener('pointerenter', (ev) => { if (ev.pointerType === 'mouse' && matchMedia('(hover: hover)').matches) showChipTip(type); });
+      chip.addEventListener('focus', (ev) => { if (ev.target.matches(':focus-visible') && matchMedia('(hover: hover)').matches) showChipTip(type); });
       prev.appendChild(chip);
     }
     if (hiddenWave) {
@@ -1005,7 +1007,7 @@ function syncInspect() {
   const def = S.TOWERS[t.type];
   $('inspectName').textContent = def.name;
   drawTowerIcon($('inspectIcon'), t.type);
-  fillStatRow($('inspectStats'), [['Damage', fmtCompact(t.dmg || 0), 'dmg'], ['Hits', fmtCompact(t.hits || 0)], ['Kills', fmtCompact(t.kills || 0)]]);
+  fillStatRow($('inspectStats'), [['Damage', dispDmg(t.dmg || 0), 'dmg'], ['Hits', fmtCompact(t.hits || 0)], ['Kills', fmtCompact(t.kills || 0)]]);
   for (let p = 0; p < 2; p++) {
     const path = def.paths[p];
     const tier = t.tiers[p];
@@ -1028,7 +1030,7 @@ function syncInspect() {
       continue;
     }
     const next = path.tiers[tier];
-    $('pathDesc' + p).textContent = next.name + ': ' + next.desc;
+    $('pathDesc' + p).textContent = next.name + ': ' + scaleDamageCopy(next.desc);
     if ($('pathDelta' + p)) $('pathDelta' + p).textContent = upgradeDeltaText(t, p);
     const c = S.canUpgrade(g, t, p);
     btn.textContent = '';
@@ -1091,6 +1093,23 @@ const ENEMY_INFO = {
 };
 const ENEMY_ORDER = ['noise', 'rumor', 'whisper', 'fud', 'spam', 'headline', 'echo', 'deepfake', 'botnet', 'astroturf', 'ragebait', 'firewall', 'copycat', 'copydecoy', 'drumbeat', 'echochamber', 'juggernaut', 'blackout'];
 
+
+// Display-only scale for damage, HP and armor numbers (Petey, Dec 26, 2026: "1 damage is boring").
+// The sim, balance and save codes are unchanged; every player-facing damage/HP/armor figure is shown 10x.
+const DMG_DISPLAY_SCALE = 10;
+function dispDmg(n) {
+  const v = Math.round((Number(n) || 0) * DMG_DISPLAY_SCALE * 100) / 100;
+  return fmtCompact(v);
+}
+function scaleDamageCopy(text) {
+  if (!text) return text;
+  return String(text)
+    .replace(/(\d+)(?=( splash| rail)? damage)/g, (m) => String(Number(m) * DMG_DISPLAY_SCALE))
+    .replace(/(\d+)(?= more damage)/g, (m) => String(Number(m) * DMG_DISPLAY_SCALE))
+    .replace(/(\d+)(?= armor)/g, (m) => String(Number(m) * DMG_DISPLAY_SCALE))
+    .replace(/(Armor )(\d+)/g, (m, a, n) => a + String(Number(n) * DMG_DISPLAY_SCALE))
+    .replace(/(armor )(\d+)/g, (m, a, n) => a + String(Number(n) * DMG_DISPLAY_SCALE));
+}
 function fmtCompact(n) {
   n = Math.max(0, Math.floor(n || 0));
   if (n < 10000) return n.toLocaleString('en-US');
@@ -1136,7 +1155,7 @@ function syncEnemyInfo() {
   box.hidden = false; panel.classList.add('enemy-open');
   $('enemyName').textContent = def.name;
   const badge = $('enemyBadge');
-  badge.textContent = info.badge;
+  badge.textContent = scaleDamageCopy(info.badge);
   badge.classList.toggle('boss', !!def.boss);
   badge.classList.toggle('threat', !def.boss && !!(def.armor || def.hidden || def.shield));
   drawEnemyIcon($('enemyIcon'), type);
@@ -1151,17 +1170,17 @@ function syncEnemyInfo() {
     else if (live.slow > 0) bits.push('Slowed');
     $('enemyState').textContent = bits.join(' · ');
     const spd = Math.round((def.speed * (live.spd || 100)) / 100);
-    fillStatRow($('enemyStats'), [['HP', fmtCompact(Math.max(0, live.hp)) + '/' + fmtCompact(live.maxHp)], ['Speed', String(spd)], ['Reward', '+' + S.killReward(wave, type)], ['Leaks', String(leakText(type))]]);
+    fillStatRow($('enemyStats'), [['HP', dispDmg(Math.max(0, live.hp)) + '/' + dispDmg(live.maxHp)], ['Speed', String(spd)], ['Reward', '+' + S.killReward(wave, type)], ['Leaks', String(leakText(type))]]);
   } else {
     $('enemyState').textContent = 'Enemy guide';
-    fillStatRow($('enemyStats'), [['HP', fmtCompact(S.hpScale(wave, type))], ['Speed', String(def.speed)], ['Reward', '+' + S.killReward(wave, type)], ['Leaks', String(leakText(type))]]);
+    fillStatRow($('enemyStats'), [['HP', dispDmg(S.hpScale(wave, type))], ['Speed', String(def.speed)], ['Reward', '+' + S.killReward(wave, type)], ['Leaks', String(leakText(type))]]);
   }
-  $('enemyDesc').textContent = info.desc;
+  $('enemyDesc').textContent = scaleDamageCopy(info.desc);
   const ul = $('enemyCounters'); ul.textContent = '';
   for (const [who, why] of info.counters) {
     const li = document.createElement('li');
     const b = document.createElement('b'); b.textContent = who;
-    li.appendChild(b); li.appendChild(document.createTextNode(': ' + why));
+    li.appendChild(b); li.appendChild(document.createTextNode(': ' + scaleDamageCopy(why)));
     ul.appendChild(li);
   }
   const idx = ENEMY_ORDER.indexOf(type);
@@ -1197,7 +1216,7 @@ function syncDockInfo() {
   drawTowerIcon($('dockInfoIcon'), dockInfoType);
   const st = def.base;
   const stats = [['Cost', String(def.cost)]];
-  if (st.dmg) stats.push(['Damage', String(st.dmg)]);
+  if (st.dmg) stats.push(['Damage', dispDmg(st.dmg)]);
   if (st.income) stats.push(['Focus', '+' + st.income]);
   stats.push(['Range', String(st.range)]);
   fillStatRow($('dockInfoStats'), stats);
@@ -2180,9 +2199,9 @@ function selectTower(type) {
 }
 function enemyTipText(type) {
   const hidden = S.ENEMIES[type].hidden ? ' Stealth.' : '';
-  const armor = S.ENEMIES[type].armor ? ' Armor ' + S.ENEMIES[type].armor + '.' : '';
+  const armor = S.ENEMIES[type].armor ? ' Armor ' + dispDmg(S.ENEMIES[type].armor) + '.' : '';
   const mark = type === 'astroturf' || S.ENEMIES[type].armor ? ' Mark helps.' : '';
-  return S.ENEMIES[type].name + ': ' + (ENEMY_TRAIT[type] || 'Standard wave foe.') + hidden + armor + mark + ' Counter: ' + (ENEMY_COUNTER[type] || 'Any tower') + '.';
+  return S.ENEMIES[type].name + ': ' + scaleDamageCopy(ENEMY_TRAIT[type] || 'Standard wave foe.') + hidden + armor + mark + ' Counter: ' + (ENEMY_COUNTER[type] || 'Any tower') + '.';
 }
 function showChipTip(type) {
   const tip = $('chipTip');
@@ -2196,11 +2215,11 @@ function upgradeDeltaText(t, path) {
   next.tiers[path]++;
   const after = S.towerStats(next);
   const bits = [];
-  if (after.dmg !== before.dmg) bits.push('Dmg ' + (before.dmg || 0) + ' → ' + (after.dmg || 0));
+  if (after.dmg !== before.dmg) bits.push('Dmg ' + dispDmg(before.dmg || 0) + ' → ' + dispDmg(after.dmg || 0));
   if (after.range !== before.range) bits.push('Range ' + before.range + ' → ' + after.range);
   if (after.cd && before.cd && after.cd !== before.cd) bits.push('Rate ' + before.cd + ' → ' + after.cd);
   if (after.markAmp && after.markAmp !== before.markAmp) bits.push('Mark ' + before.markAmp + '% → ' + after.markAmp + '%');
-  if (after.burn && after.burn !== before.burn) bits.push('Burn ' + before.burn + ' → ' + after.burn);
+  if (after.burn && after.burn !== before.burn) bits.push('Burn ' + dispDmg(before.burn) + ' → ' + dispDmg(after.burn));
   if (after.income && after.income !== before.income) bits.push('Focus ' + before.income + ' → ' + after.income);
   return bits.join(' · ');
 }

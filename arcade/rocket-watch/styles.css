@@ -1123,3 +1123,62 @@ html.embed.wide #play.move-mode .move-bar-text { text-align: center; font-size: 
     display: none;
   }
 }
+
+/* Exit label, short tower role blurbs, and a little more legroom in the mobile tower tray (Dec 26, 2026). */
+.tower-card .trole {
+  order: 1;
+  display: block;
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 600;
+  color: #CFE6EA;
+  white-space: nowrap;
+  overflow: visible;
+  max-width: none;
+  padding: 0 2px;
+}
+.tower-card .tcost { order: 2; }
+.dock .tower-card .trole { display: block; }
+.dock .tower-card .ttag { display: none; }
+
+@media (max-width: 899px) {
+  html:not(.embed) #play .dock {
+    padding: 1px 0 3px;
+  }
+  html:not(.embed) #play .dock .tower-card {
+    flex: 0 0 auto;
+    min-width: 84px;
+    min-height: 76px;
+    padding: 4px 6px 4px;
+    gap: 1px;
+  }
+  html:not(.embed) #play .dock .tower-card .ticon { width: 28px; height: 28px; }
+  html:not(.embed) #play .dock .tower-card .tname {
+    font-size: 10px;
+    line-height: 1.15;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+  html:not(.embed) #play .dock .tower-card .trole {
+    display: block;
+    font-size: 9.5px;
+    line-height: 1.2;
+  }
+  html:not(.embed) #play .dock .tower-card .tcost { font-size: 10.5px; line-height: 1.15; }
+}
+
+/* Touch and coarse pointers: never show the hover chip tip, so the first tap on a wave chip opens the enemy guide. */
+@media (hover: none), (pointer: coarse) {
+  .chip-tip { display: none; }
+}
+
+/* Shorter phones (for example 375x812): tighten the gaps around the tower tray so the taller blurb cards
+   do not push the map below full width. The cards themselves keep their extra legroom. */
+@media (max-width: 899px) and (max-height: 820px) {
+  html:not(.embed) #play .panel {
+    gap: 2px;
+    padding-top: 2px;
+    padding-bottom: calc(2px + env(safe-area-inset-bottom));
+  }
+}
