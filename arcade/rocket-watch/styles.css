@@ -630,3 +630,87 @@ html.embed.wide .keys { display: none; }
   .up-btn, .panel.inspecting .up-btn { min-height: 44px; }
   .panel.inspecting .ability, .panel.unlocking .ability { min-height: 44px; }
 }
+
+/* Dec 26 polish: tower tray touch scrolling, press-and-hold tower details, enemy details, tower combat stats. */
+/* Tower cards: let the browser own scrolling that starts on a card. Vertical pans scroll the embed panel,
+   sideways pans scroll the short-phone strip. Taps and press-and-hold still reach the pointer handlers. */
+.dock .tower-card {
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.dock .tower-card .ticon, .dock .tower-card span { pointer-events: none; }
+.dock .tower-card.holding { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(245,185,66,.55), 0 0 14px rgba(245,185,66,.3); }
+.dock .tower-card.held { border-color: var(--gold); }
+html.embed #play .panel { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+@media (max-width: 899px) and (max-height: 720px) {
+  html:not(.embed) #play .dock .tower-card { touch-action: pan-x; }
+}
+
+/* Combat stats row (placed tower inspector) and enemy stat chips */
+.stat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.stat-row.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stat-chip { min-width: 0; padding: 4px 4px 5px; border-radius: 9px; background: #0B2A33; border: 1px solid #2a5360; text-align: center; }
+.stat-chip b { display: block; font-family: 'Space Grotesk', sans-serif; font-size: 14px; line-height: 1.15; color: var(--t1); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat-chip span { display: block; font-size: 10px; line-height: 1.2; color: #C5D6DA; text-transform: uppercase; letter-spacing: .05em; }
+.stat-chip.dmg b { color: var(--gold); }
+
+/* Enemy details and dock tower details share the tower inspector look */
+.enemy-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.enemy-badge { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; border: 1px solid rgba(49,209,198,.45); color: var(--bright); background: rgba(19,169,166,.12); }
+.enemy-badge.boss { border-color: rgba(245,185,66,.6); color: var(--gold); background: rgba(245,185,66,.12); }
+.enemy-badge.threat { border-color: rgba(255,111,97,.55); color: #FFD2CD; background: rgba(255,111,97,.12); }
+#enemyIcon, #dockInfoIcon { width: 40px; height: 40px; flex: none; }
+.enemy-info .inspect-head .icon-btn, .dock-info .inspect-head .icon-btn { margin-left: auto; flex-shrink: 0; }
+.enemy-desc { margin: 0; font-size: 12px; line-height: 1.35; color: var(--t1); }
+.enemy-counters { display: grid; gap: 3px; }
+.counter-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.counter-list li { font-size: 12px; line-height: 1.3; color: #D6E4E8; padding-left: 12px; position: relative; }
+.counter-list li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 5px; height: 5px; border-radius: 50%; background: var(--bright); }
+.counter-list li b { color: var(--t1); }
+.enemy-browse { display: grid; grid-template-columns: 64px 1fr 64px; gap: 6px; align-items: center; }
+.enemy-nav { min-height: 36px; font-size: 12px; }
+.enemy-browse-label { text-align: center; font-size: 11px; color: #C5D6DA; }
+.dock-info-actions { display: grid; }
+.dock-info-actions .btn { min-height: 44px; }
+.dock-info-hint { margin: 0; text-align: center; }
+.dock-paths .path-desc { font-size: 11px; }
+
+/* Stacked mobile: enemy and dock details are bottom sheets like the tower inspector, capped so the board stays visible. */
+@media (max-width: 899px) {
+  html:not(.embed.wide) .panel.enemy-open #enemyInfo:not([hidden]),
+  html:not(.embed.wide) .panel.dockinfo #dockInfo:not([hidden]) {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 7;
+    max-height: 62vh;
+    max-height: 62dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 18px 18px 0 0;
+    border: 1px solid rgba(49,209,198,.5);
+    border-bottom: 0;
+    box-shadow: 0 -14px 40px rgba(0,0,0,.6), 0 -1px 0 rgba(49,209,198,.35);
+    padding: 8px 12px max(12px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .enemy-nav { min-height: 44px; }
+  .enemy-info .inspect-head .icon-btn, .dock-info .inspect-head .icon-btn { min-height: 44px; min-width: 60px; }
+  /* Keep the dock's space while a sheet is open, so the board does not resize. */
+  html:not(.embed.wide) .panel.dockinfo .dock { visibility: hidden; pointer-events: none; }
+}
+@media (min-width: 900px) {
+  .enemy-nav { min-height: 44px; }
+  .enemy-info .inspect-head .icon-btn, .dock-info .inspect-head .icon-btn { min-height: 44px; }
+}
+/* Desktop side panel: enemy and dock details scroll inside the panel instead of clipping. */
+@media (min-width: 900px) {
+  .panel.enemy-open, .panel.dockinfo { overflow-y: auto; }
+  .panel.enemy-open #enemyInfo, .panel.dockinfo #dockInfo { flex: none; overflow: visible; }
+}
+html.embed.wide .panel.enemy-open, html.embed.wide .panel.dockinfo { overflow-y: auto; }
+html.embed.wide .panel.enemy-open #enemyInfo, html.embed.wide .panel.dockinfo #dockInfo { flex: none; overflow: visible; }

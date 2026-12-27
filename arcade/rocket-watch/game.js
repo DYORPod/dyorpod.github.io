@@ -123,6 +123,9 @@ let toastTimer = 0;
 let savedPillTimer = 0;
 let autoStartAt = -1;
 let recycleArm = -1;
+let enemySelId = 0;        // live enemy selected on the board (0 = none)
+let enemyInfoType = null;    // enemy type shown in the enemy details sheet
+let dockInfoType = null;     // dock tower shown by press-and-hold details
 let chipTipTimer = 0;
 let lastCleared = 0;
 let runBest = 0;
@@ -590,6 +593,7 @@ function beginPlay() {
   screen = 'play';
   $('title').hidden = true; $('play').hidden = false; $('overlay').hidden = true;
   paused = false; selectedType = null; ghostPad = -1; inspectPad = -1; unlockPad = -1; movingPad = -1; drag = null;
+  enemySelId = 0; enemyInfoType = null; dockInfoType = null;
   particles = []; floats = []; rings = []; acc = 0; lastTs = 0; lostShown = false;
   towerVis = {}; visClock = 0; lastVisTs = 0;
   lastCleared = g.wavesCleared;
@@ -631,6 +635,28 @@ function bossName(w) {
   return 'Boss incoming';
 }
 
+// Floating damage numbers: capped pool, merged per enemy, throttled so 3x splash and chain waves stay light.
+const DMG_NUM_CAP = 14;
+const DMG_COLOR = { hit: '#F4FBFC', crit: '#F5B942', mark: '#FCA5A5', burn: '#FB923C' };
+function pushDamageNumber(e) {
+  if (!(e.d > 0)) return;
+  const live = floats.filter((f) => f.dmg);
+  const same = live.find((f) => f.eid === e.id && f.life > 24);
+  if (same) {
+    same.d += e.d;
+    same.text = String(same.d);
+    if (e.kind === 'crit' || (e.kind === 'mark' && same.kind === 'hit')) { same.kind = e.kind; same.c = DMG_COLOR[e.kind]; same.big = e.kind === 'crit'; }
+    same.life = Math.max(same.life, 40);
+    return;
+  }
+  if (live.length >= DMG_NUM_CAP) {
+    if (e.kind !== 'crit' && !e.kill) return;
+    const idx = floats.findIndex((f) => f.dmg);
+    if (idx >= 0) floats.splice(idx, 1);
+  }
+  floats.push({ x: Math.max(12, Math.min(S.WORLD_W - 12, e.x)), y: e.y - 12, text: String(e.d), life: e.kind === 'crit' ? 54 : 44, c: DMG_COLOR[e.kind] || DMG_COLOR.hit, dmg: true, eid: e.id, d: e.d, kind: e.kind, big: e.kind === 'crit' });
+}
+
 // ---------- Events to effects ----------
 function drainEvents() {
   const evs = g.events; g.events = [];
@@ -654,6 +680,8 @@ function drainEvents() {
         const sp = 0.7 + Math.random() * 1.4;
         particles.push({ x: e.x / S.FP, y: e.y / S.FP, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 10, max: 10, c: i % 2 ? '#FFFFFF' : col, spark: true });
       }
+    } else if (e.k === 'dmg') {
+      pushDamageNumber(e);
     } else if (e.k === 'leak') {
       audio.leak(); shake = reduceMotion ? 0 : 6;
     } else if (e.k === 'note') {
@@ -845,7 +873,7 @@ function confirmLeave() {
 let hudCache = '';
 function syncHud(force) {
   if (!g) return;
-  const key = [g.lives, g.focus, g.wave, g.score, g.phase, speed, paused, autoWave, audio.enabled, selectedType, ghostPad, inspectPad, unlockPad, g.towers.length, g.towers.map((t) => t.tiers.join('') + t.spent + (t.oc || 0)).join(','), g.endless, g.padsUnlocked, g.abilityCd.orbital, g.abilityCd.emp, g.abilityCd.repair, g.enemies.length].join('|');
+  const key = [g.lives, g.focus, g.wave, g.score, g.phase, speed, paused, autoWave, audio.enabled, selectedType, ghostPad, inspectPad, unlockPad, g.towers.length, g.towers.map((t) => t.tiers.join('') + t.spent + (t.oc || 0)).join(','), g.endless, g.padsUnlocked, g.abilityCd.orbital, g.abilityCd.emp, g.abilityCd.repair, g.enemies.length, enemySelId, enemyInfoType, dockInfoType, inspectPad >= 0 ? ((S.padTower(g, inspectPad) || {}).dmg || 0) + '/' + ((S.padTower(g, inspectPad) || {}).hits || 0) + '/' + ((S.padTower(g, inspectPad) || {}).kills || 0) : '', enemySelId ? ((selectedEnemy() || {}).hp || 0) : ''].join('|');
   if (!force && key === hudCache) return;
   hudCache = key;
   $('hudLives').textContent = g.lives;
@@ -871,6 +899,8 @@ function syncHud(force) {
   syncWaveCard();
   syncPlaceBar();
   syncInspect();
+  syncEnemyInfo();
+  syncDockInfo();
   syncUnlockBar();
   syncAbilities();
 }
@@ -897,7 +927,7 @@ function syncWaveCard() {
       const s = document.createElement('span'); s.textContent = merged[type] + ' ' + S.ENEMIES[type].name + (S.ENEMIES[type].hidden ? ' · hidden' : ''); chip.appendChild(s);
       chip.title = enemyTipText(type);
       chip.setAttribute('aria-label', chip.title);
-      chip.addEventListener('click', () => showChipTip(type));
+      chip.addEventListener('click', () => openEnemyType(type));
       chip.addEventListener('mouseenter', () => showChipTip(type));
       chip.addEventListener('focus', () => showChipTip(type));
       prev.appendChild(chip);
@@ -953,6 +983,7 @@ function syncInspect() {
   const def = S.TOWERS[t.type];
   $('inspectName').textContent = def.name;
   drawTowerIcon($('inspectIcon'), t.type);
+  fillStatRow($('inspectStats'), [['Damage', fmtCompact(t.dmg || 0), 'dmg'], ['Hits', fmtCompact(t.hits || 0)], ['Kills', fmtCompact(t.kills || 0)]]);
   for (let p = 0; p < 2; p++) {
     const path = def.paths[p];
     const tier = t.tiers[p];
@@ -1012,6 +1043,155 @@ function syncInspect() {
     ocBtn.classList.toggle('can', oc.ok);
   }
 }
+
+
+// ---------- Enemy details and dock tower details (Dec 26 polish) ----------
+// Every line below is taken from sim.js behavior. Counters name towers and the upgrade that matters.
+const ENEMY_INFO = {
+  whisper: { badge: 'Layer', desc: 'The smallest leftover layer. One hit pops it.', counters: [['Any tower', 'it has 1 layer and no armor']] },
+  rumor: { badge: 'Splits', desc: 'Pops into 2 Whispers.', counters: [['Primary Source', 'splash catches the Whispers it leaves'], ['Signal Arc', 'chain hits several leftovers at once']] },
+  noise: { badge: 'Splits', desc: 'Pops into 2 Rumors, which each split into 2 Whispers.', counters: [['Primary Source', 'splash clears the layers it leaves behind'], ['Signal Arc', 'chain jumps between the split layers']] },
+  fud: { badge: 'Layers', desc: 'Slow cloud with 3 layers and no armor.', counters: [['Signal Arc', 'Cloud Breaker adds heavy shock damage to FUD Clouds'], ['Fact Check', 'cheap rapid hits chew through its layers']] },
+  spam: { badge: 'Fast', desc: 'Fast sprinter with 1 layer.', counters: [['Community Note', 'slow gives other towers more time to hit it'], ['Primary Source', 'splash catches fast packs']] },
+  headline: { badge: 'Armor 2', desc: 'Armor 2 blocks 2 damage from each hit that does not pierce.', counters: [['Primary Source', 'splash pierces armor'], ['Correction Notice', 'shots pierce armor and burn ignores armor'], ['Source Verifier', 'rail shots pierce armor'], ['Red Flag Desk', 'Armor Strip removes 1 armor while marked']] },
+  echo: { badge: 'Support', desc: 'Speeds up nearby enemies by 40 percent while they stay close.', counters: [['Focus fire', 'set targeting to Strong or take the Echo out first'], ['Source Verifier', 'long range, high damage shots']] },
+  deepfake: { badge: 'Hidden', desc: 'Hidden. Towers can only target it if they see hidden enemies.', counters: [['Community Note', 'sees hidden from the start'], ['Source Verifier', 'sees hidden from the start'], ['Fact Check', 'sees hidden after Long Lens or Lightning Desk'], ['Red Flag Desk', 'sees hidden after Expose']] },
+  botnet: { badge: 'Swarm', desc: 'Fast swarm. Moves faster in packs, and nearby bots speed up when one dies.', counters: [['Primary Source', 'splash hits the whole pack'], ['Signal Arc', 'chain jumps between bots'], ['Community Note', 'slow offsets the swarm speed boosts']] },
+  astroturf: { badge: 'Shield', desc: 'Shields itself and enemies close to it, cutting damage to 60 percent until it is marked.', counters: [['Red Flag Desk', 'a mark drops the shield'], ['Source Verifier', 'Shield Shred ignores the shield']] },
+  ragebait: { badge: 'Enrages', desc: 'Enrages below half HP and moves 45 percent faster.', counters: [['Source Verifier', 'big hits finish it before it sprints'], ['Community Note', 'slow and freeze hold it back'], ['Red Flag Desk', 'marked enemies take more damage']] },
+  firewall: { badge: 'Armor 5', desc: 'Heavy armor. Armor 5 blocks 5 damage from each hit that does not pierce.', counters: [['Correction Notice', 'burn ignores armor, and Armor Melt removes 1 armor'], ['Red Flag Desk', 'Armor Strip removes armor while marked'], ['Primary Source', 'splash pierces armor'], ['Source Verifier', 'rail shots pierce armor']] },
+  copycat: { badge: 'Splits', desc: 'Splits into 2 fast Copycat Decoys when popped.', counters: [['Primary Source', 'splash catches the decoys'], ['Signal Arc', 'chain jumps to the decoys'], ['Community Note', 'slow keeps fast decoys in range']] },
+  copydecoy: { badge: 'Fast', desc: 'Fast decoy left behind by a Copycat.', counters: [['Primary Source', 'splash catches fast decoys'], ['Community Note', 'slow keeps them in range']] },
+  drumbeat: { badge: 'Boss', desc: 'Boss. Periodically speeds up enemies near it on the track by 40 percent.', counters: [['Source Verifier', 'Boss Sight and Final Check add boss damage'], ['Red Flag Desk', 'marked enemies take more damage'], ['Strike', 'the Strike ability deals heavy boss damage']] },
+  echochamber: { badge: 'Boss', desc: 'Boss. Periodically spawns 3 Echoes behind it.', counters: [['Primary Source', 'splash clears the Echoes'], ['Signal Arc', 'chain clears the Echoes'], ['Source Verifier', 'boss damage upgrades']] },
+  juggernaut: { badge: 'Boss', desc: 'Boss with armor 3. Periodically spawns 3 hidden Deepfakes behind it.', counters: [['Correction Notice', 'burn ignores armor'], ['Source Verifier', 'pierces armor and adds boss damage'], ['Community Note', 'sees the hidden Deepfakes it spawns']] },
+  blackout: { badge: 'Boss', desc: 'Final boss with armor 3. Periodically jams the nearest tower for a short time and drops fast Spam Bots near the end of the track.', counters: [['Correction Notice', 'burn ignores armor'], ['Source Verifier', 'pierces armor and adds boss damage'], ['Spread out towers', 'one jam then cannot silence the whole defense']] },
+};
+const ENEMY_ORDER = ['noise', 'rumor', 'whisper', 'fud', 'spam', 'headline', 'echo', 'deepfake', 'botnet', 'astroturf', 'ragebait', 'firewall', 'copycat', 'copydecoy', 'drumbeat', 'echochamber', 'juggernaut', 'blackout'];
+
+function fmtCompact(n) {
+  n = Math.max(0, Math.floor(n || 0));
+  if (n < 10000) return n.toLocaleString('en-US');
+  if (n < 1000000) return (n / 1000).toFixed(n < 100000 ? 1 : 0).replace(/\.0$/, '') + 'k';
+  return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+}
+function fillStatRow(el, items) {
+  el.textContent = '';
+  el.classList.toggle('four', items.length === 4);
+  for (const [label, value, cls] of items) {
+    const chip = document.createElement('div'); chip.className = 'stat-chip' + (cls ? ' ' + cls : '');
+    const b = document.createElement('b'); b.textContent = value;
+    const sp = document.createElement('span'); sp.textContent = label;
+    chip.appendChild(b); chip.appendChild(sp); el.appendChild(chip);
+  }
+}
+function selectedEnemy() {
+  if (!g || !enemySelId) return null;
+  return g.enemies.find((e) => e.id === enemySelId && !e.dead) || null;
+}
+function openEnemyType(type) {
+  if (!S.ENEMIES[type]) return;
+  enemySelId = 0; enemyInfoType = type; dockInfoType = null;
+  inspectPad = -1; unlockPad = -1; movingPad = -1;
+  syncHud(true);
+}
+function cycleEnemy(dir) {
+  const i = ENEMY_ORDER.indexOf(enemyInfoType);
+  const n = ENEMY_ORDER.length;
+  enemyInfoType = ENEMY_ORDER[((i < 0 ? 0 : i) + dir + n) % n];
+  enemySelId = 0;
+  syncHud(true);
+}
+function syncEnemyInfo() {
+  const box = $('enemyInfo');
+  const panel = $('panel');
+  if (!enemyInfoType || !g) { box.hidden = true; panel.classList.remove('enemy-open'); return; }
+  let live = selectedEnemy();
+  if (enemySelId && !live) { enemySelId = 0; enemyInfoType = null; box.hidden = true; panel.classList.remove('enemy-open'); return; }
+  const type = live ? live.type : enemyInfoType;
+  const def = S.ENEMIES[type];
+  const info = ENEMY_INFO[type] || { badge: 'Foe', desc: 'Standard wave foe.', counters: [] };
+  box.hidden = false; panel.classList.add('enemy-open');
+  $('enemyName').textContent = def.name;
+  const badge = $('enemyBadge');
+  badge.textContent = info.badge;
+  badge.classList.toggle('boss', !!def.boss);
+  badge.classList.toggle('threat', !def.boss && !!(def.armor || def.hidden || def.shield));
+  drawEnemyIcon($('enemyIcon'), type);
+  const wave = Math.max(1, g.wave || 1);
+  if (live) {
+    const bits = ['On the field'];
+    if (live.shielded) bits.push('Shielded');
+    if (live.mark > 0) bits.push('Marked');
+    if (live.burn > 0) bits.push('Burning');
+    if (live.enraged) bits.push('Enraged');
+    if (live.frozen > 0) bits.push('Frozen');
+    else if (live.slow > 0) bits.push('Slowed');
+    $('enemyState').textContent = bits.join(' · ');
+    const spd = Math.round((def.speed * (live.spd || 100)) / 100);
+    fillStatRow($('enemyStats'), [['HP', fmtCompact(Math.max(0, live.hp)) + '/' + fmtCompact(live.maxHp)], ['Speed', String(spd)], ['Reward', '+' + S.killReward(wave, type)], ['Leaks', String(leakText(type))]]);
+  } else {
+    $('enemyState').textContent = 'Enemy guide';
+    fillStatRow($('enemyStats'), [['HP', fmtCompact(S.hpScale(wave, type))], ['Speed', String(def.speed)], ['Reward', '+' + S.killReward(wave, type)], ['Leaks', String(leakText(type))]]);
+  }
+  $('enemyDesc').textContent = info.desc;
+  const ul = $('enemyCounters'); ul.textContent = '';
+  for (const [who, why] of info.counters) {
+    const li = document.createElement('li');
+    const b = document.createElement('b'); b.textContent = who;
+    li.appendChild(b); li.appendChild(document.createTextNode(': ' + why));
+    ul.appendChild(li);
+  }
+  const idx = ENEMY_ORDER.indexOf(type);
+  $('enemyBrowseLabel').textContent = live ? 'Tap Prev or Next to browse all enemies' : 'Enemy ' + (idx + 1) + ' of ' + ENEMY_ORDER.length;
+}
+function leakText(type) {
+  const d = S.ENEMIES[type];
+  return d.leak;
+}
+function drawEnemyIcon(cv, type) {
+  const c = cv.getContext('2d');
+  c.clearRect(0, 0, cv.width, cv.height);
+  drawEnemyShape(c, type, cv.width / 2, cv.height / 2, 1.5, 0);
+}
+function openDockInfo(type) {
+  if (!S.TOWERS[type]) return;
+  dockInfoType = type;
+  enemySelId = 0; enemyInfoType = null;
+  inspectPad = -1; unlockPad = -1; movingPad = -1; selectedType = null; ghostPad = -1;
+  audio.click();
+  syncHud(true);
+}
+function syncDockInfo() {
+  const box = $('dockInfo');
+  const panel = $('panel');
+  if (!dockInfoType) { box.hidden = true; panel.classList.remove('dockinfo'); document.querySelectorAll('.tower-card.held').forEach((c) => c.classList.remove('held')); return; }
+  const def = S.TOWERS[dockInfoType];
+  box.hidden = false; panel.classList.add('dockinfo');
+  document.querySelectorAll('.tower-card').forEach((c) => c.classList.toggle('held', c.dataset.tower === dockInfoType));
+  $('dockInfoName').textContent = def.name;
+  const see = SEES_HIDDEN[dockInfoType];
+  $('dockInfoRole').textContent = def.role + (see ? ' · ' + see : '');
+  drawTowerIcon($('dockInfoIcon'), dockInfoType);
+  const st = def.base;
+  const stats = [['Cost', String(def.cost)]];
+  if (st.dmg) stats.push(['Damage', String(st.dmg)]);
+  if (st.income) stats.push(['Focus', '+' + st.income]);
+  stats.push(['Range', String(st.range)]);
+  fillStatRow($('dockInfoStats'), stats);
+  for (let p = 0; p < 2; p++) {
+    $('dockPath' + p).textContent = (p === 0 ? 'A · ' : 'B · ') + def.paths[p].name;
+    $('dockPathDesc' + p).textContent = def.paths[p].tiers.map((x) => x.name).join(', ');
+  }
+  const sel = $('btnDockInfoSelect');
+  sel.disabled = g.focus < def.cost;
+  sel.textContent = g.focus < def.cost ? 'Need ' + def.cost + ' Focus' : 'Select to Place';
+}
+$('btnCloseEnemy').addEventListener('click', () => { enemySelId = 0; enemyInfoType = null; syncHud(true); });
+$('btnEnemyPrev').addEventListener('click', () => cycleEnemy(-1));
+$('btnEnemyNext').addEventListener('click', () => cycleEnemy(1));
+$('btnCloseDockInfo').addEventListener('click', () => { dockInfoType = null; syncHud(true); });
+$('btnDockInfoSelect').addEventListener('click', () => { const t = dockInfoType; dockInfoType = null; if (t) selectTower(t); syncHud(true); });
 
 function syncUnlockBar() {
   const bar = $('unlockBar');
@@ -1763,6 +1943,20 @@ function render(ts) {
       ctx.fillStyle = COL.pink; ctx.fillRect(ex - w / 2, yy, (w * Math.max(0, e.hp)) / e.maxHp, 2.5);
     }
   }
+  const selFoe = selectedEnemy();
+  if (selFoe) {
+    const [sx, sy] = fitSpriteOnBoard(...S.enemyXY(selFoe), enemyDrawSize(selFoe.type, 1));
+    const rr = Math.max(14, enemyDrawSize(selFoe.type, 1) * 0.62 + 5);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(245,185,66,.95)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(sx, sy, rr, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 2;
+    for (let q = 0; q < 4; q++) {
+      const a = Math.PI / 4 + q * Math.PI / 2;
+      ctx.beginPath(); ctx.moveTo(sx + Math.cos(a) * (rr + 2), sy + Math.sin(a) * (rr + 2)); ctx.lineTo(sx + Math.cos(a) * (rr + 7), sy + Math.sin(a) * (rr + 7)); ctx.stroke();
+    }
+    ctx.restore();
+  }
   // boss health bars drawn above everything on the board so swarms never hide them
   for (const e of bossBars) {
     const def = S.ENEMIES[e.type];
@@ -1887,7 +2081,7 @@ function render(ts) {
   ctx.globalAlpha = 1;
   for (const f of floats) {
     ctx.globalAlpha = Math.min(1, f.life / 10);
-    ctx.font = (f.big ? '700 16px ' : '700 10px ') + '"Space Grotesk", sans-serif';
+    ctx.font = (f.big ? '700 16px ' : f.dmg ? '800 13px ' : '700 10px ') + '"Space Grotesk", sans-serif';
     ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(4,15,20,.8)';
     ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.c; ctx.fillText(f.text, f.x, f.y);
   }
@@ -2007,6 +2201,7 @@ canvas.addEventListener('pointerdown', (ev) => {
   const [wx, wy] = toWorld(ev);
   const pad = nearestPad(wx, wy, PAD_TOL);
   hoverPad = pad;
+  closeInfoSheets();
   if (movingPad >= 0) {
     if (pad >= 0 && pad !== movingPad && S.canMove(g, movingPad, pad).ok && act({ op: 'move', pad: movingPad, path: pad })) {
       inspectPad = pad; movingPad = -1;
@@ -2027,28 +2222,89 @@ canvas.addEventListener('pointerdown', (ev) => {
   }
   if (pad >= 0 && !S.padOpen(g, pad)) { unlockPad = unlockPad === pad ? -1 : pad; inspectPad = -1; selectedType = null; syncHud(true); return; }
   if (pad >= 0 && S.padTower(g, pad)) { inspectPad = pad; unlockPad = -1; syncHud(true); return; }
+  const foe = nearestEnemy(wx, wy, ev.pointerType === 'mouse' ? 14 : 24);
+  if (foe) { inspectPad = -1; unlockPad = -1; movingPad = -1; enemySelId = foe.id; enemyInfoType = foe.type; syncHud(true); return; }
+  enemySelId = 0; enemyInfoType = null;
   if (inspectPad >= 0 || unlockPad >= 0) { inspectPad = -1; unlockPad = -1; movingPad = -1; syncHud(true); }
+  syncHud(true);
 });
 
-// Drag from dock
+// Generous tap radius in CSS pixels so a moving enemy is easy to pick on a 375px phone.
+function nearestEnemy(wx, wy, pxRadius) {
+  const r = canvas.getBoundingClientRect();
+  const scale = r.width / S.WORLD_W || 1;
+  let best = null, bd = Infinity;
+  for (const e of g.enemies) {
+    if (e.dead) continue;
+    const [ex, ey] = S.enemyXY(e);
+    const d = Math.hypot(ex - wx, ey - wy);
+    const reach = Math.max(pxRadius, (S.ENEMIES[e.type].r || 10) * 1.18 + 6);
+    if (d * scale <= reach && d < bd) { best = e; bd = d; }
+  }
+  return best;
+}
+function closeInfoSheets() {
+  enemySelId = 0; enemyInfoType = null; dockInfoType = null;
+}
+
+// Drag from dock. Touch: a tap selects, a press and hold opens tower details, and a swipe scrolls the tray.
+// Mouse: unchanged drag-to-place.
+const HOLD_MS = 420;        // stationary hold that opens tower details
+const HOLD_SLOP = 11;      // px of finger jitter allowed before the hold is treated as a scroll or drag
+const SCROLL_SLOP = 8;     // px of movement that counts as a drag for mouse placement
+let holdTimer = 0;
+let suppressDockClick = false;
+function cancelHold(d) {
+  if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; }
+  if (d && d.card) d.card.classList.remove('holding');
+}
 document.querySelectorAll('.tower-card').forEach((b) => {
   b.addEventListener('pointerdown', (ev) => {
     if (screen !== 'play' || !g) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     audio.unlock();
-    drag = { type: b.dataset.tower, pointerId: ev.pointerId, sx: 0, sy: 0, wx: -100, wy: -100, moved: false, touch: ev.pointerType !== 'mouse', x0: ev.clientX, y0: ev.clientY };
+    const touch = ev.pointerType !== 'mouse';
+    drag = { type: b.dataset.tower, pointerId: ev.pointerId, sx: 0, sy: 0, wx: -100, wy: -100, moved: false, touch, x0: ev.clientX, y0: ev.clientY, card: b, held: false, scroll: false };
+    suppressDockClick = false;
+    if (touch) {
+      // No pointer capture on touch: capturing can keep iOS from handing the gesture to the scroller.
+      b.classList.add('holding');
+      const d = drag;
+      holdTimer = setTimeout(() => {
+        holdTimer = 0;
+        if (drag !== d || d.moved || d.scroll) return;
+        d.held = true;
+        b.classList.remove('holding');
+        openDockInfo(d.type);
+      }, HOLD_MS);
+      return;
+    }
     try { b.setPointerCapture(ev.pointerId); } catch (e) {}
   });
   b.addEventListener('pointermove', (ev) => {
     if (!drag || drag.pointerId !== ev.pointerId) return;
-    if (Math.abs(ev.clientX - drag.x0) + Math.abs(ev.clientY - drag.y0) > 8) drag.moved = true;
+    const dist = Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0);
+    if (drag.touch) {
+      if (dist > HOLD_SLOP && !drag.held) { drag.scroll = true; drag.moved = true; cancelHold(drag); }
+      return;
+    }
+    if (Math.abs(ev.clientX - drag.x0) + Math.abs(ev.clientY - drag.y0) > SCROLL_SLOP) drag.moved = true;
     const r = canvas.getBoundingClientRect();
     drag.wx = (ev.clientX - r.left) * S.WORLD_W / r.width;
     drag.wy = (ev.clientY - r.top) * S.WORLD_H / r.height;
   });
   const end = (ev) => {
-    if (!drag || drag.pointerId !== ev.pointerId) return;
+    if (!drag || drag.pointerId !== ev.pointerId) return null;
     const d = drag; drag = null;
-    if (!d.moved) { selectTower(d.type); return; }
+    cancelHold(d);
+    if (d.touch) {
+      // A hold already opened details, and a swipe was a scroll: neither selects or places.
+      if (d.held || d.scroll || d.moved) { suppressDockClick = true; return d; }
+      closeInfoSheets();
+      selectTower(d.type);
+      return d;
+    }
+    if (!d.moved) { closeInfoSheets(); selectTower(d.type); return d; }
     const off = d.touch ? 56 : 0;
     const pad = nearestPad(d.wx, d.wy - off, PAD_TOL);
     selectedType = d.type; inspectPad = -1;
@@ -2058,16 +2314,38 @@ document.querySelectorAll('.tower-card').forEach((b) => {
       if (v.ok && act({ op: 'place', pad, type: d.type })) { selectedType = null; ghostPad = -1; }
     } else { selectedType = null; ghostPad = -1; }
     syncHud(true);
+    return d;
   };
   b.addEventListener('pointerup', (ev) => {
-    const tapSelect = !!drag && drag.pointerId === ev.pointerId && !drag.moved && drag.touch;
-    end(ev);
+    const wasTap = !!drag && drag.pointerId === ev.pointerId && !drag.moved && !drag.held && !drag.scroll && drag.touch;
+    const d = end(ev);
+    if (!d) return;
     // Touch taps also send a compatibility click a few ms later. Selecting hides the dock, so that
     // click can land on Cancel or Pause underneath. Swallow only that one click, near the tap point.
-    if (tapSelect && selectedType) armTapGhostGuard(ev.clientX, ev.clientY);
+    if (wasTap && selectedType) armTapGhostGuard(ev.clientX, ev.clientY);
+    if (d.touch && (d.held || d.scroll)) armTapGhostGuard(ev.clientX, ev.clientY);
   });
-  b.addEventListener('pointercancel', () => { drag = null; });
+  const cancel = (ev) => {
+    if (!drag || (ev && drag.pointerId !== ev.pointerId)) return;
+    // iOS sends pointercancel once it starts scrolling the tray. Drop the hold and never select.
+    cancelHold(drag);
+    if (drag.touch) suppressDockClick = true;
+    drag = null;
+  };
+  b.addEventListener('pointercancel', cancel);
+  b.addEventListener('lostpointercapture', (ev) => { if (drag && drag.touch && drag.pointerId === ev.pointerId) cancel(ev); });
+  // Keyboard and assistive activation arrive as click with detail 0.
+  b.addEventListener('click', (ev) => {
+    if (ev.detail !== 0) return;
+    if (screen !== 'play' || !g) return;
+    closeInfoSheets();
+    selectTower(b.dataset.tower);
+  });
 });
+// The tray scrolling (or the page) cancels any pending hold.
+$('dock').addEventListener('scroll', () => { if (drag && drag.touch) { drag.scroll = true; cancelHold(drag); } }, { passive: true });
+// iOS Safari can still raise its own long-press callout on a held card; block it on the dock only.
+$('dock').addEventListener('contextmenu', (ev) => ev.preventDefault());
 
 // Ghost-click guard for touch tap-to-select. Cleared by the swallowed click, by the next real
 // pointerdown (so a quick follow-up tap on Cancel, Place or a pad still works), or after 400 ms.
@@ -2164,6 +2442,7 @@ window.addEventListener('keydown', (ev) => {
       if (paused) { paused = false; hideOverlay(); syncHud(true); }
       return;
     }
+    if (enemyInfoType || dockInfoType) { closeInfoSheets(); syncHud(true); return; }
     if (selectedType || inspectPad >= 0 || unlockPad >= 0 || movingPad >= 0 || drag) {
       selectedType = null; ghostPad = -1; inspectPad = -1; unlockPad = -1; movingPad = -1; drag = null; recycleArm = -1; syncHud(true);
       return;
