@@ -960,7 +960,7 @@ html.embed.wide #play.move-mode .move-bar-text { text-align: center; font-size: 
     max-height: 38dvh;
     padding: 5px 10px max(8px, env(safe-area-inset-bottom));
     gap: 4px;
-    background: rgba(6, 22, 30, 0.97);
+    background: #06161E; /* solid opaque: no dock bleed-through behind the drawer */
   }
   html:not(.embed.wide) .panel.inspecting #inspect .inspect-head {
     gap: 7px;
@@ -1051,7 +1051,7 @@ html.embed.wide #play.move-mode .move-bar-text { text-align: center; font-size: 
     max-height: 36dvh;
     padding: 6px 10px max(8px, env(safe-area-inset-bottom));
     gap: 4px;
-    background: rgba(6, 22, 30, 0.97);
+    background: #06161E; /* solid opaque: no dock bleed-through behind the drawer */
   }
   html:not(.embed.wide) .panel.enemy-open #enemyInfo #enemyIcon {
     width: 30px;
@@ -1106,7 +1106,7 @@ html.embed.wide #play.move-mode .move-bar-text { text-align: center; font-size: 
     max-height: 36dvh;
     padding: 6px 10px max(8px, env(safe-area-inset-bottom));
     gap: 5px;
-    background: rgba(6, 22, 30, 0.97);
+    background: #06161E; /* solid opaque: no dock bleed-through behind the drawer */
   }
   html:not(.embed.wide) .panel.dockinfo #dockInfo #dockInfoIcon {
     width: 30px;
