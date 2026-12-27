@@ -752,3 +752,374 @@ html.embed.wide #play.move-mode .move-bar-text { text-align: center; font-size: 
 /* Move mode can make the stage taller than the board's aspect allows. Size the canvas from its own
    bitmap (set by resize() to the fitted board size) and cap it to the stage, so it never stretches. */
 #play.move-mode #board { height: auto; width: auto; max-width: 100%; max-height: 100%; }
+
+
+/* ==========================================================================
+   Dec 26 Mobile-Native Rework (Petey: portrait-first map, drag-to-place, compact inspectors)
+   ========================================================================== */
+.dock-utility { display: contents; }
+.tower-card.dragging {
+  border-color: var(--bright);
+  box-shadow: 0 0 0 2px rgba(49,209,198,.65), 0 0 16px rgba(49,209,198,.38);
+  transform: translateY(-2px);
+}
+#play.dragging-tower .dock { overflow-x: hidden; }
+
+/* Desktop: tighten top HUD slightly so the map gets even more vertical breathing room */
+@media (min-width: 900px) {
+  .hud { padding: 4px 14px; min-height: 48px; }
+  .dock-utility { display: contents; }
+}
+
+/* Portrait-first standalone mobile layout (all phones <= 899px):
+   Maximize the playable map edge-to-edge (~70%+ viewport height) with slim single-line HUD,
+   single-row horizontally scrollable tower tray (with upward drag-to-place), and compact 1-row utility bar. */
+@media (max-width: 899px) {
+  html:not(.embed) #play {
+    height: 100dvh;
+    overflow: hidden;
+  }
+  html:not(.embed) #play .hud {
+    min-height: 44px;
+    padding: calc(2px + env(safe-area-inset-top)) 6px 2px;
+    gap: 4px;
+  }
+  html:not(.embed) #play .hud .stat {
+    font-size: 13px;
+    padding: 3px 5px;
+    gap: 3px;
+  }
+  html:not(.embed) #play .hud .icon-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+
+  /* Playable map takes ALL remaining height and fills the phone width cleanly */
+  html:not(.embed) #play .stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    padding: 0;
+  }
+  html:not(.embed) #play #board {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: 360 / 560;
+    border-radius: 6px;
+  }
+
+  /* Compact bottom control dock (~168px total) */
+  html:not(.embed) #play .panel {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+    overflow: visible;
+  }
+
+  /* Row 1: ultra-compact Wave bar (chips on left, Start Wave button on right) */
+  html:not(.embed) #play .wave-card {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 1px 6px;
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+  html:not(.embed) #play .wave-card-head {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 12px;
+    line-height: 1.15;
+    min-width: 0;
+  }
+  html:not(.embed) #play .wave-card .preview {
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 4px;
+    scrollbar-width: none;
+    min-width: 0;
+  }
+  html:not(.embed) #play .wave-card .preview::-webkit-scrollbar { display: none; }
+  html:not(.embed) #play .wave-card .preview .chip {
+    flex: none;
+    padding: 1px 6px;
+    font-size: 10.5px;
+    min-height: 22px;
+  }
+  html:not(.embed) #play .wave-card .start-btn {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  /* Row 2: single-row horizontal swipe tower tray (sideways swipe scrolls, upward drag places) */
+  html:not(.embed) #play .dock {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 5px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: none;
+    touch-action: pan-x;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    padding: 1px 0 3px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(49,209,198,.65) rgba(32,64,74,.5);
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 26px), rgba(0,0,0,.18) 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 26px), rgba(0,0,0,.18) 100%);
+  }
+  html:not(.embed) #play .dock .tower-card {
+    flex: 0 0 74px;
+    scroll-snap-align: start;
+    min-height: 62px;
+    padding: 3px 3px 4px;
+    gap: 1px;
+    touch-action: pan-x;
+  }
+  html:not(.embed) #play .dock .tower-card .ticon { width: 28px; height: 28px; }
+  html:not(.embed) #play .dock .tower-card .tname {
+    font-size: 9.5px;
+    line-height: 1.1;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  html:not(.embed) #play .dock .tower-card .tcost { font-size: 10px; line-height: 1.15; }
+  html:not(.embed) #play .dock .tower-card .ttag { display: none; }
+  html:not(.embed) #play .dock::-webkit-scrollbar { height: 3px; }
+  html:not(.embed) #play .dock::-webkit-scrollbar-track { background: rgba(32,64,74,.5); border-radius: 999px; }
+  html:not(.embed) #play .dock::-webkit-scrollbar-thumb { background: rgba(49,209,198,.65); border-radius: 999px; }
+  html:not(.embed) #play .panel.placing .dock,
+  html:not(.embed) #play .panel.unlocking .dock { display: none; }
+  html:not(.embed) #play .panel.inspecting .dock { display: flex; visibility: visible; pointer-events: auto; }
+
+  /* Row 3: combined single-row utility bar (3 abilities + Speed / Pause / Auto = 6 buttons >= 44px tall) */
+  html:not(.embed) #play .dock-utility {
+    display: grid;
+    grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
+    gap: 4px;
+    align-items: stretch;
+  }
+  html:not(.embed) #play .ability-bar {
+    padding: 0;
+    gap: 3px;
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+  html:not(.embed) #play .ability {
+    min-height: 44px;
+    min-width: 0;
+    padding: 2px 2px;
+    border-radius: 8px;
+  }
+  html:not(.embed) #play .ability .ab-name { font-size: 11px; line-height: 1.1; }
+  html:not(.embed) #play .ability .ab-meta { font-size: 8.5px; line-height: 1.1; white-space: nowrap; }
+  html:not(.embed) #play .controls {
+    display: grid;
+    grid-template-columns: 0.68fr 1fr 1.05fr;
+    gap: 3px;
+  }
+  html:not(.embed) #play .controls .ctl {
+    min-height: 44px;
+    min-width: 0;
+    padding: 2px 3px;
+    font-size: 11px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+  html:not(.embed) #play .place-bar,
+  html:not(.embed) #play .unlock-bar {
+    padding: 4px 6px;
+    gap: 6px;
+  }
+  html:not(.embed) #play .keys { display: none; }
+
+  /* Compact, non-blocking bottom drawers for Tower Inspector, Enemy Inspector, and Dock Details.
+     Kept compact (~25-30% of viewport height) so the battlefield stays visible and playable above. */
+  html:not(.embed.wide) .panel.inspecting #inspect:not([hidden]) {
+    min-height: 0;
+    max-height: 38vh;
+    max-height: 38dvh;
+    padding: 5px 10px max(8px, env(safe-area-inset-bottom));
+    gap: 4px;
+    background: #06161E; /* solid opaque: no dock bleed-through behind the drawer */
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .inspect-head {
+    gap: 7px;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect #inspectIcon {
+    width: 30px;
+    height: 30px;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .inspect-name {
+    font-size: 14px;
+    line-height: 1.15;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .inspect-role {
+    display: none;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .inspect-head .icon-btn {
+    min-height: 44px;
+    min-width: 56px;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .stat-row.tower-stats {
+    gap: 4px;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .stat-chip {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 5px;
+    padding: 3px 6px;
+    border-radius: 7px;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .stat-chip b {
+    font-size: 12.5px;
+    line-height: 1.1;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .stat-chip span {
+    font-size: 9.5px;
+    line-height: 1.1;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .inspect-actions {
+    grid-template-columns: 0.78fr 1.15fr 1.15fr;
+    gap: 4px;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .inspect-actions .btn {
+    min-height: 44px;
+    font-size: 11.5px;
+    padding: 4px 6px;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .target-block {
+    gap: 0;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .target-block .inspect-kicker {
+    display: none;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .target-row {
+    gap: 4px;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .target-row .tgt {
+    min-height: 44px;
+    font-size: 11.5px;
+    padding: 2px 4px;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .paths {
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .path {
+    padding: 5px 6px;
+    gap: 3px;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .path-title {
+    font-size: 11.5px;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .path-desc,
+  html:not(.embed.wide) .panel.inspecting #inspect .path-delta {
+    display: none;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .up-btn {
+    min-height: 44px;
+    font-size: 11.5px;
+    padding: 4px 6px;
+  }
+
+  /* Compact Enemy Inspector drawer */
+  html:not(.embed.wide) .panel.enemy-open #enemyInfo:not([hidden]) {
+    max-height: 36vh;
+    max-height: 36dvh;
+    padding: 6px 10px max(8px, env(safe-area-inset-bottom));
+    gap: 4px;
+    background: #06161E; /* solid opaque: no dock bleed-through behind the drawer */
+  }
+  html:not(.embed.wide) .panel.enemy-open #enemyInfo #enemyIcon {
+    width: 30px;
+    height: 30px;
+  }
+  html:not(.embed.wide) .panel.enemy-open #enemyInfo .inspect-name {
+    font-size: 14px;
+  }
+  html:not(.embed.wide) .panel.enemy-open #enemyInfo .inspect-role {
+    font-size: 11px;
+  }
+  html:not(.embed.wide) .panel.enemy-open #enemyInfo .stat-chip {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 4px;
+    padding: 3px 4px;
+  }
+  html:not(.embed.wide) .panel.enemy-open #enemyInfo .stat-chip b { font-size: 12px; }
+  html:not(.embed.wide) .panel.enemy-open #enemyInfo .stat-chip span { font-size: 9px; }
+  html:not(.embed.wide) .panel.enemy-open #enemyInfo .enemy-desc {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.25;
+  }
+  html:not(.embed.wide) .panel.enemy-open #enemyInfo .enemy-counters {
+    gap: 3px;
+  }
+  html:not(.embed.wide) .panel.enemy-open #enemyInfo .counter-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  html:not(.embed.wide) .panel.enemy-open #enemyInfo .counter-list li {
+    font-size: 11px;
+    line-height: 1.2;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: #0D3340;
+    border: 1px solid #2a5360;
+  }
+  html:not(.embed.wide) .panel.enemy-open #enemyInfo .enemy-nav {
+    min-height: 44px;
+  }
+
+  /* Compact Dock Tower Details (long-press) drawer */
+  html:not(.embed.wide) .panel.dockinfo #dockInfo:not([hidden]) {
+    max-height: 36vh;
+    max-height: 36dvh;
+    padding: 6px 10px max(8px, env(safe-area-inset-bottom));
+    gap: 5px;
+    background: #06161E; /* solid opaque: no dock bleed-through behind the drawer */
+  }
+  html:not(.embed.wide) .panel.dockinfo #dockInfo #dockInfoIcon {
+    width: 30px;
+    height: 30px;
+  }
+  html:not(.embed.wide) .panel.dockinfo #dockInfo .stat-chip {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 4px;
+    padding: 3px 5px;
+  }
+  html:not(.embed.wide) .panel.dockinfo #dockInfo .dock-info-hint {
+    display: none;
+  }
+}
