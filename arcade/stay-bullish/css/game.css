@@ -712,3 +712,7 @@ html.hud-narrow.wide #btn-home{right:calc((100% - var(--sb-col-w, 75%)) / 2 + 6p
 }
 /* Round 2 M-SF-7: 44px tap height for the small in-game text links (leaderboard Privacy and Shared Leaderboard, results DYOR Weekly). Negative margin keeps the surrounding layout unchanged. */
 .gpriv a,.res-news a{display:inline-block;padding:15px 4px;margin:-15px -4px}
+
+/* Mobile touch hints (Dec 26, 2026): touch screens see tap and hold hints; keyboards keep the key hints. */
+.hint-touch{display:none}
+@media (pointer:coarse){.hint-keys{display:none}.hint-touch{display:inline}}
