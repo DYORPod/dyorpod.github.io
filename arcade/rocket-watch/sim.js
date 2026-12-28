@@ -782,19 +782,66 @@ function leakOfType(type) {
 
 function towerPos(t) { return [PADS[t.pad][0] * FP, PADS[t.pad][1] * FP]; }
 
-function auraFor(g, t) {
-  let rate = 0, range = 0, dmg = 0;
+export function towerAura(g, t) {
+  let rate = 0, range = 0, dmg = 0, discount = 0;
+  const boosters = [];
+  if (!g || !t) return { rate, range, dmg, discount, boosters };
+  const combatAllowed = t.type !== 'note' && t.type !== 'boost' && t.type !== 'research';
   const [tx, ty] = towerPos(t);
   for (const b of g.towers) {
-    if (b.type !== 'boost' || b === t || b.jammed > 0) continue;
+    if (b.type !== 'boost' || b === t || b.pad === t.pad || b.jammed > 0) continue;
     const bs = towerStats(b);
-    if (!bs.auraRate && !bs.auraRange && !bs.auraDmg) continue;
+    const hasCombat = combatAllowed && !!(bs.auraRate || bs.auraRange || bs.auraDmg);
+    const hasDisc = !!bs.discount;
+    if (!hasCombat && !hasDisc) continue;
     const [bx, by] = towerPos(b);
     if ((bx - tx) ** 2 + (by - ty) ** 2 <= (bs.range * FP) ** 2) {
-      rate = Math.max(rate, bs.auraRate); range = Math.max(range, bs.auraRange); dmg = Math.max(dmg, bs.auraDmg);
+      if (hasCombat) {
+        rate = Math.max(rate, bs.auraRate || 0);
+        range = Math.max(range, bs.auraRange || 0);
+        dmg = Math.max(dmg, bs.auraDmg || 0);
+      }
+      if (hasDisc) discount = Math.max(discount, bs.discount || 0);
+      boosters.push(b.pad);
     }
   }
-  return { rate, range, dmg };
+  return { rate, range, dmg, discount, boosters };
+}
+
+export function boostedTowerStats(g, t) {
+  const base = towerStats(t);
+  const aura = towerAura(g, t);
+  const range = Math.round((base.range * (100 + aura.range)) / 100);
+  const cd = base.cd ? Math.max(3, Math.round((base.cd * (100 - aura.rate)) / 100)) : 0;
+  const dmg = base.dmg != null ? base.dmg + aura.dmg : 0;
+  const combatBoosted = !!(aura.rate || aura.range || aura.dmg);
+  const boosted = combatBoosted || !!aura.discount;
+  return { base, aura, dmg, cd, range, discount: aura.discount, boosted, combatBoosted };
+}
+
+export function boosterTargets(g, padOrTower, rangeOverride) {
+  if (!g) return [];
+  const isObjT = typeof padOrTower === 'object' && padOrTower !== null;
+  const pad = isObjT ? padOrTower.pad : (padOrTower | 0);
+  if (pad < 0 || pad >= PADS.length) return [];
+  const range = rangeOverride != null
+    ? rangeOverride
+    : (isObjT ? towerStats(padOrTower).range : towerStats({ type: 'boost', tiers: [0, 0] }).range);
+  const r2 = (range * FP) ** 2;
+  const out = [];
+  for (const o of g.towers) {
+    if (o.pad === pad) continue;
+    if (dist2Pads(pad, o.pad) <= r2) {
+      const acceptsCombatAura = o.type !== 'boost' && o.type !== 'note' && o.type !== 'research';
+      out.push({ tower: o, pad: o.pad, acceptsCombatAura, acceptsDiscount: true });
+    }
+  }
+  return out;
+}
+
+function auraFor(g, t) {
+  const a = towerAura(g, t);
+  return { rate: a.rate, range: a.range, dmg: a.dmg };
 }
 
 function visible(e, camo) { return !ENEMIES[e.type].hidden || camo; }
@@ -880,7 +927,7 @@ function fireTowers(g) {
       for (const e of g.enemies) {
         if (e.dead) continue;
         const dx = ex(e) - tx, dy = ey(e) - ty;
-        if (dx * dx + dy * dy <= range * range && canSlow(e, st)) { e.slow = Math.max(e.slow, 12); e.slowPct = Math.max(e.slowPct, st.auraSlow + st.slowPct > 90 ? 90 : st.auraSlow); }
+        if (dx * dx + dy * dy <= range * range && canSlow(e, st)) { e.slow = Math.max(e.slow, 12); e.slowPct = Math.max(e.slowPct, Math.min(90, st.auraSlow)); }
       }
     }
     const target = pickTarget(g, t, st, range);
@@ -894,9 +941,10 @@ function fireTowers(g) {
     if (t.type === 'fact') {
       let dmg = st.dmg + aura.dmg;
       if (st.crit && (rngNext(g) % 100) < 20) dmg *= st.crit > 0 ? 2 : 1;
-      damageEnemy(g, target, dmg, { pierce: st.pierce, vsArmor: st.vsArmor, src: t.type, by: t, crit: dmg > st.dmg + aura.dmg });
+      const fcrit = dmg > st.dmg + aura.dmg;
+      damageEnemy(g, target, dmg, { pierce: st.pierce, vsArmor: st.vsArmor, src: t.type, by: t, crit: fcrit });
       if (st.slowOnHit) { target.slow = 60; target.slowPct = st.slowOnHit; }
-      g.shots.push({ k: 'ping', x0: tx, y0: ty, id: target.id, x1: ex(target), y1: ey(target), life: 7, type: t.type });
+      g.shots.push({ k: 'ping', x0: tx, y0: ty, id: target.id, x1: ex(target), y1: ey(target), life: 7, type: t.type, crit: fcrit });
       ev(g, { k: 'fire', type: t.type, pad: t.pad });
     } else if (t.type === 'source') {
       const cx = ex(target), cy = ey(target);
@@ -985,11 +1033,15 @@ function fireTowers(g) {
       if (ENEMIES[target.type].boss) dmg += st.vsBoss || 0;
       const vcrit = !!st.crit && (rngNext(g) % 100) < 20;
       if (vcrit) dmg *= 2;
-      damageEnemy(g, target, dmg, { pierce: true, shred: !!st.shred, vsArmor: st.shred ? 2 : 0, src: t.type, by: t, crit: vcrit });
+      const shredBonus = (st.shred || 0) * 2;
+      damageEnemy(g, target, dmg, { pierce: true, shred: !!st.shred, vsArmor: shredBonus, src: t.type, by: t, crit: vcrit });
       if (st.line) {
         const ax = tx, ay = ty, bx = ex(target), by = ey(target);
         const vx = bx - ax, vy = by - ay;
         const len2 = vx * vx + vy * vy || 1;
+        const lineMul = st.line >= 2 ? 0.85 : 0.6;
+        const lineWidth = (10 + (st.line - 1) * 3) * FP;
+        const lw2 = lineWidth * lineWidth;
         for (const e of g.enemies) {
           if (e.dead || e === target) continue;
           if (!visible(e, true)) continue;
@@ -997,10 +1049,10 @@ function fireTowers(g) {
           const tline = Math.max(0, Math.min(1, (wx * vx + wy * vy) / len2));
           const px = ax + vx * tline, py = ay + vy * tline;
           const dx = ex(e) - px, dy = ey(e) - py;
-          if (dx * dx + dy * dy <= (10 * FP) ** 2) damageEnemy(g, e, Math.max(1, Math.round(dmg * 0.6)), { pierce: true, shred: !!st.shred, src: t.type, by: t, crit: vcrit });
+          if (dx * dx + dy * dy <= lw2) damageEnemy(g, e, Math.max(1, Math.round(dmg * lineMul)), { pierce: true, shred: !!st.shred, vsArmor: shredBonus, src: t.type, by: t, crit: vcrit });
         }
       }
-      g.shots.push({ k: 'rail', x0: tx, y0: ty, id: target.id, x1: ex(target), y1: ey(target), life: 8, type: t.type });
+      g.shots.push({ k: 'rail', x0: tx, y0: ty, id: target.id, x1: ex(target), y1: ey(target), life: 8, type: t.type, line: st.line || 0, crit: vcrit });
       ev(g, { k: 'fire', type: t.type, pad: t.pad });
     } else if (t.type === 'note') {
       const [tx2, ty2] = towerPos(t);
@@ -1124,6 +1176,7 @@ function endOfWave(g) {
   // income
   let income = 120 + Math.floor(g.wave * 2);
   let interest = 0;
+  const boostEntries = [];
   const boostPays = [];
   const researchPays = [];
   const lateMul = g.wave > LATE_INCOME_START ? Math.max(58, 100 - Math.round((g.wave - LATE_INCOME_START) * 1.05)) : 100;
@@ -1138,18 +1191,20 @@ function endOfWave(g) {
     }
     if (t.type !== 'boost') continue;
     const bs = towerStats(t);
-    boostPays.push(Math.floor((bs.income * lateMul) / 100));
+    boostEntries.push({ pad: t.pad, raw: Math.floor((bs.income * lateMul) / 100) });
     interest = Math.max(interest, bs.interest);
   }
-  boostPays.sort((a, b) => b - a);
-  for (let i = 0; i < boostPays.length; i++) {
+  boostEntries.sort((a, b) => b.raw - a.raw || a.pad - b.pad);
+  for (let i = 0; i < boostEntries.length; i++) {
     const w = BOOST_INCOME_WEIGHTS[i] == null ? 20 : BOOST_INCOME_WEIGHTS[i];
-    income += Math.floor((boostPays[i] * w) / 100);
+    const amount = Math.floor((boostEntries[i].raw * w) / 100);
+    income += amount;
+    boostPays.push({ pad: boostEntries[i].pad, amount });
   }
   if (interest) income += Math.min(INTEREST_RATE_CAP, Math.floor((g.focus * interest) / 100));
   g.focus += income;
   g.score += 50 + g.wave * 5 + (g.livesLostThisWave === 0 ? 25 : 0);
-  ev(g, { k: 'waveclear', wave: g.wave, income, researchPays });
+  ev(g, { k: 'waveclear', wave: g.wave, income, researchPays, boostPays });
   if (g.lives <= 0) { g.lives = 0; g.phase = 'lost'; ev(g, { k: 'lost' }); return; }
   if (g.wave === TOTAL_WAVES && !g.endless) { g.phase = 'won'; g.score += g.lives * 10; ev(g, { k: 'won' }); return; }
   g.phase = 'build';

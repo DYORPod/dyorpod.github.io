@@ -129,7 +129,7 @@ function run(types, waves, focus) {
   assert(/touch-action: none !important;/.test(css), 'mobile tray uses touch-action none');
   assert(js.includes("{ passive: false });") && js.includes('beginTouchDrag('), 'touch drag uses non-passive touch listeners');
   assert(js.includes('function dragSnapPad(d)'), 'touch drop uses dual-target pad snapping');
-  assert(html.includes('styles.css?v=105') && html.includes('game.js?v=104'), 'cache-bust version bumped to 105 for CSS (game.js unchanged at 104)');
+  assert(html.includes('styles.css?v=106') && html.includes('game.js?v=105'), 'cache-bust version bumped to 106 for CSS and 105 for game.js');
 }
 
 
@@ -149,6 +149,23 @@ function run(types, waves, focus) {
   assert(/@media \(min-width: 900px\) \{\s*\.wave-card \.preview,[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;/.test(css), 'desktop keeps late-round enemy chips on one scrolling row');
   assert(css.includes('html:not(.embed) #play .wave-card .preview {'), 'standalone phone enemy row rule is untouched');
   assert(css.includes('html.embed:not(.wide) #play .dock-utility'), 'phone homepage embed keeps the single-row utility controls');
+}
+
+
+// Dec 27, 2026: Tower audit & Signal Booster visual clarity
+{
+  const fs = await import('fs');
+  const read = (f) => fs.readFileSync(new URL('./' + f, import.meta.url), 'utf8');
+  const html = read('index.html'), js = read('game.js'), css = read('styles.css');
+  assert(html.includes('id="inspectBoost"') && html.includes('id="inspectLive"'), 'inspector includes Signal Boost banner and effective stats row');
+  assert(js.includes("import * as S from './sim.js?v=105';"), 'game.js cache-busts sim.js import');
+  assert(js.includes('S.boostedTowerStats(g, t).range'), 'rangeOf uses boosted tower range');
+  assert(js.includes('S.boosterTargets(g, t, st.range)'), 'Signal Booster renders active energy links to in-range towers');
+  assert(js.includes("▲ Signal Boosted"), 'boosted towers show Signal Boosted badge in inspector and placement preview');
+  assert(js.includes("e.boostPays"), 'Signal Booster shows end-of-wave Focus payout floats');
+  assert(js.includes("if (e.stun > 0)"), 'stunned enemies render a clear stun visual indicator');
+  assert(js.includes("t.type === 'note' && st.auraSlow > 0"), 'Community Note renders its passive slow aura ring');
+  assert(css.includes('.inspect-boost') && css.includes('.stat-chip.boosted'), 'CSS styles Signal Boost banner and boosted stat chips');
 }
 
 if (failed) { console.error(failed + ' failed, ' + passed + ' passed'); process.exit(1); }

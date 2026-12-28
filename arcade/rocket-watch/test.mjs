@@ -464,7 +464,7 @@ function waveHp(seed, w) {
   const boot = fs.readFileSync(new URL('./embed-boot.js', import.meta.url), 'utf8');
   const game = fs.readFileSync(new URL('./game.js', import.meta.url), 'utf8');
   assert(html.includes('embed-boot.js'), 'Rocket Watch loads the embed boot script');
-  assert(html.includes('styles.css?v=105') && html.includes('game.js?v=104'), 'Rocket Watch cache-busts CSS and JS');
+  assert(html.includes('styles.css?v=106') && html.includes('game.js?v=105'), 'Rocket Watch cache-busts CSS and JS');
   assert(game.includes('armTapGhostGuard(ev.clientX, ev.clientY)') && game.includes("document.addEventListener('pointerdown', () => { tapGhostGuard = null; }, true)"), 'touch tap-to-select arms a ghost-click guard that the next pointerdown clears');
   assert(html.includes('embed-boot.js?v=091'), 'Rocket Watch cache-busts the embed boot script');
   assert(html.includes('fetchpriority="high"'), 'Rocket Watch title hero is fetched at high priority');
@@ -563,6 +563,161 @@ function waveHp(seed, w) {
   assert(game.includes('b.setPointerCapture(ev.pointerId)'), 'mouse drag still uses pointer capture');
   assert(!/\son[a-z]+=|style="/.test(html), 'no inline handlers or styles');
   assert(!/[\u2013\u2014]/.test(html + tail), 'no en or em dashes in page copy or new CSS');
+}
+
+
+// Dec 27, 2026: Full tower audit & Signal Booster clarity tests
+{
+  // Find two adjacent pads within Signal Booster base range (96) and one far pad outside range.
+  const bRange = S.towerStats({ type: 'boost', tiers: [0, 0] }).range;
+  const dist = (a, b) => Math.hypot(S.PADS[a][0] - S.PADS[b][0], S.PADS[a][1] - S.PADS[b][1]);
+  let pBoost = -1, pNear = -1, pNear2 = -1, pFar = -1;
+  for (let i = 0; i < S.BASE_PAD_COUNT && pBoost < 0; i++) {
+    const nears = [];
+    for (let j = 0; j < S.BASE_PAD_COUNT; j++) if (j !== i && dist(i, j) <= bRange) nears.push(j);
+    const far = S.PADS.findIndex((_, j) => j < S.BASE_PAD_COUNT && dist(i, j) > bRange + 40);
+    if (nears.length >= 2 && far >= 0) { pBoost = i; pNear = nears[0]; pNear2 = nears[1]; pFar = far; }
+  }
+  assert(pBoost >= 0 && pNear >= 0 && pNear2 >= 0 && pFar >= 0, 'found near/far pads for Signal Booster audit');
+
+  // 1) Signal Booster 0-0: income only, no combat aura yet, but boosterTargets sees in-range towers.
+  const g = S.createGame({ seed: 777, mode: 'free' });
+  g.focus = 50000;
+  S.applyAction(g, { op: 'place', pad: pBoost, type: 'boost' });
+  S.applyAction(g, { op: 'place', pad: pNear, type: 'fact' });
+  S.applyAction(g, { op: 'place', pad: pNear2, type: 'note' });
+  S.applyAction(g, { op: 'place', pad: pFar, type: 'fact' });
+  const boost = S.padTower(g, pBoost);
+  const nearFact = S.padTower(g, pNear);
+  const nearNote = S.padTower(g, pNear2);
+  const farFact = S.padTower(g, pFar);
+
+  eq(S.boosterTargets(g, boost).length, 2, 'boosterTargets finds both in-range towers and excludes far tower');
+  eq(S.towerAura(g, nearFact).boosters.length, 0, '0-0 booster applies no combat aura before Amplify');
+  eq(S.boostedTowerStats(g, nearFact).boosted, false, '0-0 booster leaves nearby tower unboosted');
+
+  // 2) Upgrade Signal Booster Path B (Amplify T1 -> T2 -> T3): rate, range, dmg all apply & recompute live.
+  S.applyAction(g, { op: 'upgrade', pad: pBoost, path: 1 }); // T1: +8% rate
+  let eff = S.boostedTowerStats(g, nearFact);
+  eq(eff.aura.rate, 8, 'Amplify T1 grants +8% fire rate');
+  eq(eff.boosted, true, 'Amplify T1 marks nearby tower boosted');
+  assert(eff.cd < eff.base.cd, 'Amplify T1 reduces effective cooldown');
+  eq(S.boostedTowerStats(g, farFact).boosted, false, 'out-of-range tower is not boosted');
+  eq(S.towerAura(g, nearNote).rate, 0, 'Community Note is excluded from combat aura');
+
+  S.applyAction(g, { op: 'upgrade', pad: pBoost, path: 1 }); // T2: +12% rate, +10% range
+  eff = S.boostedTowerStats(g, nearFact);
+  eq(eff.aura.rate, 12, 'Amplify T2 grants +12% fire rate');
+  eq(eff.aura.range, 10, 'Amplify T2 grants +10% range');
+  eq(eff.range, Math.round(eff.base.range * 1.1), 'boostedTowerStats computes +10% effective range');
+
+  S.applyAction(g, { op: 'upgrade', pad: pBoost, path: 1 }); // T3: +18% rate, +10% range, +1 dmg
+  eff = S.boostedTowerStats(g, nearFact);
+  eq(eff.aura.dmg, 1, 'Amplify T3 grants +1 damage');
+  eq(eff.dmg, eff.base.dmg + 1, 'boostedTowerStats adds aura damage');
+
+  // 3) Jamming pauses booster aura; clearing jam restores it.
+  boost.jammed = 30;
+  eq(S.towerAura(g, nearFact).rate, 0, 'jammed Signal Booster pauses aura');
+  boost.jammed = 0;
+  eq(S.towerAura(g, nearFact).rate, 18, 'unjammed Signal Booster restores aura');
+
+  // 4) Stacking rule: second Signal Booster with Focus Surge (discount) takes max per stat, does not sum rate.
+  // Replace nearNote with a 3-1 booster (Focus Surge + Nearby Boost)
+  S.applyAction(g, { op: 'recycle', pad: pNear2 });
+  S.applyAction(g, { op: 'place', pad: pNear2, type: 'boost' });
+  S.applyAction(g, { op: 'upgrade', pad: pNear2, path: 0 });
+  S.applyAction(g, { op: 'upgrade', pad: pNear2, path: 0 });
+  S.applyAction(g, { op: 'upgrade', pad: pNear2, path: 0 }); // Focus Surge: discount 10
+  S.applyAction(g, { op: 'upgrade', pad: pNear2, path: 1 }); // Nearby Boost: rate 8
+  // Check stacking on pNear (only if pNear2 is within bRange of pNear)
+  const nearToNear2 = dist(pNear, pNear2) <= bRange;
+  if (nearToNear2) {
+    const stacked = S.towerAura(g, nearFact);
+    eq(stacked.rate, 18, 'two boosters take max rate (18), not sum (26)');
+    eq(stacked.discount, 10, 'second booster contributes Focus Surge 10% discount');
+    eq(stacked.boosters.length, 2, 'both boosters are recorded in boosters list');
+  }
+  // Recycling the primary booster immediately recomputes aura down to 0 or second booster.
+  S.applyAction(g, { op: 'recycle', pad: pBoost });
+  eq(S.towerAura(g, nearFact).dmg, 0, 'recycling Signal Booster immediately removes its damage aura');
+
+  // 5) waveclear emits boostPays matching exact weighted payout.
+  const gw = S.createGame({ seed: 101, mode: 'free' });
+  gw.focus = 5000;
+  S.applyAction(gw, { op: 'place', pad: 0, type: 'boost' });
+  S.applyAction(gw, { op: 'place', pad: 1, type: 'fact' });
+  S.applyAction(gw, { op: 'upgrade', pad: 1, path: 0 });
+  S.applyAction(gw, { op: 'upgrade', pad: 1, path: 1 });
+  S.applyAction(gw, { op: 'start' });
+  let wcEv = null;
+  for (let i = 0; i < 6000 && !wcEv; i++) {
+    S.step(gw);
+    wcEv = gw.events.find((e) => e.k === 'waveclear');
+  }
+  assert(!!wcEv && Array.isArray(wcEv.boostPays) && wcEv.boostPays.length === 1, 'waveclear emits boostPays array');
+  eq(wcEv.boostPays[0].pad, 0, 'boostPays carries booster pad index');
+  eq(wcEv.boostPays[0].amount, 50, 'boostPays carries exact weighted payout');
+
+  // 6) Source Verifier Tier 4 Path B (Rapid Rail) line pierce & shred scaling fix.
+  const runVerifierLine = (pathBTier) => {
+    const gv = S.createGame({ seed: 42, mode: 'free' });
+    gv.focus = 50000;
+    gv.phase = 'wave';
+    gv.wave = 10;
+    S.applyAction(gv, { op: 'place', pad: 0, type: 'verifier' });
+    for (let k = 0; k < pathBTier; k++) S.applyAction(gv, { op: 'upgrade', pad: 0, path: 1 });
+    const [tx, ty] = S.PADS[0];
+    // Find two path points roughly collinear with pad 0
+    let sMid = -1, sFar = -1;
+    for (let s = 200; s < S.PATH.total - 200; s += 40) {
+      const d = Math.hypot(S.PATH.xs[s] / S.FP - tx, S.PATH.ys[s] / S.FP - ty);
+      if (d > 40 && d < 120) {
+        const vx = S.PATH.xs[s] / S.FP - tx, vy = S.PATH.ys[s] / S.FP - ty;
+        for (let s2 = s + 20; s2 < S.PATH.total - 50; s2 += 10) {
+          const d2 = Math.hypot(S.PATH.xs[s2] / S.FP - tx, S.PATH.ys[s2] / S.FP - ty);
+          if (d2 <= d + 20 || d2 > 145) continue;
+          const wx = S.PATH.xs[s2] / S.FP - tx, wy = S.PATH.ys[s2] / S.FP - ty;
+          const dot = vx * wx + vy * wy;
+          const cross = Math.abs(vx * wy - vy * wx) / Math.hypot(wx, wy);
+          if (dot > 0 && cross < 3) { sMid = s; sFar = s2; break; }
+        }
+        if (sMid >= 0) break;
+      }
+    }
+    assert(sMid >= 0 && sFar >= 0, 'found collinear path points for verifier line pierce');
+    gv.enemies.push(
+      { id: 1, type: 'firewall', s: sFar, hp: 200, maxHp: 200, lane: 0, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 },
+      { id: 2, type: 'firewall', s: sMid, hp: 200, maxHp: 200, lane: 0, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 },
+    );
+    S.padTower(gv, 0).cd = 0;
+    S.step(gv);
+    return { primaryDmg: 200 - gv.enemies[0].hp, lineDmg: 200 - gv.enemies[1].hp };
+  };
+  const vT3 = runVerifierLine(3); // line: 1, shred: 1
+  const vT4 = runVerifierLine(4); // line: 2, shred: 2
+  assert(vT3.lineDmg > 0, 'Verifier T3 Line Pierce hits enemy along the shot line');
+  assert(vT4.lineDmg > vT3.lineDmg + 5, 'Verifier T4 Rapid Rail deals substantially stronger line pierce + shred damage than T3');
+
+  // 7) Community Note 2-4 auraSlow no longer jumps to 90% cliff.
+  const gn = S.createGame({ seed: 55, mode: 'free' });
+  gn.focus = 50000;
+  gn.phase = 'wave';
+  gn.wave = 5;
+  S.applyAction(gn, { op: 'place', pad: 0, type: 'note' });
+  S.applyAction(gn, { op: 'upgrade', pad: 0, path: 0 });
+  S.applyAction(gn, { op: 'upgrade', pad: 0, path: 0 }); // slowPct = 50
+  for (let k = 0; k < 4; k++) S.applyAction(gn, { op: 'upgrade', pad: 0, path: 1 }); // auraSlow = 45
+  const nt = S.padTower(gn, 0);
+  nt.cd = 999; // test passive aura only, not pulse
+  const [nx, ny] = S.PADS[0];
+  let sIn = -1;
+  for (let s = 100; s < S.PATH.total; s += 20) {
+    if (Math.hypot(S.PATH.xs[s] / S.FP - nx, S.PATH.ys[s] / S.FP - ny) < 60) { sIn = s; break; }
+  }
+  gn.enemies.push({ id: 1, type: 'fud', s: sIn, hp: 10, maxHp: 10, lane: 0, slow: 0, slowPct: 0, frozen: 0, stun: 0, flash: 0, bossTimer: 0, jam: 0, spd: 100, burn: 0, mark: 0, shielded: 0, enraged: 0 });
+  S.step(gn);
+  eq(gn.enemies[0].slowPct, 45, 'Community Note 2-4 passive aura slow is 45%, not 90%');
 }
 
 if (failed) {
