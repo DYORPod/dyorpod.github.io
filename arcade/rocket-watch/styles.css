@@ -104,7 +104,7 @@ html.embed #title,
 html.embed #title *,
 html.embed #overlay,
 html.embed #overlay * { touch-action: pan-y; }
-#board { display: block; touch-action: none; height: 100%; width: auto; max-width: 100%; max-height: 100%; aspect-ratio: 360 / 560; border-radius: 12px; box-shadow: 0 0 0 1px rgba(49,209,198,.16), 0 18px 48px rgba(0,0,0,.42); }
+#board { display: block; touch-action: none; height: 100%; width: auto; max-width: 100%; max-height: 100%; aspect-ratio: 460 / 560; border-radius: 12px; box-shadow: 0 0 0 1px rgba(49,209,198,.16), 0 18px 48px rgba(0,0,0,.42); }
 
 .panel { flex: none; display: grid; gap: 6px; padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(8,28,36,.94), rgba(4,15,20,.96)); border-top: 1px solid #1a4652; }
 .wave-card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; }
@@ -808,7 +808,7 @@ html.embed.wide #play.move-mode .move-bar-text { text-align: center; font-size: 
     height: auto;
     max-width: 100%;
     max-height: 100%;
-    aspect-ratio: 360 / 560;
+    aspect-ratio: 460 / 560;
     border-radius: 6px;
   }
 
@@ -1035,9 +1035,28 @@ html.embed.wide #play.move-mode .move-bar-text { text-align: center; font-size: 
   html:not(.embed.wide) .panel.inspecting #inspect .path-title {
     font-size: 11.5px;
   }
-  html:not(.embed.wide) .panel.inspecting #inspect .path-desc,
+  /* Upgrade descriptions restored on stacked phone layouts (Dec 27, 2026): PR #70 hid .path-desc and
+     .path-delta here to keep the sheet compact, which left only "Tier N + cost" on the upgrade buttons.
+     Show the next tier's effect and its stat change again, in compact type so the sheet stays short. */
+  html:not(.embed.wide) .panel.inspecting #inspect .path-desc {
+    display: block;
+    font-size: 10.5px;
+    line-height: 1.25;
+    color: #D6E4E8;
+  }
   html:not(.embed.wide) .panel.inspecting #inspect .path-delta {
-    display: none;
+    display: block;
+    font-size: 10px;
+    line-height: 1.25;
+  }
+  html:not(.embed.wide) .panel.inspecting #inspect .path-delta:empty { display: none; }
+  html:not(.embed.wide) .panel.inspecting #inspect .path-lock { font-size: 10px; }
+  /* The phone homepage embed iframe is shorter than a standalone phone screen, so the 38dvh cap cut the
+     upgrade buttons off (already partly true before the descriptions came back). Let the embed sheet grow
+     with its content, up to 56dvh on tall phones and 72dvh on short ones, so descriptions and buttons show. */
+  html.embed:not(.wide) .panel.inspecting #inspect:not([hidden]) {
+    max-height: 56vh;
+    max-height: 56dvh;
   }
   html:not(.embed.wide) .panel.inspecting #inspect .up-btn {
     min-height: 44px;
@@ -1183,6 +1202,66 @@ html.embed.wide #play.move-mode .move-bar-text { text-align: center; font-size: 
   }
 }
 
+/* Late-round enemy preview stays one compact row (Petey, Dec 27, 2026): on desktop and in the phone
+   homepage embed the wave chips wrapped onto one row per enemy type, so waves with 6+ types grew the
+   wave card past 400px and squeezed the tower tray and board. Keep them on a single sideways-scrolling
+   row with tighter chips, the same pattern standalone phones already use. Base .chip keeps its 44px rule. */
+@media (min-width: 900px) {
+  .wave-card .preview,
+  html.embed.wide #play .wave-card .preview {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 4px;
+    min-width: 0;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(49,209,198,.55) rgba(32,64,74,.5);
+    -webkit-overflow-scrolling: touch;
+    /* Fade the right edge so a cut-off chip hints that more enemy types scroll into view. */
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), rgba(0,0,0,.15) 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), rgba(0,0,0,.15) 100%);
+  }
+  .wave-card .preview .chip,
+  html.embed.wide #play .wave-card .preview .chip {
+    flex: none;
+    min-height: 30px;
+    padding: 3px 9px 3px 6px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .wave-card .preview .chip canvas,
+  html.embed.wide #play .wave-card .preview .chip canvas { width: 16px; height: 16px; }
+}
+@media (max-width: 899px) {
+  html.embed:not(.wide) #play .wave-card .preview {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 4px;
+    min-width: 0;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), rgba(0,0,0,.15) 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), rgba(0,0,0,.15) 100%);
+  }
+  html.embed:not(.wide) #play .wave-card .preview::-webkit-scrollbar { display: none; }
+  html.embed:not(.wide) #play .wave-card .preview .chip {
+    flex: none;
+    min-height: 26px;
+    padding: 2px 8px 2px 5px;
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+  html.embed:not(.wide) #play .wave-card .preview .chip canvas { width: 16px; height: 16px; }
+}
+@media (max-width: 899px) and (max-height: 600px) {
+  html.embed:not(.wide) .panel.inspecting #inspect:not([hidden]) {
+    max-height: 72vh;
+    max-height: 72dvh;
+  }
+}
+
 /* Six-tower tray and real iOS drag-to-place (Petey, Dec 26, 2026, 7:50 PM PT).
    Research Desk, Correction Notice and Red Flag Desk left the tray. The 6 remaining towers sit in a
    fixed 3x2 grid that never scrolls, so iOS Safari has no scroll gesture to steal from a drag. */
@@ -1282,4 +1361,35 @@ html.embed.wide #play.move-mode .move-bar-text { text-align: center; font-size: 
   .dock,
   #dock { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .dock .tower-card { min-height: 84px; }
+}
+
+/* Squattier board (Petey, Dec 26, 2026, 9:30 PM PT): the 460x560 board is width-limited on phones, so the
+   spare stage height is split above and below the board and the track no longer crowds the HUD bar.
+   The homepage embed board is still height-limited, so give its stage a little top padding instead. */
+html.embed:not(.wide) #play .stage { padding-top: 10px; }
+@media (min-width: 900px) {
+  .stage { padding-top: 10px; }
+}
+html.embed.wide #play .stage { padding-top: 10px; }
+
+/* Homepage embed on phones (Petey, Dec 26, 2026, 10:16 PM PT): put Strike / EMP / Repair and
+   1x / Pause / Auto Off on one combined utility row, like standalone, so the bottom row no longer
+   peeks below the embed panel. Buttons stay 44px tall. */
+@media (max-width: 899px) {
+  html.embed:not(.wide) #play .dock-utility {
+    display: grid;
+    grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
+    gap: 4px;
+    align-items: stretch;
+  }
+  html.embed:not(.wide) #play .ability-bar {
+    padding: 0; gap: 3px; background: none; border: 0; border-radius: 0;
+  }
+  html.embed:not(.wide) #play .ability { min-height: 44px; min-width: 0; padding: 2px 2px; border-radius: 8px; }
+  html.embed:not(.wide) #play .ability .ab-name { font-size: 11px; line-height: 1.1; }
+  html.embed:not(.wide) #play .ability .ab-meta { font-size: 8.5px; line-height: 1.1; white-space: nowrap; }
+  html.embed:not(.wide) #play .controls { display: grid; grid-template-columns: 0.68fr 1fr 1.05fr; gap: 3px; }
+  html.embed:not(.wide) #play .controls .ctl {
+    min-height: 44px; min-width: 0; padding: 2px 3px; font-size: 11px; border-radius: 8px; white-space: nowrap;
+  }
 }

@@ -129,7 +129,26 @@ function run(types, waves, focus) {
   assert(/touch-action: none !important;/.test(css), 'mobile tray uses touch-action none');
   assert(js.includes("{ passive: false });") && js.includes('beginTouchDrag('), 'touch drag uses non-passive touch listeners');
   assert(js.includes('function dragSnapPad(d)'), 'touch drop uses dual-target pad snapping');
-  assert(html.includes('styles.css?v=104') && html.includes('game.js?v=104'), 'cache-bust version bumped to 104');
+  assert(html.includes('styles.css?v=105') && html.includes('game.js?v=104'), 'cache-bust version bumped to 105 for CSS (game.js unchanged at 104)');
+}
+
+
+// Dec 27, 2026: upgrade descriptions restored on phone layouts; late-round enemy preview kept to one compact row.
+{
+  const fs = await import('fs');
+  const read = (f) => fs.readFileSync(new URL('./' + f, import.meta.url), 'utf8');
+  const html = read('index.html'), js = read('game.js'), css = read('styles.css');
+  assert(html.includes('id="pathDesc0"') && html.includes('id="pathDesc1"') && html.includes('id="pathDelta0"') && html.includes('id="pathDelta1"'), 'tower inspector keeps both upgrade description and stat-delta slots');
+  assert(js.includes("$('pathDesc' + p).textContent = next.name + ': ' + scaleDamageCopy(next.desc);"), 'upgrade description names the next tier and what it does');
+  assert(js.includes("$('pathDelta' + p).textContent = upgradeDeltaText(t, p);"), 'upgrade stat change is written for the next tier');
+  const hideRule = /html:not\(\.embed\.wide\) \.panel\.inspecting #inspect \.path-desc,\s*html:not\(\.embed\.wide\) \.panel\.inspecting #inspect \.path-delta \{\s*display: none;/;
+  assert(!hideRule.test(css), 'phone tower inspector no longer hides upgrade descriptions and stat changes');
+  assert(/html:not\(\.embed\.wide\) \.panel\.inspecting #inspect \.path-desc \{\s*display: block;/.test(css), 'phone tower inspector shows the upgrade description');
+  assert(/html:not\(\.embed\.wide\) \.panel\.inspecting #inspect \.path-delta \{\s*display: block;/.test(css), 'phone tower inspector shows the upgrade stat change');
+  assert(/html\.embed:not\(\.wide\) #play \.wave-card \.preview \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;/.test(css), 'phone homepage embed keeps late-round enemy chips on one scrolling row');
+  assert(/@media \(min-width: 900px\) \{\s*\.wave-card \.preview,[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;/.test(css), 'desktop keeps late-round enemy chips on one scrolling row');
+  assert(css.includes('html:not(.embed) #play .wave-card .preview {'), 'standalone phone enemy row rule is untouched');
+  assert(css.includes('html.embed:not(.wide) #play .dock-utility'), 'phone homepage embed keeps the single-row utility controls');
 }
 
 if (failed) { console.error(failed + ' failed, ' + passed + ' passed'); process.exit(1); }
