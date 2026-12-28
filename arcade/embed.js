@@ -95,7 +95,12 @@
     var availW = stageAvailWidth();
     var headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--arcade-header-h')) || 72;
     var miniH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dyor-mini-h')) || 0;
-    var availH = Math.max(280, window.innerHeight - headerH - miniH - 86);
+    // Desktop: the 86px reserve already leaves a gap above the sticky mini-player, which made the
+    // height-limited stage clip Stay Bullish's Stars/Sparks/Best row. Give ~48px of that reserve back
+    // while the mini-player is visible so the row fits and the stage still ends above the mini-player.
+    var desktopNow = window.matchMedia && window.matchMedia('(min-width: 821px)').matches;
+    var miniPad = miniH > 0 && desktopNow ? 48 : 0;
+    var availH = Math.max(280, window.innerHeight - headerH - miniH + miniPad - 86);
     var w, h;
     if (desktop) {
       w = Math.min(availW, 1000);

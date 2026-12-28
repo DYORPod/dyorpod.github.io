@@ -129,7 +129,7 @@ function run(types, waves, focus) {
   assert(/touch-action: none !important;/.test(css), 'mobile tray uses touch-action none');
   assert(js.includes("{ passive: false });") && js.includes('beginTouchDrag('), 'touch drag uses non-passive touch listeners');
   assert(js.includes('function dragSnapPad(d)'), 'touch drop uses dual-target pad snapping');
-  assert(html.includes('styles.css?v=106') && html.includes('game.js?v=105'), 'cache-bust version bumped to 106 for CSS and 105 for game.js');
+  assert(html.includes('styles.css?v=107') && html.includes('game.js?v=105'), 'cache-bust version bumped to 107 for CSS and 105 for game.js');
 }
 
 

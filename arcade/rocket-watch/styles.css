@@ -1438,5 +1438,7 @@ html.embed.wide #play .stage { padding-top: 10px; }
   .inspect-boost { padding: 4px 7px; font-size: 10.5px; gap: 5px; }
   .stat-row.tower-live .stat-chip { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 3px; gap: 1px; }
   .stat-row.tower-live .stat-chip b { font-size: 12px; white-space: nowrap; }
+  /* Phone inspectors (incl. narrow homepage embed): keep chip values like "+50" on one line. */
+  html:not(.embed.wide) .panel.inspecting #inspect .stat-row .stat-chip b { white-space: nowrap; overflow-wrap: normal; word-break: normal; flex-shrink: 0; }
   .stat-row.tower-live .stat-chip span { font-size: 9px; }
 }
