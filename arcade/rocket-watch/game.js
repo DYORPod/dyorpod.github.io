@@ -1,5 +1,5 @@
 // Rocket Watch: Defend the Signal. Renderer, input, UI, save and resume.
-import * as S from './sim.js';
+import * as S from './sim.js?v=105';
 import { createAudio } from './audio.js';
 import { encodeSaveCode, decodeSaveCode } from './savecode.js';
 import { createLeaderboard, renderBoards, renderSubmitForm } from './leaderboard-ui.js?v=096';
@@ -739,9 +739,15 @@ function drainEvents() {
         sparkFrom(px, py, '#FB923C', 8);
         triggerTowerAct(t.pad, 'payout');
       }
+      const bPays = {};
+      for (const p of (e.boostPays || [])) bPays[p.pad] = p.amount;
       for (const t of g.towers) if (t.type === 'boost') {
         const [px, py] = emitterWorld(t);
-        sparkFrom(px, py, COL.gold, 5);
+        const inc = bPays[t.pad] != null ? bPays[t.pad] : S.towerStats(t).income;
+        const ox = px < 140 ? 14 : px > 320 ? -14 : (t.pad % 2 ? 12 : -12);
+        floats.push({ x: Math.max(30, Math.min(S.WORLD_W - 30, px + ox)), y: py - 30, text: '+' + inc + ' Focus', life: 42, c: COL.gold });
+        rings.push({ x: px, y: py, r: 8, max: 36, life: 24, maxLife: 24, c: COL.gold });
+        sparkFrom(px, py, COL.gold, 8);
         triggerTowerAct(t.pad, 'payout');
       }
     }
@@ -984,7 +990,18 @@ function syncPlaceBar() {
   $('placeName').textContent = S.TOWERS[selectedType].name + '  ' + S.TOWERS[selectedType].cost + ' Focus';
   $('placeRole').textContent = TOWER_ROLE[selectedType] || S.TOWERS[selectedType].role;
   const v = placeValidity(ghostPad);
-  $('placeState').textContent = v.why;
+  let placeMsg = v.why;
+  if (v.ok && ghostPad >= 0) {
+    if (selectedType === 'boost') {
+      const bRange = S.towerStats({ type: 'boost', tiers: [0, 0] }).range;
+      const inRange = S.boosterTargets(g, ghostPad, bRange);
+      placeMsg = inRange.length ? ('In range of ' + inRange.length + ' tower' + (inRange.length === 1 ? '' : 's')) : 'Ready · +50 Focus/wave';
+    } else {
+      const previewAura = S.towerAura(g, { type: selectedType, pad: ghostPad, tiers: [0, 0] });
+      if (previewAura.boosters.length) placeMsg = '▲ Signal Boosted here';
+    }
+  }
+  $('placeState').textContent = placeMsg;
   $('placeState').classList.toggle('bad', ghostPad >= 0 && !v.ok);
   $('btnPlace').disabled = !v.ok;
 }
@@ -1007,7 +1024,102 @@ function syncInspect() {
   const def = S.TOWERS[t.type];
   $('inspectName').textContent = def.name;
   drawTowerIcon($('inspectIcon'), t.type);
-  fillStatRow($('inspectStats'), [['Damage', dispDmg(t.dmg || 0), 'dmg'], ['Hits', fmtCompact(t.hits || 0)], ['Kills', fmtCompact(t.kills || 0)]]);
+  const eff = S.boostedTowerStats(g, t);
+  const st = eff.base;
+  const aura = eff.aura;
+  const boostEl = $('inspectBoost');
+  const liveEl = $('inspectLive');
+  if (boostEl) {
+    boostEl.hidden = true;
+    boostEl.className = 'inspect-boost';
+    boostEl.textContent = '';
+  }
+  if (liveEl) {
+    liveEl.hidden = true;
+    liveEl.textContent = '';
+  }
+
+  if (t.type === 'boost') {
+    const targets = S.boosterTargets(g, t, st.range);
+    const hasCombat = !!(st.auraRate || st.auraRange || st.auraDmg);
+    const hasDisc = !!st.discount;
+    const activeTargets = targets.filter((x) => (hasCombat && x.acceptsCombatAura) || (hasDisc && x.acceptsDiscount));
+    const chips = [
+      ['Focus/Wave', '+' + st.income, 'income'],
+      [hasCombat || hasDisc ? 'Boosting' : 'In Range', String(hasCombat || hasDisc ? activeTargets.length : targets.length), (hasCombat || hasDisc) && activeTargets.length ? 'boosted' : ''],
+      ['Range', String(st.range)],
+    ];
+    if (st.pulse || (t.dmg || 0) > 0) chips.push(['Pulse Dmg', dispDmg(t.dmg || 0), 'dmg']);
+    fillStatRow($('inspectStats'), chips);
+    if (boostEl) {
+      boostEl.hidden = false;
+      const parts = [];
+      if (st.auraRate) parts.push('+' + st.auraRate + '% Rate');
+      if (st.auraRange) parts.push('+' + st.auraRange + '% Range');
+      if (st.auraDmg) parts.push('+' + dispDmg(st.auraDmg) + ' Dmg');
+      if (st.discount) parts.push('-' + st.discount + '% Upgrades');
+      if (st.interest) parts.push('+' + st.interest + '% Interest');
+      if (t.jammed > 0) {
+        boostEl.classList.add('jammed');
+        const pill = document.createElement('span'); pill.className = 'boost-pill'; pill.textContent = 'JAMMED';
+        const txt = document.createElement('span'); txt.textContent = 'Aura paused while jammed';
+        boostEl.appendChild(pill); boostEl.appendChild(txt);
+      } else if (hasCombat || hasDisc) {
+        const pill = document.createElement('span'); pill.className = 'boost-pill'; pill.textContent = '▲ ' + activeTargets.length + ' Boosted';
+        const txt = document.createElement('span'); txt.textContent = parts.join(' · ');
+        boostEl.appendChild(pill); boostEl.appendChild(txt);
+      } else {
+        boostEl.classList.add('income-only');
+        const pill = document.createElement('span'); pill.className = 'boost-pill'; pill.textContent = 'Income Relay';
+        const txt = document.createElement('span');
+        txt.textContent = targets.length
+          ? (targets.length + ' tower' + (targets.length === 1 ? '' : 's') + ' in range · Upgrade B (Amplify) to boost')
+          : 'Generates +' + st.income + ' Focus/wave · Upgrade B (Amplify) to boost nearby towers';
+        boostEl.appendChild(pill); boostEl.appendChild(txt);
+      }
+    }
+  } else if (t.type === 'note') {
+    const liveItems = [
+      ['Slow', st.slowPct + '%', 'slow'],
+      [st.freeze ? 'Freeze' : 'Duration', st.freeze ? (st.freeze / 60).toFixed(1) + 's' : (st.slowTicks / 60).toFixed(1) + 's', 'slow'],
+      [st.auraSlow ? 'Aura Slow' : 'Range', st.auraSlow ? st.auraSlow + '%' : String(st.range), st.auraSlow ? 'slow' : ''],
+    ];
+    if (liveEl) { liveEl.hidden = false; fillStatRow(liveEl, liveItems); }
+    fillStatRow($('inspectStats'), [['Damage', dispDmg(t.dmg || 0), 'dmg'], ['Hits', fmtCompact(t.hits || 0)], ['Kills', fmtCompact(t.kills || 0)]]);
+    if (boostEl && aura.discount) {
+      boostEl.hidden = false;
+      boostEl.classList.add('income-only');
+      const pill = document.createElement('span'); pill.className = 'boost-pill'; pill.textContent = '▲ Signal Discount';
+      const txt = document.createElement('span'); txt.textContent = '-' + aura.discount + '% Upgrade Cost';
+      boostEl.appendChild(pill); boostEl.appendChild(txt);
+    }
+  } else {
+    const rateNow = eff.cd ? (60 / eff.cd) : 0;
+    const dmgLabel = aura.dmg ? (dispDmg(eff.dmg) + ' (+' + dispDmg(aura.dmg) + ')') : dispDmg(eff.dmg);
+    const rateLabel = rateNow ? (rateNow.toFixed(1) + '/s' + (aura.rate ? ' (+' + aura.rate + '%)' : '')) : '-';
+    const rangeLabel = aura.range ? (eff.range + ' (+' + aura.range + '%)') : String(eff.range);
+    if (liveEl && st.cd) {
+      liveEl.hidden = false;
+      fillStatRow(liveEl, [
+        ['Shot Dmg', dmgLabel, aura.dmg ? 'boosted' : ''],
+        ['Fire Rate', rateLabel, aura.rate ? 'boosted' : ''],
+        ['Range', rangeLabel, aura.range ? 'boosted' : ''],
+      ]);
+    }
+    fillStatRow($('inspectStats'), [['Total Dmg', dispDmg(t.dmg || 0), 'dmg'], ['Hits', fmtCompact(t.hits || 0)], ['Kills', fmtCompact(t.kills || 0)]]);
+    if (boostEl && eff.boosted) {
+      boostEl.hidden = false;
+      const parts = [];
+      if (aura.rate) parts.push('+' + aura.rate + '% Rate');
+      if (aura.range) parts.push('+' + aura.range + '% Range');
+      if (aura.dmg) parts.push('+' + dispDmg(aura.dmg) + ' Dmg');
+      if (aura.discount) parts.push('-' + aura.discount + '% Upgrades');
+      if (!eff.combatBoosted) boostEl.classList.add('income-only');
+      const pill = document.createElement('span'); pill.className = 'boost-pill'; pill.textContent = '▲ Signal Boosted';
+      const txt = document.createElement('span'); txt.textContent = parts.join(' · ');
+      boostEl.appendChild(pill); boostEl.appendChild(txt);
+    }
+  }
   for (let p = 0; p < 2; p++) {
     const path = def.paths[p];
     const tier = t.tiers[p];
@@ -1601,6 +1713,25 @@ function drawEnemyStatus(x, e, cx, cy, size, sc) {
     x.beginPath(); x.arc(cx, cy, size * 0.52, 0, Math.PI * 2); x.stroke();
     x.restore();
   }
+  if (e.stun > 0) {
+    x.save();
+    const spin = reduceMotion ? 0 : (ts0 / 160);
+    x.strokeStyle = 'rgba(250,204,21,.95)'; x.lineWidth = 1.8;
+    x.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = spin + (i / 6) * Math.PI * 2;
+      const r = size * (i % 2 ? 0.40 : 0.56);
+      const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+      if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+    }
+    x.closePath(); x.stroke();
+    x.fillStyle = '#E0F2FE';
+    for (let i = 0; i < 3; i++) {
+      const a = spin * 1.4 + (i / 3) * Math.PI * 2;
+      x.beginPath(); x.arc(cx + Math.cos(a) * size * 0.50, cy + Math.sin(a) * size * 0.50, 1.9 * sc, 0, Math.PI * 2); x.fill();
+    }
+    x.restore();
+  }
   if (e.enraged) {
     x.save();
     x.strokeStyle = 'rgba(248,113,113,.95)'; x.lineWidth = 1.8;
@@ -1925,8 +2056,7 @@ function drawPad(x, i, state, pulse) {
 }
 
 function rangeOf(t) {
-  const st = S.towerStats(t);
-  return st.range;
+  return S.boostedTowerStats(g, t).range;
 }
 
 function render(ts) {
@@ -1952,18 +2082,26 @@ function render(ts) {
     drawPad(ctx, i, placing ? (i === hoverPad ? 'hover' : 'empty') : 'idle', placing ? pulse : 0);
   }
 
-  // range for inspected tower
+  // range for inspected tower (shows boosted range + base inner ring if range-boosted)
   const inspected = inspectPad >= 0 ? S.padTower(g, inspectPad) : null;
   if (inspected) {
     const [px, py] = S.PADS[inspected.pad];
-    ctx.fillStyle = 'rgba(49,209,198,.08)'; ctx.strokeStyle = 'rgba(49,209,198,.7)'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(px, py, rangeOf(inspected), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const effInsp = S.boostedTowerStats(g, inspected);
+    ctx.fillStyle = 'rgba(49,209,198,.08)'; ctx.strokeStyle = 'rgba(49,209,198,.75)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(px, py, effInsp.range, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (effInsp.aura.range > 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(168,188,193,.42)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.arc(px, py, effInsp.base.range, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
   }
   if (selectedType && (hoverPad >= 0 || ghostPad >= 0)) {
     const rp = ghostPad >= 0 ? ghostPad : hoverPad;
     const [rx, ry] = S.PADS[rp];
+    const pRange = S.boostedTowerStats(g, { type: selectedType, pad: rp, tiers: [0, 0] }).range;
     ctx.fillStyle = 'rgba(49,209,198,.08)'; ctx.strokeStyle = 'rgba(49,209,198,.7)'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(rx, ry, S.TOWERS[selectedType].base.range, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(rx, ry, pRange, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
 
   // enemies: regular enemies first, bosses on top, both under towers
@@ -1975,7 +2113,17 @@ function render(ts) {
     const def = S.ENEMIES[e.type];
     const [ex, ey] = fitSpriteOnBoard(...S.enemyXY(e), enemyDrawSize(e.type, 1));
     drawEnemyShape(ctx, e.type, ex, ey, 1, e.flash, e);
-    if (!def.boss && (e.slow > 0 || e.frozen > 0)) { ctx.strokeStyle = e.frozen > 0 ? 'rgba(201,218,221,.9)' : 'rgba(56,189,248,.85)'; ctx.lineWidth = 1.4; ctx.setLineDash(e.frozen > 0 ? [] : [3, 2]); ctx.beginPath(); ctx.arc(ex, ey, def.r * 0.95 + 4, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
+    if (!def.boss && (e.slow > 0 || e.frozen > 0)) {
+      if (e.frozen > 0) {
+        ctx.fillStyle = 'rgba(186,230,253,.26)';
+        ctx.beginPath(); ctx.arc(ex, ey, def.r * 0.95 + 4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = e.frozen > 0 ? 'rgba(224,242,254,.96)' : 'rgba(52,211,153,.92)';
+      ctx.lineWidth = e.frozen > 0 ? 2.1 : 1.8;
+      ctx.setLineDash(e.frozen > 0 ? [] : [4, 2.5]);
+      ctx.beginPath(); ctx.arc(ex, ey, def.r * 0.95 + 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
     if (def.boss) bossBars.push(e);
     else if ((def.hp > 1 && e.hp < e.maxHp) || e.type === 'headline' || e.type === 'fud') {
       const w = 16;
@@ -2026,17 +2174,123 @@ function render(ts) {
     ctx.restore();
   }
 
+  // passive tower auras & Signal Booster energy links (under towers)
+  const wavePhase = reduceMotion ? 0.35 : ((ts % 2200) / 2200);
+  const flowPhase = reduceMotion ? 0.5 : ((ts % 1400) / 1400);
+  ctx.save();
+  for (const t of g.towers) {
+    if (t.jammed > 0) continue;
+    const [px, py] = S.PADS[t.pad];
+    const st = S.towerStats(t);
+    if (t.type === 'note' && st.auraSlow > 0) {
+      ctx.fillStyle = 'rgba(52,211,153,.055)';
+      ctx.strokeStyle = 'rgba(52,211,153,.32)';
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.arc(px, py, st.range, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (t.type === 'boost') {
+      const hasCombat = !!(st.auraRate || st.auraRange || st.auraDmg);
+      const hasDisc = !!st.discount;
+      const isInsp = inspected && inspected.pad === t.pad;
+      if (hasCombat || hasDisc) {
+        const rgb = hasCombat ? '49,209,198' : '245,185,66';
+        // Subtle boost aura zone + crisp boundary ring
+        ctx.fillStyle = 'rgba(' + rgb + ',' + (isInsp ? '0.09' : '0.045') + ')';
+        ctx.strokeStyle = 'rgba(' + rgb + ',' + (isInsp ? '0.68' : '0.36') + ')';
+        ctx.lineWidth = isInsp ? 1.8 : 1.3;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.arc(px, py, st.range, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.setLineDash([]);
+        // Periodic subtle broadcast pulse wave from the dish
+        if (!reduceMotion) {
+          const pr = 14 + (st.range - 14) * wavePhase;
+          const pa = (1 - wavePhase) * (isInsp ? 0.42 : 0.24);
+          ctx.strokeStyle = 'rgba(' + rgb + ',' + pa.toFixed(3) + ')';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.stroke();
+        }
+        // Active energy links to every boosted tower in range
+        const targets = S.boosterTargets(g, t, st.range);
+        for (const tg of targets) {
+          const active = (hasCombat && tg.acceptsCombatAura) || (hasDisc && tg.acceptsDiscount);
+          if (!active) continue;
+          const [tx, ty] = S.PADS[tg.pad];
+          const hi = isInsp || (inspected && inspected.pad === tg.pad);
+          const linkRgb = (hasCombat && tg.acceptsCombatAura) ? '49,209,198' : '245,185,66';
+          ctx.strokeStyle = 'rgba(' + linkRgb + ',' + (hi ? '0.30' : '0.16') + ')';
+          ctx.lineWidth = hi ? 5.5 : 4;
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(tx, ty); ctx.stroke();
+          ctx.strokeStyle = 'rgba(' + linkRgb + ',' + (hi ? '0.92' : '0.62') + ')';
+          ctx.lineWidth = hi ? 1.9 : 1.35;
+          ctx.setLineDash([5, 4]);
+          ctx.lineDashOffset = reduceMotion ? 0 : -(ts / 45);
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(tx, ty); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.lineDashOffset = 0;
+          // Traveling energy orb along the tether from booster -> target
+          const ox = px + (tx - px) * flowPhase;
+          const oy = py + (ty - py) * flowPhase;
+          ctx.fillStyle = 'rgba(' + linkRgb + ',' + (hi ? '0.98' : '0.88') + ')';
+          ctx.beginPath(); ctx.arc(ox, oy, hi ? 3.2 : 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.arc(ox, oy, hi ? 1.4 : 1.1, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (isInsp) {
+        // 0-0 / Focus Relay inspected: preview which towers are in range for Path B
+        const targets = S.boosterTargets(g, t, st.range);
+        for (const tg of targets) {
+          const [tx, ty] = S.PADS[tg.pad];
+          ctx.strokeStyle = 'rgba(245,185,66,.45)';
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(tx, ty); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.strokeStyle = 'rgba(245,185,66,.65)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(tx, ty, 20, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+    }
+  }
+  ctx.restore();
+
   // towers
   updateTowerAim(ts);
   for (const t of g.towers) {
     const [px, py] = S.PADS[t.pad];
+    const aura = S.towerAura(g, t);
+    const hasCombatBuff = !!(aura.rate || aura.range || aura.dmg);
+    const hasAnyBuff = hasCombatBuff || !!aura.discount;
+    if (hasAnyBuff) {
+      ctx.save();
+      ctx.strokeStyle = hasCombatBuff ? 'rgba(49,209,198,.68)' : 'rgba(245,185,66,.62)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(px, py + 4, 18.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
     drawLiveTower(ctx, t, px, py);
+    if (hasAnyBuff) {
+      const strong = !!(aura.dmg > 0 || aura.rate >= 18);
+      const bx = px + 14, by = py - 15;
+      const pillCol = hasCombatBuff ? '#31D1C6' : '#F5B942';
+      const chevCol = hasCombatBuff ? '#99F6E4' : '#FDE68A';
+      ctx.save();
+      ctx.fillStyle = 'rgba(4,18,24,.92)';
+      ctx.strokeStyle = pillCol;
+      ctx.lineWidth = 1.3;
+      const pw = strong ? 15 : 12, ph = 11;
+      rrect(ctx, bx - pw / 2, by - ph / 2, pw, ph, 4);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = chevCol;
+      ctx.font = '800 8px "Space Grotesk", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(strong ? '▲▲' : '▲', bx, by + 0.4);
+      ctx.restore();
+    }
     if (t.oc) { ctx.fillStyle = COL.gold; ctx.font = '700 9px "Space Grotesk", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('OC' + t.oc, px, py - 28); }
     if (t.jammed > 0) { ctx.strokeStyle = COL.coral; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px - 11, py - 16); ctx.lineTo(px + 11, py + 7); ctx.stroke(); }
-    if (t.type === 'boost') {
-      const st = S.towerStats(t);
-      if (st.auraRate || st.auraDmg) { ctx.strokeStyle = 'rgba(49,209,198,.18)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px, py, st.range, 0, Math.PI * 2); ctx.stroke(); }
-    }
   }
 
   // shots: glowing projectile trails, muzzle flashes and hit sparks
@@ -2048,12 +2302,27 @@ function render(ts) {
     if (s.k === 'ping' || s.k === 'ember' || s.k === 'rail') {
       const ember = s.k === 'ember', rail = s.k === 'rail';
       const a = s.life / 8;
-      const glow = ember ? '251,146,60' : rail ? '163,230,53' : '31,214,200';
-      ctx.strokeStyle = 'rgba(' + glow + ',' + (0.28 * a).toFixed(2) + ')'; ctx.lineWidth = rail ? 7 : 6;
+      const crit = !!s.crit;
+      const lineTier = s.line || 0;
+      const glow = crit ? '250,204,21' : ember ? '251,146,60' : rail ? '163,230,53' : '31,214,200';
+      ctx.strokeStyle = 'rgba(' + glow + ',' + ((rail && lineTier ? 0.42 : 0.30) * a).toFixed(2) + ')';
+      ctx.lineWidth = rail ? (lineTier >= 2 ? 11 : lineTier ? 9 : 7.5) : (crit ? 8 : 6);
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-      ctx.strokeStyle = 'rgba(' + glow + ',' + (0.95 * a).toFixed(2) + ')'; ctx.lineWidth = rail ? 2.6 : 2.2;
+      ctx.strokeStyle = 'rgba(' + glow + ',' + (0.96 * a).toFixed(2) + ')';
+      ctx.lineWidth = rail ? (lineTier >= 2 ? 3.8 : lineTier ? 3.1 : 2.7) : (crit ? 3 : 2.2);
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x1, y1, rail ? 3 : 2.6, 0, Math.PI * 2); ctx.fill();
+      if (rail || crit) {
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.92 * a).toFixed(2) + ')';
+        ctx.lineWidth = rail && lineTier >= 2 ? 1.8 : 1.3;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      }
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(x1, y1, rail ? (crit ? 4.4 : 3.5) : (crit ? 3.6 : 2.6), 0, Math.PI * 2); ctx.fill();
+      if (rail) {
+        ctx.strokeStyle = 'rgba(' + glow + ',' + (0.85 * a).toFixed(2) + ')';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(x1, y1, 4 + (1 - a) * 10, 0, Math.PI * 2); ctx.stroke();
+      }
     } else if (s.k === 'arc') {
       const a = s.life / 9;
       const pts = s.pts;
@@ -2102,17 +2371,72 @@ function render(ts) {
     const afford = g.focus >= S.TOWERS[gtype].cost;
     const ok = gp >= 0 && !occupied && afford;
     const dx = gp >= 0 ? S.PADS[gp][0] : gx, dy = gp >= 0 ? S.PADS[gp][1] : gy;
-    const range = S.TOWERS[gtype].base.range;
+    const ghostEff = gp >= 0
+      ? S.boostedTowerStats(g, { type: gtype, pad: gp, tiers: [0, 0] })
+      : { range: S.towerStats({ type: gtype, tiers: [0, 0] }).range, aura: { rate: 0, range: 0, dmg: 0, discount: 0, boosters: [] } };
+    const range = ghostEff.range;
     ctx.fillStyle = ok ? 'rgba(52,211,153,.12)' : 'rgba(255,111,97,.14)';
     ctx.strokeStyle = ok ? 'rgba(52,211,153,.9)' : 'rgba(255,111,97,.9)';
     ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.arc(dx, dy, range, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Placement synergy preview: Signal Booster highlights towers in range; combat tower shows link from nearby Signal Boosters
+    let previewTag = '';
+    let previewCol = '#31D1C6';
+    if (gtype === 'boost') {
+      const r2 = range * range;
+      let cnt = 0, discOnly = 0;
+      ctx.save();
+      for (const o of g.towers) {
+        if (gp >= 0 && o.pad === gp) continue;
+        const [tx, ty] = S.PADS[o.pad];
+        if ((tx - dx) ** 2 + (ty - dy) ** 2 <= r2) {
+          const isCombat = o.type !== 'boost' && o.type !== 'note' && o.type !== 'research';
+          if (isCombat) cnt++; else discOnly++;
+          ctx.strokeStyle = isCombat ? 'rgba(49,209,198,.85)' : 'rgba(245,185,66,.55)';
+          ctx.lineWidth = isCombat ? 1.6 : 1.2; ctx.setLineDash([5, 3]);
+          ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(tx, ty); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.strokeStyle = isCombat ? 'rgba(94,234,212,.92)' : 'rgba(245,185,66,.65)';
+          ctx.lineWidth = isCombat ? 2 : 1.4;
+          ctx.beginPath(); ctx.arc(tx, ty, 20, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+      ctx.restore();
+      previewTag = cnt > 0
+        ? ('Boosts ' + cnt + ' tower' + (cnt === 1 ? '' : 's'))
+        : (discOnly > 0 ? (discOnly + ' in range (discount)') : 'No towers in range');
+      previewCol = cnt > 0 ? '#5EEAD4' : '#F5B942';
+    } else if (gp >= 0 && ghostEff.aura.boosters.length) {
+      ctx.save();
+      for (const bPad of ghostEff.aura.boosters) {
+        const [bx, by] = S.PADS[bPad];
+        ctx.strokeStyle = 'rgba(49,209,198,.88)'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 3]);
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(dx, dy); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.restore();
+      previewTag = '▲ Signal Boosted';
+      previewCol = '#5EEAD4';
+    }
     if (gp >= 0) { ctx.lineWidth = 2.5; rrect(ctx, dx - 16, dy - 16, 32, 32, 6); ctx.stroke(); }
-    ctx.globalAlpha = 0.75; drawTowerShape(ctx, gtype, dx, dy, 1, 0, [0, 0]); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.78; drawTowerShape(ctx, gtype, dx, dy, 1, 0, [0, 0]); ctx.globalAlpha = 1;
+    if (previewTag) {
+      ctx.save();
+      ctx.font = '700 10px "Space Grotesk", sans-serif';
+      const tw = ctx.measureText(previewTag).width + 14;
+      const lx = Math.max(tw / 2 + 4, Math.min(S.WORLD_W - tw / 2 - 4, dx));
+      const ly = Math.max(18, dy - 34);
+      ctx.fillStyle = 'rgba(4,18,24,.92)';
+      ctx.strokeStyle = previewCol; ctx.lineWidth = 1.3;
+      rrect(ctx, lx - tw / 2, ly - 9, tw, 18, 9); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = previewCol; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(previewTag, lx, ly + 0.5);
+      ctx.restore();
+    }
   }
 
   // rings, particles, floats
-  for (const r of rings) { const p = 1 - r.life / 30; ctx.strokeStyle = r.c; ctx.globalAlpha = Math.max(0, r.life / 30); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(r.x, r.y, r.r + (r.max - r.r) * (1 - r.life / (r.maxLife || 30)), 0, Math.PI * 2); ctx.stroke(); }
+  for (const r of rings) { const ml = r.maxLife || 24; const frac = Math.max(0, Math.min(1, r.life / ml)); ctx.strokeStyle = r.c; ctx.globalAlpha = frac; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(r.x, r.y, r.r + (r.max - r.r) * (1 - frac), 0, Math.PI * 2); ctx.stroke(); }
   ctx.globalAlpha = 1;
   for (const p of particles) {
     ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.c;

@@ -29,7 +29,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2">
 <script src="embed-boot.js?v=091"></script>
-<link rel="stylesheet" href="styles.css?v=105">
+<link rel="stylesheet" href="styles.css?v=106">
 <script src="../shared/embed-scroll.js?v=094" defer></script>
 </head>
 <body>
@@ -117,6 +117,8 @@
           <div class="inspect-copy"><div id="inspectName" class="inspect-name"></div><div id="inspectRole" class="inspect-role"></div></div>
           <button id="btnCloseInspect" class="icon-btn" type="button" aria-label="Close tower panel">Close</button>
         </div>
+        <div id="inspectBoost" class="inspect-boost" hidden></div>
+        <div id="inspectLive" class="stat-row tower-live" aria-label="Tower effective stats" hidden></div>
         <div id="inspectStats" class="stat-row tower-stats" aria-label="Tower combat stats"></div>
         <div class="inspect-actions">
           <button id="btnMove" class="btn move" type="button">Move</button>
@@ -226,6 +228,6 @@
       <div class="ov-actions"><button id="btnLoadCode" class="btn big primary" type="button">Load Save Code</button><button id="btnSaveClose" class="btn big" type="button">Close</button></div>
     </div>
   </div>
-<script type="module" src="game.js?v=104"></script>
+<script type="module" src="game.js?v=105"></script>
 </body>
 </html>

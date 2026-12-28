@@ -1393,3 +1393,50 @@ html.embed.wide #play .stage { padding-top: 10px; }
     min-height: 44px; min-width: 0; padding: 2px 3px; font-size: 11px; border-radius: 8px; white-space: nowrap;
   }
 }
+
+
+/* Signal Booster & effective stat clarity (Dec 27 tower audit) */
+.inspect-boost {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 5px 8px; border-radius: 9px;
+  font-size: 11px; line-height: 1.3; font-weight: 600;
+  color: #D6FFFB;
+  background: linear-gradient(90deg, rgba(19,169,166,.22), rgba(49,209,198,.10));
+  border: 1px solid rgba(49,209,198,.55);
+}
+.inspect-boost[hidden] { display: none; }
+.inspect-boost.income-only {
+  color: #FDE68A;
+  background: linear-gradient(90deg, rgba(245,185,66,.16), rgba(245,185,66,.06));
+  border-color: rgba(245,185,66,.45);
+}
+.inspect-boost.jammed {
+  color: #FFD2CD;
+  background: rgba(255,111,97,.15);
+  border-color: rgba(255,111,97,.55);
+}
+.inspect-boost .boost-pill {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 6px; border-radius: 999px;
+  font-family: 'Space Grotesk', sans-serif; font-size: 10px; font-weight: 700;
+  letter-spacing: .04em; text-transform: uppercase;
+  background: rgba(4,15,20,.65); border: 1px solid rgba(49,209,198,.55); color: #5EEAD4;
+}
+.inspect-boost.income-only .boost-pill {
+  border-color: rgba(245,185,66,.55); color: #F5B942;
+}
+.stat-row.tower-live[hidden] { display: none; }
+.stat-chip.boosted {
+  border-color: rgba(49,209,198,.65);
+  background: linear-gradient(180deg, rgba(19,169,166,.20), rgba(11,42,51,.95));
+}
+.stat-chip.boosted b { color: #5EEAD4; }
+.stat-chip.income b { color: var(--gold); }
+.stat-chip.slow b { color: #34D399; }
+
+@media (max-width: 899px) {
+  .inspect-boost { padding: 4px 7px; font-size: 10.5px; gap: 5px; }
+  .stat-row.tower-live .stat-chip { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 3px; gap: 1px; }
+  .stat-row.tower-live .stat-chip b { font-size: 12px; white-space: nowrap; }
+  .stat-row.tower-live .stat-chip span { font-size: 9px; }
+}
