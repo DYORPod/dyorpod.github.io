@@ -441,6 +441,15 @@
 
   function effectiveTime() {
     if (seeking) return Number(($("[data-seek]") || {}).value || 0);
+    /* While Continue is waiting, the held resume time wins. A media reload can
+       reset currentTime to 0 without clearing loadedGuid, and reading that 0
+       would drop the pending spot. */
+    if (resumeNeeded) {
+      if (pendingSeek != null && pendingSeek >= 1) return pendingSeek;
+      var savedResume = current ? savedPosition(current.guid) : 0;
+      if (savedResume >= 1 && (pendingSeek == null || pendingSeek < 1) && (audio.currentTime || 0) < 1) return savedResume;
+      if (pendingSeek != null) return Math.max(0, pendingSeek);
+    }
     if (pendingSeek != null && (!loadedGuid || switching || audio.readyState < 1)) {
       return Math.max(0, pendingSeek);
     }
@@ -471,6 +480,11 @@
 
   function savePosition() {
     if (!current || !audio || switching) return;
+    if (resumeNeeded) {
+      var held = pendingSeek != null ? pendingSeek : effectiveTime();
+      if (held >= 1) savePositionFor(current, held, { touchLast: true });
+      return;
+    }
     if (loadedGuid !== current.guid) {
       if (pendingSeek != null && pendingSeek >= 1) {
         savePositionFor(current, pendingSeek, { touchLast: true });
@@ -1091,11 +1105,22 @@
     opts = opts || {};
     if (!current) return;
     var seq = opts.seq || loadSeq;
+    var resumeTarget = null;
+    if (resumeNeeded) {
+      resumeTarget = pendingSeek != null ? pendingSeek : savedPosition(current.guid);
+    }
     started = true;
     resumeNeeded = false;
     if (loadedGuid !== current.guid && audio.getAttribute("src") !== pendingSrc) {
-      var target = pendingSeek != null ? pendingSeek : savedPosition(current.guid);
+      var target = resumeTarget != null ? resumeTarget : (pendingSeek != null ? pendingSeek : savedPosition(current.guid));
       attachSource(current, seq, target);
+    } else if (resumeTarget != null && resumeTarget > 0) {
+      if (loadedGuid === current.guid && audio.readyState >= 1) {
+        try { audio.currentTime = resumeTarget; } catch (errResume) { /* ignore */ }
+        pendingSeek = null;
+      } else {
+        pendingSeek = resumeTarget;
+      }
     }
     if (!cardLocked()) {
       setPlayerState("loading");
@@ -1126,6 +1151,7 @@
           /* Autoplay blocked on cross-page carry-on: show clear one-tap continue,
              never a broken-audio error. */
           resumeNeeded = true;
+          if (pendingSeek == null) pendingSeek = effectiveTime() || savedPosition(current.guid) || 0;
           started = true;
           setPlayerState("resume-needed");
           setStatus("");
@@ -1190,7 +1216,9 @@
     if (dur && next > dur) next = dur;
     if (loadedGuid === current.guid && audio.readyState >= 1) {
       try { audio.currentTime = next; } catch (err) { /* ignore */ }
-      pendingSeek = null;
+      /* Keep the chosen time while Continue is waiting, so a later reload
+         cannot replace it with the reset currentTime. */
+      pendingSeek = resumeNeeded ? next : null;
       savePositionFor(current, next, { touchLast: true, allowZero: next < 1 });
     } else {
       pendingSeek = next;
@@ -1629,7 +1657,7 @@
         if (pendingSeek > 0 && (!dur || pendingSeek < dur - 8)) {
           try { audio.currentTime = pendingSeek; } catch (err) { /* ignore */ }
         }
-        pendingSeek = null;
+        if (!resumeNeeded) pendingSeek = null;
       }
       if (!audio.paused) setStatus("");
       updateTimes();
@@ -1655,6 +1683,18 @@
     });
     audio.addEventListener("pause", function () {
       if (switching) return;
+      /* A pause while Continue is waiting is not the listener choosing to stop.
+         Reloading the media can reset currentTime to 0 and fire pause. Keep the
+         pending resume time, and keep the handoff marked as still waiting. */
+      if (resumeNeeded) {
+        updatePlayButtons();
+        updateMediaSession();
+        savePosition();
+        writeHandoff();
+        updateTimes();
+        updateContinueUI();
+        return;
+      }
       updatePlayButtons();
       updateMediaSession();
       savePosition();
@@ -1678,6 +1718,7 @@
          overwritten when loadedmetadata applies the saved position. */
       if (!current || switching || pendingSeek == null) return;
       if (loadedGuid && loadedGuid !== current.guid) return;
+      if (resumeNeeded && (audio.currentTime || 0) < 1 && pendingSeek >= 1) return;
       pendingSeek = audio.currentTime || 0;
     });
     audio.addEventListener("loadedmetadata", updateTimes);
