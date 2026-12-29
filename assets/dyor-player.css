@@ -1307,10 +1307,7 @@ body.dyor-mini-visible .dyor-arcade-open {
 }
 
 .dyor-ep-summary {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  display: block;
   color: var(--dp-t2);
   font-size: 12.5px;
   line-height: 1.4;

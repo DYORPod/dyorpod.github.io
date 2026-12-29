@@ -6,7 +6,7 @@ window.DYOR_EPISODE_CHAPTERS = {
   "e684edab-21fd-4e8e-92d4-019d8aaa7c1f": {
     "title": "DYOR Sunday: Ep. 24 - December 20, 2026",
     "duration": 7992,
-    "summary": "The Senate's NASA moon-base bill, states suing over prediction markets, about $10B in 2026 crypto theft, Valar Atomics' reactor, new AI models, and record Pokémon card sales.",
+    "summary": "The Senate's NASA moon-base bill, prediction markets, crypto theft, and new AI models.",
     "chapters": [
       {
         "start": 0,
@@ -81,7 +81,7 @@ window.DYOR_EPISODE_CHAPTERS = {
   "4f094d2d-c2c6-4248-ab3e-552747735c9b": {
     "title": "DYOR Sunday: Ep. 23 - December 12, 2026",
     "duration": 7451,
-    "summary": "The Fed's quarter-point hike, the FDIC's GENIUS Act rule, an SEC broker-dealer proposal, Nasdaq's tokenized-equities venue, AI safety and quantum claims, and record Pokémon card sales.",
+    "summary": "The Fed's rate hike, new crypto and stablecoin rules, AI safety, and quantum research.",
     "chapters": [
       {
         "start": 0,
@@ -132,7 +132,7 @@ window.DYOR_EPISODE_CHAPTERS = {
   "86b9f68d-11a8-439a-ac4a-63f624118e43": {
     "title": "DYOR Sunday: Ep. 22 - December 6, 2026",
     "duration": 7358,
-    "summary": "Remembering Warren Buffett, CFTC event-contract rules, Kraken's trust-company approval, Nvidia's export-control hearings, AI and encryption fears, and a record Pokémon card sale.",
+    "summary": "The hosts remember Warren Buffett, then cover crypto rules, Nvidia, and encryption fears.",
     "chapters": [
       {
         "start": 0,
@@ -191,7 +191,7 @@ window.DYOR_EPISODE_CHAPTERS = {
   "80bde91a-e7b5-4138-8d7d-28285855d5bc": {
     "title": "Watts Next: If AI breaks it, who buys it?",
     "duration": 3743,
-    "summary": "Whether recent AI advances threaten internet encryption, what agencies and companies have said, and how far the move to post-quantum protection has gone.",
+    "summary": "Whether AI threatens internet encryption, and how far post-quantum protection has gone.",
     "chapters": [
       {
         "start": 0,
@@ -226,7 +226,7 @@ window.DYOR_EPISODE_CHAPTERS = {
   "37340fd2-ed83-4386-b3c0-01b7a0a2bf67": {
     "title": "DYOR Sunday: Ep. 21 - November 22, 2026",
     "duration": 8351,
-    "summary": "A Senate bill on data-center grid costs, Blackstone's AWS data-center deal, new AI models, a market selloff, stablecoin bank approvals, and sports and NFT updates.",
+    "summary": "A Senate bill on data-center energy costs, new AI models, and a broad market selloff.",
     "chapters": [
       {
         "start": 0,
@@ -289,7 +289,7 @@ window.DYOR_EPISODE_CHAPTERS = {
   "445ce331-47b2-46df-b999-ce872f91306c": {
     "title": "DYOR: Watts Next - Series Premiere!",
     "duration": 4343,
-    "summary": "The Watts Next premiere traces Nvidia's China chip-export history, the MegaSpeed allegations, and Jensen Huang's exit as CEO.",
+    "summary": "Tracing Nvidia's chip exports to China, the MegaSpeed allegations, and Jensen Huang's exit.",
     "chapters": [
       {
         "start": 0,
