@@ -200,7 +200,9 @@ function spotifyHref(link) {
       var title = text(item, "title");
       if (!isSundayTitle(title) || !isFullEpisode(item)) continue;
       var pub = text(item, "pubDate");
-      var when = Date.parse(pub);
+      var aired = airDate(title, pub);
+      var when = Date.parse(aired);
+      if (isNaN(when)) when = Date.parse(pub);
       if (isNaN(when)) when = 0;
       if (when < bestTime) continue;
       var enclosure = child(item, "enclosure");

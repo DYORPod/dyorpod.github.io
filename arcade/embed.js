@@ -99,7 +99,7 @@
     // height-limited stage clip Stay Bullish's Stars/Sparks/Best row. Give ~48px of that reserve back
     // while the mini-player is visible so the row fits and the stage still ends above the mini-player.
     var desktopNow = window.matchMedia && window.matchMedia('(min-width: 821px)').matches;
-    var miniPad = miniH > 0 && desktopNow ? 48 : 0;
+    var miniPad = 0;
     var availH = Math.max(280, window.innerHeight - headerH - miniH + miniPad - 86);
     var w, h;
     if (desktop) {
@@ -333,6 +333,7 @@
   });
 
   window.addEventListener('resize', syncMetrics);
+  window.addEventListener('dyor:mini-change', function () { syncMetrics(true); });
   if (window.ResizeObserver) {
     var mini = document.querySelector('[data-dyor-mini]');
     if (mini) new ResizeObserver(syncMetrics).observe(mini);
