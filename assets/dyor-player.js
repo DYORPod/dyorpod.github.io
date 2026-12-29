@@ -677,6 +677,16 @@
     });
   }
 
+  function continueFromLabel(hint) {
+    /* The accessible name must match the visible "Resume from <time>" hint.
+       A pause event while Continue is waiting can re-read a reset currentTime (0)
+       and would otherwise announce "Continue from 0:00" beside "Resume from 0:42". */
+    var m = hint && !hint.hidden && hint.classList.contains("dyor-continue-hint")
+      ? /^Resume from (.+)$/.exec((hint.textContent || "").trim())
+      : null;
+    return m ? m[1] : formatTime(effectiveTime());
+  }
+
   function updatePlayButtons() {
     /* switching stays true until loadedmetadata. After Continue, play() has already
        been called, so audio.paused is false while the source is still loading.
@@ -689,7 +699,7 @@
     $all("[data-play]").forEach(function (btn) {
       if (mini && mini.contains(btn)) return;
       var label = cardPlaying ? "Pause" : (rootContinue ? "Continue" : "Play");
-      btn.setAttribute("aria-label", rootContinue ? ("Continue from " + formatTime(effectiveTime())) : label);
+      btn.setAttribute("aria-label", rootContinue ? ("Continue from " + continueFromLabel($("[data-status]"))) : label);
       btn.setAttribute("aria-pressed", cardPlaying ? "true" : "false");
       btn.textContent = label;
     });
@@ -697,7 +707,7 @@
       var miniPlay = mini.querySelector("[data-play]");
       if (miniPlay) {
         var miniLabel = playing ? "Pause" : (miniContinue ? "Continue" : "Play");
-        miniPlay.setAttribute("aria-label", miniContinue ? ("Continue from " + formatTime(effectiveTime())) : miniLabel);
+        miniPlay.setAttribute("aria-label", miniContinue ? ("Continue from " + continueFromLabel(mini.querySelector("[data-continue-hint]"))) : miniLabel);
         miniPlay.setAttribute("aria-pressed", playing ? "true" : "false");
         miniPlay.textContent = miniLabel;
       }
