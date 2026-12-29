@@ -496,7 +496,10 @@
     if (!current || !current.guid) return;
     var isPlaying = typeof forceWasPlaying === "boolean"
       ? forceWasPlaying
-      : (resumeNeeded || (!audio.paused && !audio.ended && loadedGuid === current.guid));
+      : (resumeNeeded || (!audio.paused && !audio.ended && (loadedGuid === current.guid || switching)));
+    /* switching stays true from attachSource until loadedmetadata sets loadedGuid.
+       A carry-on that is still loading has already called play(), so audio.paused is false.
+       Requiring loadedGuid here wrote wasPlaying:false and the next page dropped the episode. */
     var t = effectiveTime();
     var dur = currentDuration();
     if (dur && t >= dur - 8) {
@@ -541,10 +544,12 @@
     if (!message) {
       status.hidden = true;
       status.textContent = "";
+      status.classList.remove("dyor-continue-hint");
       return;
     }
     status.hidden = false;
     status.textContent = message;
+    status.classList.remove("dyor-continue-hint");
   }
 
   function ensureContinueButton(scope) {
@@ -584,32 +589,52 @@
     }
   }
 
+  function setHint(el, text) {
+    if (!el) return;
+    if (!text) {
+      el.hidden = true;
+      el.textContent = "";
+      el.classList.remove("dyor-continue-hint");
+      return;
+    }
+    el.hidden = false;
+    el.textContent = text;
+    el.classList.add("dyor-continue-hint");
+  }
+
+  function ensureMiniHint() {
+    if (!mini) return null;
+    var hint = mini.querySelector("[data-continue-hint]");
+    if (hint) return hint;
+    var copy = mini.querySelector(".dyor-mini-copy");
+    if (!copy) return null;
+    hint = document.createElement("span");
+    hint.className = "dyor-continue-hint";
+    hint.setAttribute("data-continue-hint", "");
+    hint.hidden = true;
+    copy.appendChild(hint);
+    return hint;
+  }
+
   function updateContinueUI() {
-    var label = "Continue from " + formatTime(effectiveTime());
-    /* Continue lives only on the surface that shows the episode being continued.
-       A show-locked card that is displaying its own Sunday episode is not that surface. */
+    var beforeDocTop = arcadeDocTop();
+    updateContinueUIInner();
+    keepArcadeBelowHeader(beforeDocTop);
+  }
+
+  function updateContinueUIInner() {
+    /* One control: the existing Play button is relabeled Continue.
+       No separate Continue bar. The hint is quiet text, not the status banner. */
+    removeContinue(root);
+    if (mini) removeContinue(mini);
+    var hintText = "Resume from " + formatTime(effectiveTime());
     var miniTarget = resumeNeeded && miniIsShown();
     var rootTarget = resumeNeeded && !miniTarget && !cardLocked();
-    if (rootTarget) {
-      var rootBtn = ensureContinueButton(root);
-      rootBtn.hidden = false;
-      rootBtn.removeAttribute("hidden");
-      rootBtn.textContent = label;
-      rootBtn.setAttribute("aria-label", label);
-    } else {
-      removeContinue(root);
-    }
-    if (mini) {
-      if (miniTarget) {
-        var miniBtn = ensureContinueButton(mini);
-        miniBtn.hidden = false;
-        miniBtn.removeAttribute("hidden");
-        miniBtn.textContent = label;
-        miniBtn.setAttribute("aria-label", label);
-      } else {
-        removeContinue(mini);
-      }
-    }
+    var status = $("[data-status]");
+    if (rootTarget) setHint(status, hintText);
+    else if (status && status.classList.contains("dyor-continue-hint")) setHint(status, "");
+    if (mini) setHint(ensureMiniHint(), miniTarget ? hintText : "");
+    updatePlayButtons();
   }
 
   function setArt(img, showId) {
@@ -653,19 +678,28 @@
   }
 
   function updatePlayButtons() {
-    var playing = !audio.paused && !audio.ended && !switching;
+    /* switching stays true until loadedmetadata. After Continue, play() has already
+       been called, so audio.paused is false while the source is still loading.
+       Treating that as not playing left the button labeled Play. */
+    var playing = !audio.paused && !audio.ended;
     var cardPlaying = playing && !cardLocked();
+    var miniTarget = resumeNeeded && miniIsShown();
+    var rootContinue = resumeNeeded && !miniTarget && !cardLocked() && !cardPlaying;
+    var miniContinue = miniTarget && !playing;
     $all("[data-play]").forEach(function (btn) {
-      btn.setAttribute("aria-label", cardPlaying ? "Pause" : "Play");
+      if (mini && mini.contains(btn)) return;
+      var label = cardPlaying ? "Pause" : (rootContinue ? "Continue" : "Play");
+      btn.setAttribute("aria-label", rootContinue ? ("Continue from " + formatTime(effectiveTime())) : label);
       btn.setAttribute("aria-pressed", cardPlaying ? "true" : "false");
-      btn.textContent = cardPlaying ? "Pause" : "Play";
+      btn.textContent = label;
     });
     if (mini) {
       var miniPlay = mini.querySelector("[data-play]");
       if (miniPlay) {
-        miniPlay.setAttribute("aria-label", playing ? "Pause" : "Play");
+        var miniLabel = playing ? "Pause" : (miniContinue ? "Continue" : "Play");
+        miniPlay.setAttribute("aria-label", miniContinue ? ("Continue from " + formatTime(effectiveTime())) : miniLabel);
         miniPlay.setAttribute("aria-pressed", playing ? "true" : "false");
-        miniPlay.textContent = playing ? "Pause" : "Play";
+        miniPlay.textContent = miniLabel;
       }
     }
     if (cardLocked()) {
@@ -1084,8 +1118,8 @@
           resumeNeeded = true;
           started = true;
           setPlayerState("resume-needed");
-          if (!cardLocked()) setStatus("Tap Continue to resume from " + formatTime(effectiveTime()) + ".");
-          else setStatus("");
+          setStatus("");
+          updateContinueUI();
           updatePlayButtons();
           updateContinueUI();
           updateMini();
@@ -1229,6 +1263,35 @@
     return bar;
   }
 
+  function arcadeHost() {
+    return document.querySelector("#dyor-arcade");
+  }
+
+  function arcadeDocTop() {
+    var host = arcadeHost();
+    if (!host) return null;
+    return host.getBoundingClientRect().top + window.scrollY;
+  }
+
+  /* Opening a game scrolls the arcade to the top, then the mini-bar docks and the
+     card's resume hint is removed because the dock becomes the Continue surface.
+     That collapses the card after the scroll, and the panel slides under the sticky
+     header. If our own layout change moved the arcade up in the document and the
+     panel is now under the header, undo that shift. User scrolling does not change
+     the document position, so it is left alone. */
+  function keepArcadeBelowHeader(beforeDocTop) {
+    if (beforeDocTop == null || !arcadeExpanded()) return;
+    var host = arcadeHost();
+    if (!host) return;
+    var afterDocTop = host.getBoundingClientRect().top + window.scrollY;
+    var shift = afterDocTop - beforeDocTop;
+    if (!(shift < -1)) return;
+    var header = document.querySelector("header");
+    var headerBottom = header ? header.getBoundingClientRect().bottom : 0;
+    var top = host.getBoundingClientRect().top;
+    if (top < headerBottom + 8 - 1) window.scrollBy(0, shift);
+  }
+
   function syncMiniDock() {
     if (!mini || !mini.isConnected) return false;
     var bar = miniDockTarget();
@@ -1300,6 +1363,12 @@
   }
 
   function updateMini() {
+    var beforeDocTop = arcadeDocTop();
+    updateMiniInner();
+    keepArcadeBelowHeader(beforeDocTop);
+  }
+
+  function updateMiniInner() {
     var listenerActive = started || resumeNeeded;
     var show = (arcadeExpanded() && listenerActive) || cardLocked() || (listenerActive && !heroVisible);
     if (!show) {
