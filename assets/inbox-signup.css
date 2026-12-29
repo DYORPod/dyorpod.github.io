@@ -69,3 +69,59 @@
 @media (max-width:629px){.inbox-signup-embed{min-height:226px}}
 @media (max-width:469px){.inbox-signup-embed{min-height:250px}}
 @media (max-width:347px){.inbox-signup-embed{min-height:274px}}
+
+/* Homepage and /join only: link over the "DYOR Weekly" title inside the beehiiv frame.
+   Title measured 24px to 60px below the top of the frame at every checked width;
+   the email form starts no higher than 108px.
+   The hidden sizing text mirrors the form description: on wide screens the beehiiv
+   content shrinks to that description and starts at the left, so the title is not
+   centered in the whole card. If the beehiiv description changes, update this copy. */
+.inbox-signup-embed:has(> .inbox-signup-title-track){position:relative}
+.inbox-signup-embed > .inbox-signup-title-track{
+  position:absolute;
+  top:20px;
+  left:0;
+  display:flex;
+  align-items:center;
+  width:max-content;
+  max-width:100%;
+  height:44px;
+  padding:0 24px;
+  box-sizing:border-box;
+  z-index:1;
+  pointer-events:none;
+}
+.inbox-signup-title-size{
+  display:block;
+  flex:0 1 auto;
+  min-width:0;
+  height:0;
+  overflow:hidden;
+  visibility:hidden;
+  user-select:none;
+  font:400 16px/24px Inter,system-ui,sans-serif;
+  letter-spacing:normal;
+  word-spacing:normal;
+  white-space:nowrap;
+  pointer-events:none;
+}
+.inbox-signup-title-track > .inbox-signup-title-link{
+  position:absolute;
+  top:0;
+  left:50%;
+  transform:translateX(-50%);
+  display:block;
+  width:184px;
+  max-width:calc(100% - 32px);
+  height:44px;
+  border-radius:8px;
+  background:transparent;
+  cursor:pointer;
+  pointer-events:auto;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+.inbox-signup-title-track > .inbox-signup-title-link:focus-visible{
+  outline:2px solid var(--gold);
+  outline-offset:0;
+}
