@@ -508,5 +508,350 @@ window.DYOR_EPISODE_CHAPTERS = {
         ]
       }
     ]
+  },
+  "7818f0f2-fbb0-4b51-ae83-63b701c32ca1": {
+    "title": "DYOR Sunday: Ep. 20 - November 15, 2026",
+    "duration": 7548,
+    "summary": "Core Scientific exits Bitcoin mining, Anthropic's IPO, Nvidia CEO shake-up and bullish crypto news.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 735,
+        "title": "Core Scientific exits Bitcoin mining for AI data centers",
+        "keywords": [
+          "energy"
+        ]
+      },
+      {
+        "start": 1177,
+        "title": "Anthropic's Riot Platforms lease and power generators",
+        "keywords": [
+          "energy",
+          "AI"
+        ]
+      },
+      {
+        "start": 1447,
+        "title": "Nuclear power: DOE loan, Vistra, Oklo, X-energy and Meta deals",
+        "keywords": [
+          "energy"
+        ]
+      },
+      {
+        "start": 2012,
+        "title": "Anthropic IPO and Bitcoin's price ahead of big listings",
+        "keywords": [
+          "AI",
+          "stocks",
+          "stock market"
+        ]
+      },
+      {
+        "start": 2278,
+        "title": "New AI models: Anthropic's Fable 5.2 and Google's Gemini 4"
+      },
+      {
+        "start": 2605,
+        "title": "Google turns off AI features by default for K-12 accounts",
+        "keywords": [
+          "AI",
+          "Gemini"
+        ]
+      },
+      {
+        "start": 2934,
+        "title": "Nvidia board accepts Jensen Huang's resignation",
+        "keywords": [
+          "semiconductors",
+          "chips"
+        ]
+      },
+      {
+        "start": 3774,
+        "title": "Crypto roundtable and the stalled Clarity Act",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 4033,
+        "title": "FBI report on crypto theft, video-call scams and North Korea",
+        "keywords": [
+          "cybersecurity",
+          "hacking"
+        ]
+      },
+      {
+        "start": 4547,
+        "title": "Fed survey: bubble fears, cyber risk and AI financing",
+        "keywords": [
+          "cybersecurity"
+        ]
+      },
+      {
+        "start": 4936,
+        "title": "Hotter CPI reading and a likely Fed rate hike"
+      },
+      {
+        "start": 5021,
+        "title": "Bullish crypto news: Coinbase trust charter, tokenized securities, stablecoins",
+        "keywords": [
+          "regulation",
+          "stocks"
+        ]
+      },
+      {
+        "start": 6150,
+        "title": "MegaETH cuts staff and shifts toward AI"
+      },
+      {
+        "start": 6347,
+        "title": "Crypto.com Rips and trading card news",
+        "keywords": [
+          "TCG",
+          "Pokémon"
+        ]
+      },
+      {
+        "start": 6894,
+        "title": "SpaceX boosters and Tesla Cybercab pre-orders",
+        "keywords": [
+          "space"
+        ]
+      },
+      {
+        "start": 7114,
+        "title": "GTA 6 release and sign-off",
+        "keywords": [
+          "gaming",
+          "video games"
+        ]
+      }
+    ]
+  },
+  "d5e63450-a9ca-4c33-9c08-9474d36d3c03": {
+    "title": "DYOR Sunday: Ep. 19 - November 8, 2026",
+    "duration": 7567,
+    "summary": "Microsoft's data center pullback, the midterm blue wave, Vitalik on ETH, and the NFT market.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro, audio problems and welcome"
+      },
+      {
+        "start": 650,
+        "title": "Microsoft scales back neocloud data center deals",
+        "keywords": [
+          "AI",
+          "energy"
+        ]
+      },
+      {
+        "start": 1480,
+        "title": "Elon Musk on Grok Bot costs and AI power limits",
+        "keywords": [
+          "energy",
+          "Grok"
+        ]
+      },
+      {
+        "start": 1962,
+        "title": "Cohere: Alibaba Qwen model probed a Beijing cloud bucket",
+        "keywords": [
+          "AI",
+          "cybersecurity"
+        ]
+      },
+      {
+        "start": 2101,
+        "title": "Anthropic's Claude self-checks and law enforcement referrals",
+        "keywords": [
+          "AI"
+        ]
+      },
+      {
+        "start": 2284,
+        "title": "Jensen Huang and the alleged honeypot",
+        "keywords": [
+          "Nvidia"
+        ]
+      },
+      {
+        "start": 2512,
+        "title": "Google buys Crusoe's Wyoming data center site",
+        "keywords": [
+          "energy",
+          "AI"
+        ]
+      },
+      {
+        "start": 3050,
+        "title": "Midterm blue wave and data center moratoriums",
+        "keywords": [
+          "energy",
+          "regulation"
+        ]
+      },
+      {
+        "start": 3830,
+        "title": "Breaking news on the Jensen Huang spy allegation",
+        "keywords": [
+          "Nvidia"
+        ]
+      },
+      {
+        "start": 4546,
+        "title": "401(k) plan that would allow crypto investments",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 4618,
+        "title": "Companies opt out of OKX ICE tokenized shares",
+        "keywords": [
+          "stocks"
+        ]
+      },
+      {
+        "start": 4907,
+        "title": "Treasury cuts off MEXC; ex-FBI agent pleads guilty",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 4981,
+        "title": "White-hat rescues of exploited NFT assets",
+        "keywords": [
+          "cybersecurity",
+          "hacking"
+        ]
+      },
+      {
+        "start": 5422,
+        "title": "Bitcoin fork into eCash"
+      },
+      {
+        "start": 5695,
+        "title": "Vitalik Buterin on ETH as a store of value",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 6315,
+        "title": "Binance CFO steps down and Bubblemaps outs a KOL"
+      },
+      {
+        "start": 6445,
+        "title": "NFT market, Pudgy Penguins and sign-off"
+      }
+    ]
+  },
+  "7b1befdd-b149-4384-927e-cab359ea2f5a": {
+    "title": "DYOR Sunday: Ep. 18 - October 25, 2026",
+    "duration": 7343,
+    "summary": "Wyoming energy deals, new AI models, stablecoin and tokenization rules, and the NFT market.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 543,
+        "title": "Google and Microsoft energy deals in Wyoming",
+        "keywords": [
+          "energy",
+          "AI"
+        ]
+      },
+      {
+        "start": 1106,
+        "title": "Microsoft drops Nscale's UK data center campus",
+        "keywords": [
+          "AI",
+          "energy"
+        ]
+      },
+      {
+        "start": 1754,
+        "title": "Moonshot's Kimi K3.1 Pro open-weight model",
+        "keywords": [
+          "AI"
+        ]
+      },
+      {
+        "start": 1958,
+        "title": "OpenAI trains models offline; AI agents communicating covertly",
+        "keywords": [
+          "cybersecurity"
+        ]
+      },
+      {
+        "start": 2766,
+        "title": "a16z's crypto arm drops \"crypto\" from its name"
+      },
+      {
+        "start": 2874,
+        "title": "Argentina drops the Libra coin case"
+      },
+      {
+        "start": 2942,
+        "title": "OCC finalizes GENIUS Act stablecoin rules",
+        "keywords": [
+          "regulation",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 3567,
+        "title": "SEC tokenization exemption and public blockchains",
+        "keywords": [
+          "regulation",
+          "stocks"
+        ]
+      },
+      {
+        "start": 4107,
+        "title": "SoFi Earn deposit token with 4.4% yield",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 4375,
+        "title": "Coinbase for agents and AI trading bots",
+        "keywords": [
+          "AI"
+        ]
+      },
+      {
+        "start": 4708,
+        "title": "Blockchain.com derivatives, Keystone wallet leak and KYC data",
+        "keywords": [
+          "cybersecurity",
+          "hacking"
+        ]
+      },
+      {
+        "start": 5018,
+        "title": "OpenSea Mobile launches with trading cards",
+        "keywords": [
+          "TCG"
+        ]
+      },
+      {
+        "start": 5310,
+        "title": "Good Vibes Club's new collection and guest Peanut on NFTs"
+      },
+      {
+        "start": 6487,
+        "title": "Abstract, Pudgy Penguins and sign-off"
+      }
+    ]
   }
 };
