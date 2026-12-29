@@ -480,42 +480,8 @@
     savePositionFor(current, audio.currentTime || 0, { touchLast: true });
   }
 
-  function handoffCookieGet() {
-    try {
-      var parts = document.cookie ? document.cookie.split("; ") : [];
-      for (var i = 0; i < parts.length; i++) {
-        if (parts[i].indexOf(HANDOFF_KEY + "=") === 0) return decodeURIComponent(parts[i].slice(HANDOFF_KEY.length + 1));
-      }
-    } catch (err) { /* ignore */ }
-    return null;
-  }
-
-  function handoffCookieSet(value) {
-    try {
-      /* No Secure flag: WebKit upgrades a clicked local HTTP link to HTTPS because of
-         upgrade-insecure-requests, and sessionStorage does not cross that scheme change.
-         A host cookie without Secure is visible on both schemes. Max-Age matches the
-         15s handoff freshness window. */
-      document.cookie = HANDOFF_KEY + "=" + encodeURIComponent(value) + "; path=/; max-age=15; SameSite=Lax";
-    } catch (err) { /* ignore */ }
-  }
-
-  function crossSchemeReferrer() {
-    try {
-      if (!document.referrer) return false;
-      var ref = new URL(document.referrer);
-      return ref.host === location.host && ref.protocol !== location.protocol;
-    } catch (err) {
-      return false;
-    }
-  }
-
   function readHandoff() {
     var raw = sessionGet(HANDOFF_KEY);
-    /* Only fall back to the cookie when this navigation crossed http/https.
-       Same-scheme pages keep using tab-scoped sessionStorage, so a new tab
-       does not pick up another tab's handoff. */
-    if (!raw && crossSchemeReferrer()) raw = handoffCookieGet();
     if (!raw) return null;
     try {
       var data = JSON.parse(raw);
@@ -540,7 +506,8 @@
       t = 0;
       isPlaying = false;
     }
-    var payload = JSON.stringify({
+    try {
+      sessionSet(HANDOFF_KEY, JSON.stringify({
         guid: current.guid,
         slug: current.slug,
         title: current.title,
@@ -553,11 +520,8 @@
         rate: RATES[rateIndex] || 1,
         updatedAt: Date.now(),
         fromPath: window.location.pathname
-      });
-    try {
-      sessionSet(HANDOFF_KEY, payload);
+      }));
     } catch (err) { /* ignore */ }
-    handoffCookieSet(payload);
   }
 
   function currentDuration() {
@@ -1466,7 +1430,6 @@
           handoffConsumed = true;
           handoff.wasPlaying = false;
           try { sessionSet(HANDOFF_KEY, JSON.stringify(handoff)); } catch (err) { /* ignore */ }
-          handoffCookieSet(JSON.stringify(handoff));
           if (handoff.rate) {
             for (var r = 0; r < RATES.length; r++) {
               if (RATES[r] === handoff.rate) rateIndex = r;
