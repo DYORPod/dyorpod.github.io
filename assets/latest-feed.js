@@ -1,4 +1,4 @@
-/* Latest from DYOR feed controls: AI filter, Show more, and Share.
+/* Latest from DYOR feed controls: Show more and Share.
    External file because the homepage CSP does not allow inline scripts.
    Does not change the URL and does not post anywhere. */
 (function () {
@@ -7,48 +7,21 @@
   var list = section.querySelector(".latest-list");
   if (!list) return;
   var items = Array.prototype.slice.call(list.querySelectorAll(":scope > li"));
-  var filters = Array.prototype.slice.call(section.querySelectorAll("[data-latest-filter]"));
   var more = section.querySelector("[data-latest-more]");
   var status = section.querySelector("[data-latest-status]");
   var PAGE = 6;
-  var filter = "all";
   var expanded = false;
 
-  function matches(li) {
-    if (filter === "all") return true;
-    var topics = (li.getAttribute("data-topics") || "").split(/\s+/);
-    return topics.indexOf(filter) !== -1;
-  }
-
   function render() {
-    var matched = items.filter(matches);
-    var shown = 0;
-    items.forEach(function (li) {
-      var ok = matches(li);
-      var visible = ok && (expanded || shown < PAGE);
-      if (ok && visible) shown += 1;
-      li.hidden = !visible;
+    items.forEach(function (li, i) {
+      li.hidden = !(expanded || i < PAGE);
     });
     if (more) {
-      var extra = matched.length - PAGE;
-      more.hidden = extra <= 0;
+      more.hidden = items.length <= PAGE;
       more.textContent = expanded ? "Show fewer" : "Show more";
       more.setAttribute("aria-expanded", expanded ? "true" : "false");
     }
-    filters.forEach(function (btn) {
-      var on = btn.getAttribute("data-latest-filter") === filter;
-      btn.classList.toggle("is-active", on);
-      btn.setAttribute("aria-pressed", on ? "true" : "false");
-    });
   }
-
-  filters.forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      filter = btn.getAttribute("data-latest-filter") || "all";
-      expanded = false;
-      render();
-    });
-  });
 
   if (more) {
     more.addEventListener("click", function () {
