@@ -1201,3 +1201,141 @@ body.dyor-mini-visible .dyor-arcade-open {
     gap: 6px;
   }
 }
+
+/* ==========================================================================
+   Episode summaries and chapters (preview, Dec 29, 2026)
+   Only rendered for episodes listed in assets/dyor-episode-chapters.js.
+   ========================================================================== */
+.dyor-epnotes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dyor-epnotes[hidden] {
+  display: none !important;
+}
+
+.dyor-epsummary {
+  margin: 0;
+  color: var(--dp-t2);
+  font-size: 14px;
+  line-height: 1.45;
+  max-width: 68ch;
+}
+
+.dyor-chapters-toggle {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--dp-border-subtle);
+  border-radius: 999px;
+  color: var(--dp-t1);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 7px 12px;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.dyor-chapters-toggle:hover {
+  background: var(--dp-el-hover);
+  border-color: var(--dp-border);
+}
+
+.dyor-chapters-toggle[hidden] {
+  display: none !important;
+}
+
+.dyor-chapters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-top: 1px solid var(--dp-border-subtle);
+  padding-top: 6px;
+}
+
+.dyor-chapters[hidden] {
+  display: none !important;
+}
+
+.dyor-chapter {
+  appearance: none;
+  display: grid;
+  grid-template-columns: 4.6em minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: var(--dp-t1);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  padding: 8px 8px;
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.dyor-chapter:hover {
+  background: var(--dp-el-hover);
+}
+
+.dyor-chapter-time {
+  color: var(--dp-teal);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dyor-chapter.is-current {
+  background: var(--dp-el);
+  box-shadow: inset 3px 0 0 var(--dp-teal);
+}
+
+.dyor-chapter.is-current .dyor-chapter-title {
+  font-weight: 600;
+}
+
+.dyor-ep-summary {
+  display: block;
+  color: var(--dp-t2);
+  font-size: 12.5px;
+  line-height: 1.4;
+  margin-top: 3px;
+}
+
+.dyor-ep-chapter-hit {
+  display: block;
+  color: var(--dp-teal);
+  font-size: 12px;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+
+.sunplay .dyor-epnotes {
+  margin-top: 2px;
+}
+
+.sunplay .dyor-epsummary {
+  font-size: 13.5px;
+}
+
+@media (max-width: 820px) {
+  .dyor-epsummary {
+    font-size: 13.5px;
+  }
+  .dyor-chapter {
+    font-size: 13.5px;
+    padding: 9px 6px;
+  }
+}

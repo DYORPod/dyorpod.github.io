@@ -765,6 +765,7 @@
   }
 
   function updateTimes() {
+    updateActiveChapter();
     var dur = currentDuration();
     var cur = effectiveTime();
     var curLabel = formatTime(cur);
@@ -829,6 +830,7 @@
     updateContinueUI();
     updateMediaSession();
     markActiveEpisode();
+    renderEpisodeNotes();
   }
 
   function markActiveEpisode() {
@@ -839,13 +841,169 @@
     });
   }
 
+
+  /* Episode summaries and chapters (preview, Dec 29, 2026).
+     Data: assets/dyor-episode-chapters.js sets window.DYOR_EPISODE_CHAPTERS, keyed by guid.
+     Episodes without an entry look and behave exactly as before. */
+  var chaptersOpen = false;
+  var chaptersGuid = "";
+  var activeChapterKey = "";
+
+  function episodeNotes(ep) {
+    var data = window.DYOR_EPISODE_CHAPTERS;
+    if (!ep || !data || typeof data !== "object") return null;
+    var entry = Object.prototype.hasOwnProperty.call(data, ep.guid) ? data[ep.guid] : null;
+    if (!entry || typeof entry !== "object") return null;
+    var summary = typeof entry.summary === "string" ? entry.summary.trim() : "";
+    var chapters = [];
+    if (Array.isArray(entry.chapters)) {
+      for (var i = 0; i < entry.chapters.length; i++) {
+        var c = entry.chapters[i];
+        var start = c ? Number(c.start) : NaN;
+        var title = c && typeof c.title === "string" ? c.title.trim() : "";
+        if (!isFinite(start) || start < 0 || !title) continue;
+        if (ep.duration && start >= ep.duration) continue;
+        chapters.push({ start: start, title: title });
+      }
+      chapters.sort(function (a, b) { return a.start - b.start; });
+    }
+    if (!summary && !chapters.length) return null;
+    return { summary: summary, chapters: chapters };
+  }
+
+  function ensureNotesBlock() {
+    var block = root.querySelector("[data-epnotes]");
+    if (block) return block;
+    block = document.createElement("div");
+    block.className = "dyor-epnotes";
+    block.setAttribute("data-epnotes", "");
+    block.hidden = true;
+    var summary = document.createElement("p");
+    summary.className = "dyor-epsummary";
+    summary.setAttribute("data-epsummary", "");
+    var toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "dyor-chapters-toggle";
+    toggle.setAttribute("data-chapters-toggle", "");
+    toggle.setAttribute("aria-expanded", "false");
+    var list = document.createElement("ol");
+    list.className = "dyor-chapters";
+    list.setAttribute("data-chapters", "");
+    list.setAttribute("aria-label", "Chapters");
+    list.hidden = true;
+    block.appendChild(summary);
+    block.appendChild(toggle);
+    block.appendChild(list);
+    var actions = root.querySelector(".dyor-player-actions");
+    var controls = root.querySelector(".dyor-player-controls");
+    if (actions && actions.parentNode === root) root.insertBefore(block, actions.nextSibling);
+    else if (controls && controls.parentNode === root) root.insertBefore(block, controls.nextSibling);
+    else root.appendChild(block);
+    return block;
+  }
+
+  function renderEpisodeNotes() {
+    var ep = cardEpisode();
+    var notes = episodeNotes(ep);
+    var block = root.querySelector("[data-epnotes]");
+    if (!notes) {
+      if (block) block.hidden = true;
+      chaptersGuid = "";
+      activeChapterKey = "";
+      return;
+    }
+    block = ensureNotesBlock();
+    block.hidden = false;
+    var summary = block.querySelector("[data-epsummary]");
+    summary.textContent = notes.summary;
+    summary.hidden = !notes.summary;
+    var toggle = block.querySelector("[data-chapters-toggle]");
+    var list = block.querySelector("[data-chapters]");
+    if (chaptersGuid !== ep.guid) {
+      chaptersGuid = ep.guid;
+      list.textContent = "";
+      for (var i = 0; i < notes.chapters.length; i++) {
+        var c = notes.chapters[i];
+        var li = document.createElement("li");
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "dyor-chapter";
+        btn.setAttribute("data-chapter", String(c.start));
+        var time = document.createElement("span");
+        time.className = "dyor-chapter-time";
+        time.textContent = formatTime(c.start);
+        var label = document.createElement("span");
+        label.className = "dyor-chapter-title";
+        label.textContent = c.title;
+        btn.appendChild(time);
+        btn.appendChild(label);
+        btn.setAttribute("aria-label", "Play chapter: " + c.title + ", from " + formatTime(c.start));
+        li.appendChild(btn);
+        list.appendChild(li);
+      }
+      activeChapterKey = "";
+    }
+    toggle.hidden = !notes.chapters.length;
+    toggle.textContent = (chaptersOpen ? "Hide chapters (" : "Chapters (") + notes.chapters.length + (chaptersOpen ? ") ▴" : ") ▾");
+    toggle.setAttribute("aria-expanded", chaptersOpen ? "true" : "false");
+    list.hidden = !(chaptersOpen && notes.chapters.length);
+    updateActiveChapter();
+  }
+
+  function updateActiveChapter() {
+    var block = root.querySelector("[data-epnotes]");
+    if (!block || block.hidden) return;
+    var ep = cardEpisode();
+    var notes = episodeNotes(ep);
+    if (!notes || !notes.chapters.length) return;
+    var t = cardTime();
+    var idx = -1;
+    for (var i = 0; i < notes.chapters.length; i++) {
+      if (notes.chapters[i].start <= t + 0.5) idx = i;
+    }
+    var key = ep.guid + ":" + idx;
+    if (key === activeChapterKey) return;
+    activeChapterKey = key;
+    var buttons = block.querySelectorAll("[data-chapter]");
+    for (var j = 0; j < buttons.length; j++) {
+      var on = j === idx;
+      buttons[j].classList.toggle("is-current", on);
+      if (on) buttons[j].setAttribute("aria-current", "true");
+      else buttons[j].removeAttribute("aria-current");
+    }
+  }
+
+  function jumpToChapter(start) {
+    var ep = cardEpisode();
+    if (!ep) return;
+    start = Math.max(0, Number(start) || 0);
+    if (cardLocked() || !current || current.guid !== ep.guid) {
+      loadEpisode(ep, { play: true, startAt: start, userChoice: true });
+      return;
+    }
+    var wasPaused = audio.paused;
+    seekTo(start);
+    if (wasPaused || resumeNeeded) play();
+  }
+
+  function foldSearch(text) {
+    var t = String(text || "").toLowerCase();
+    return typeof t.normalize === "function" ? t.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : t;
+  }
+
+  function notesSearchText(ep) {
+    var notes = episodeNotes(ep);
+    if (!notes) return "";
+    return " " + notes.summary + " " + notes.chapters.map(function (c) { return c.title; }).join(" ");
+  }
+
   function filteredEpisodes() {
-    var q = query.toLowerCase();
+    var q = foldSearch(query);
     return episodes.filter(function (ep) {
       if (filter !== "all" && ep.show !== filter) return false;
       if (!q) return true;
       var info = showInfo(ep.show);
-      return (ep.title + " " + info.name + " " + ep.date).toLowerCase().indexOf(q) !== -1;
+      return foldSearch(ep.title + " " + info.name + " " + ep.date + notesSearchText(ep)).indexOf(q) !== -1;
     });
   }
 
@@ -891,6 +1049,26 @@
       meta.textContent = info.short + (ep.date ? " · " + shortDate(ep.date) : "") + (ep.duration ? " · " + formatTime(ep.duration) : "") + posTag;
       body.appendChild(name);
       body.appendChild(meta);
+      var rowNotes = episodeNotes(ep);
+      if (rowNotes && rowNotes.summary) {
+        var rowSummary = document.createElement("span");
+        rowSummary.className = "dyor-ep-summary";
+        rowSummary.textContent = rowNotes.summary;
+        body.appendChild(rowSummary);
+      }
+      var searchQ = foldSearch(query);
+      if (rowNotes && rowNotes.chapters.length && searchQ) {
+        var hit = null;
+        for (var h = 0; h < rowNotes.chapters.length; h++) {
+          if (foldSearch(rowNotes.chapters[h].title).indexOf(searchQ) !== -1) { hit = rowNotes.chapters[h]; break; }
+        }
+        if (hit) {
+          var hitEl = document.createElement("span");
+          hitEl.className = "dyor-ep-chapter-hit";
+          hitEl.textContent = "Chapter: " + hit.title + " · " + formatTime(hit.start);
+          body.appendChild(hitEl);
+        }
+      }
       btn.appendChild(img);
       btn.appendChild(body);
       list.appendChild(btn);
@@ -1236,16 +1414,41 @@
 
   function copyLink() {
     var url = shareUrl();
+    var seconds = current ? Math.floor(effectiveTime() || 0) : 0;
+    var timed = !!current && seconds >= 1;
+    if (timed) url += "&t=" + seconds;
     var btn = $("[data-copy]");
     function done() {
       if (!btn) return;
       btn.textContent = "Copied";
-      btn.setAttribute("aria-label", "Episode link copied");
+      btn.setAttribute("aria-label", timed ? "Link copied at " + formatTime(seconds) : "Episode link copied");
+      var old = document.querySelector("[data-copy-confirmation]");
+      if (old) old.remove();
+      if (timed) {
+        var toast = document.createElement("div");
+        toast.setAttribute("data-copy-confirmation", "");
+        toast.setAttribute("role", "status");
+        toast.textContent = "Link copied at " + formatTime(seconds);
+        toast.style.cssText = "position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:100;max-width:calc(100% - 32px);box-sizing:border-box;padding:10px 16px;border:1px solid rgba(228,176,72,.55);border-radius:999px;background:#061821;color:#f5fafa;font:600 14px/1.3 Inter,system-ui,sans-serif;white-space:nowrap;pointer-events:none;";
+        document.body.appendChild(toast);
+        var anchor = btn.getBoundingClientRect();
+        var notice = toast.getBoundingClientRect();
+        var left = Math.max(12, Math.min(anchor.right - notice.width, window.innerWidth - notice.width - 12));
+        var top = anchor.bottom + 8;
+        if (top + notice.height > window.innerHeight - 12 && anchor.top - notice.height - 8 >= 12) {
+          top = anchor.top - notice.height - 8;
+        }
+        toast.style.left = left + "px";
+        toast.style.top = top + "px";
+        toast.style.transform = "none";
+      }
       clearTimeout(copyTimer);
       copyTimer = setTimeout(function () {
         btn.textContent = "Copy link";
         btn.setAttribute("aria-label", "Copy episode link");
-      }, 1600);
+        var notice = document.querySelector("[data-copy-confirmation]");
+        if (notice) notice.remove();
+      }, timed ? 2200 : 1600);
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(done).catch(function () { fallbackCopy(url, done); });
@@ -1555,6 +1758,17 @@
   }
 
   function onRootClick(e) {
+    var chaptersToggle = e.target.closest("[data-chapters-toggle]");
+    if (chaptersToggle) {
+      chaptersOpen = !chaptersOpen;
+      renderEpisodeNotes();
+      return;
+    }
+    var chapterBtn = e.target.closest("[data-chapter]");
+    if (chapterBtn) {
+      jumpToChapter(parseFloat(chapterBtn.getAttribute("data-chapter")) || 0);
+      return;
+    }
     var continueBtn = e.target.closest("[data-continue]");
     if (continueBtn) { play(); return; }
     var fromMini = !!(mini && mini.contains(e.target));
@@ -1701,6 +1915,7 @@
       writeHandoff(false);
     });
     audio.addEventListener("timeupdate", function () {
+      updateActiveChapter();
       if (switching || !current || loadedGuid !== current.guid) return;
       updateTimes();
       var now = Date.now();
