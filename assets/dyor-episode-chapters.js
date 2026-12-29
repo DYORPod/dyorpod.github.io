@@ -50,7 +50,7 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 4116,
-        "title": "Valar Atomics reactor and NRC microreactor licensing"
+        "title": "Valar Atomics nuclear reactor and NRC microreactor licensing"
       },
       {
         "start": 4490,
@@ -184,7 +184,7 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 6109,
-        "title": "NFTs, Normies and sign-off"
+        "title": "NFT contract exploits and Normies NFTs, then sign-off"
       }
     ]
   },
@@ -242,7 +242,7 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 2125,
-        "title": "New AI models compared"
+        "title": "AI models compared: Claude Fable 5.2, GPT 6.2 Astra, Gemini 4 and SpaceX AI"
       },
       {
         "start": 2902,
@@ -254,7 +254,7 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 4140,
-        "title": "Grand Theft Auto VI release"
+        "title": "Grand Theft Auto VI (GTA 6) release"
       },
       {
         "start": 4288,
@@ -274,7 +274,7 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 6560,
-        "title": "AI stories, SpaceX shares, Coinbase's ChatGPT plugin, Riemann claims"
+        "title": "Anthropic IPO, Tesla FSD 15, Coinbase's ChatGPT plugin and Riemann claims"
       },
       {
         "start": 7447,

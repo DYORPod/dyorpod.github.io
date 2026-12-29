@@ -1339,3 +1339,65 @@ body.dyor-mini-visible .dyor-arcade-open {
     padding: 9px 6px;
   }
 }
+
+/* Search results with chapter buttons (preview, Dec 29, 2026).
+   The chapter buttons sit under the episode button, never inside it. */
+.dyor-ep-group {
+  flex: 0 0 auto;
+  border-radius: 12px;
+  border: 1px solid rgba(168, 188, 193, 0.12);
+  background: var(--dp-el);
+}
+
+.dyor-ep-group > .dyor-ep {
+  border-color: transparent;
+  background: transparent;
+}
+
+.dyor-ep-group > .dyor-ep:hover {
+  background: var(--dp-el-hover);
+}
+
+.dyor-ep-group > .dyor-ep.is-active {
+  border-color: var(--dp-teal);
+  background: #0f343d;
+}
+
+.dyor-ep-hits {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0 12px 8px 67px;
+}
+
+.dyor-ep-chapter-hit {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: var(--dp-teal);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+  cursor: pointer;
+  overflow-wrap: break-word;
+}
+
+.dyor-ep-chapter-hit:hover {
+  text-decoration: underline;
+}
+
+.dyor-ep-more-hits {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--dp-t2);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+  text-decoration: underline;
+  cursor: pointer;
+}
