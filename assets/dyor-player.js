@@ -1236,16 +1236,41 @@
 
   function copyLink() {
     var url = shareUrl();
+    var seconds = current ? Math.floor(effectiveTime() || 0) : 0;
+    var timed = !!current && seconds >= 1;
+    if (timed) url += "&t=" + seconds;
     var btn = $("[data-copy]");
     function done() {
       if (!btn) return;
       btn.textContent = "Copied";
-      btn.setAttribute("aria-label", "Episode link copied");
+      btn.setAttribute("aria-label", timed ? "Link copied at " + formatTime(seconds) : "Episode link copied");
+      var old = document.querySelector("[data-copy-confirmation]");
+      if (old) old.remove();
+      if (timed) {
+        var toast = document.createElement("div");
+        toast.setAttribute("data-copy-confirmation", "");
+        toast.setAttribute("role", "status");
+        toast.textContent = "Link copied at " + formatTime(seconds);
+        toast.style.cssText = "position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:100;max-width:calc(100% - 32px);box-sizing:border-box;padding:10px 16px;border:1px solid rgba(228,176,72,.55);border-radius:999px;background:#061821;color:#f5fafa;font:600 14px/1.3 Inter,system-ui,sans-serif;white-space:nowrap;pointer-events:none;";
+        document.body.appendChild(toast);
+        var anchor = btn.getBoundingClientRect();
+        var notice = toast.getBoundingClientRect();
+        var left = Math.max(12, Math.min(anchor.right - notice.width, window.innerWidth - notice.width - 12));
+        var top = anchor.bottom + 8;
+        if (top + notice.height > window.innerHeight - 12 && anchor.top - notice.height - 8 >= 12) {
+          top = anchor.top - notice.height - 8;
+        }
+        toast.style.left = left + "px";
+        toast.style.top = top + "px";
+        toast.style.transform = "none";
+      }
       clearTimeout(copyTimer);
       copyTimer = setTimeout(function () {
         btn.textContent = "Copy link";
         btn.setAttribute("aria-label", "Copy episode link");
-      }, 1600);
+        var notice = document.querySelector("[data-copy-confirmation]");
+        if (notice) notice.remove();
+      }, timed ? 2200 : 1600);
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(done).catch(function () { fallbackCopy(url, done); });

@@ -4,8 +4,7 @@
    restore the visitor's previous saved position. Normal visits are unchanged
    and this script never writes ?ep= into the address bar.
 
-   "Copy time" copies https://dyorpod.com/?ep=<slug>&t=<seconds> for the
-   current moment. The existing Copy link button is left alone. */
+   The existing Copy link button in dyor-player.js creates these links. */
 (function () {
   var POS_PREFIX = "dyor.player.pos.";
   var CACHE_KEY = "dyor.player.manifest.v1";
@@ -82,13 +81,6 @@
     return out;
   }
 
-  function allIndexed() {
-    var lists = readLists();
-    var merged = [];
-    for (var i = 0; i < lists.length; i++) merged = merged.concat(indexList(lists[i]));
-    return merged;
-  }
-
   function findByToken(token) {
     if (!token) return null;
     var lists = readLists();
@@ -110,19 +102,6 @@
         }
       }
       if (prefix) return prefix;
-    }
-    return null;
-  }
-
-  function findByTitle(title) {
-    var want = String(title || "").trim();
-    if (!want) return null;
-    var lists = readLists();
-    for (var L = 0; L < lists.length; L++) {
-      var indexed = indexList(lists[L]);
-      for (var i = 0; i < indexed.length; i++) {
-        if (displayTitle(indexed[i].title) === want || indexed[i].title === want) return indexed[i];
-      }
     }
     return null;
   }
@@ -201,97 +180,5 @@
     });
   }
 
-  function parseClock(text) {
-    var parts = String(text || "").trim().split(":");
-    if (parts.length < 2 || parts.length > 3) return 0;
-    var nums = parts.map(function (p) { return parseInt(p, 10); });
-    if (nums.some(function (n) { return isNaN(n); })) return 0;
-    if (nums.length === 3) return nums[0] * 3600 + nums[1] * 60 + nums[2];
-    return nums[0] * 60 + nums[1];
-  }
-
-  function currentSeconds() {
-    var audio = document.getElementById("dyor-audio");
-    var seek = document.querySelector("[data-dyor-player] [data-seek]");
-    if (audio && audio.getAttribute("src") && audio.readyState >= 1 && isFinite(audio.currentTime)) {
-      return Math.floor(audio.currentTime || 0);
-    }
-    if (seek && seek.value) return Math.floor(Number(seek.value) || 0);
-    var cur = document.querySelector("[data-dyor-player] [data-cur]");
-    return cur ? parseClock(cur.textContent) : 0;
-  }
-
-  function currentSlug() {
-    var params;
-    try { params = new URLSearchParams(window.location.search); } catch (err) { params = null; }
-    var titleEl = document.querySelector("[data-dyor-player] [data-title]");
-    var byTitle = findByTitle(titleEl ? titleEl.textContent : "");
-    if (byTitle) return byTitle.slug;
-    var active = document.querySelector("[data-episode].is-active");
-    if (active) {
-      var guid = active.getAttribute("data-episode");
-      var lists = readLists();
-      for (var L = 0; L < lists.length; L++) {
-        var indexed = indexList(lists[L]);
-        for (var i = 0; i < indexed.length; i++) if (indexed[i].guid === guid) return indexed[i].slug;
-      }
-    }
-    if (params && params.get("ep")) {
-      var found = findByToken(params.get("ep"));
-      if (found) return found.slug;
-    }
-    return "";
-  }
-
-  function fallbackCopy(url) {
-    var area = document.createElement("textarea");
-    area.value = url;
-    area.setAttribute("readonly", "");
-    area.style.position = "fixed";
-    area.style.left = "-9999px";
-    document.body.appendChild(area);
-    area.select();
-    try { document.execCommand("copy"); } catch (err) { /* ignore */ }
-    document.body.removeChild(area);
-  }
-
-  function addCopyTime() {
-    var actions = document.querySelector("[data-dyor-player] .dyor-player-actions");
-    var copy = actions && actions.querySelector("[data-copy]");
-    if (!actions || !copy || actions.querySelector("[data-copy-time]")) return;
-    var btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "dyor-copy";
-    btn.setAttribute("data-copy-time", "");
-    btn.setAttribute("aria-label", "Copy link to this moment");
-    btn.textContent = "Copy time";
-    copy.insertAdjacentElement("afterend", btn);
-    actions.style.gridTemplateColumns = "minmax(0, 1fr) auto auto";
-    var timer = 0;
-    btn.addEventListener("click", function () {
-      var slug = currentSlug();
-      if (!slug) return;
-      var seconds = currentSeconds();
-      var url = "https://dyorpod.com/?ep=" + encodeURIComponent(slug) + "&t=" + seconds;
-      function done() {
-        btn.textContent = "Copied";
-        btn.setAttribute("aria-label", "Timestamped episode link copied");
-        clearTimeout(timer);
-        timer = setTimeout(function () {
-          btn.textContent = "Copy time";
-          btn.setAttribute("aria-label", "Copy link to this moment");
-        }, 1600);
-      }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(done).catch(function () { fallbackCopy(url); done(); });
-      } else {
-        fallbackCopy(url);
-        done();
-      }
-    });
-  }
-
   seedFromUrl();
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addCopyTime);
-  else addCopyTime();
 })();
