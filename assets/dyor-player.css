@@ -1119,3 +1119,85 @@ body.dyor-mini-visible .dyor-arcade-open {
     padding-bottom: 8px;
   }
 }
+
+/* ==========================================================================
+   10. Carry-on resume hint (quiet, informational)
+   Forge marks the main status line with .dyor-continue-hint and adds
+   span.dyor-continue-hint[data-continue-hint] to .dyor-mini-copy.
+   ========================================================================== */
+.dyor-player[data-player-state="resume-needed"] .dyor-player-status,
+.dyor-continue-hint,
+.dyor-player-status.dyor-continue-hint {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--dp-t2);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.dyor-player[data-player-state="resume-needed"] .dyor-player-status::before,
+.dyor-continue-hint::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dp-teal);
+  transform: translateY(-1px);
+}
+
+/* Overrides the teal uppercase show label rule, .dyor-mini-copy span. */
+.dyor-mini .dyor-mini-copy .dyor-continue-hint,
+.dyor-mini.dyor-mini-docked .dyor-mini-copy .dyor-continue-hint {
+  display: block;
+  margin: 2px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dp-t2);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dyor-mini .dyor-mini-copy .dyor-continue-hint::before,
+.dyor-mini.dyor-mini-docked .dyor-mini-copy .dyor-continue-hint::before {
+  content: none;
+  display: none;
+}
+
+.dyor-continue-hint[hidden],
+.dyor-mini .dyor-continue-hint[hidden],
+.dyor-mini .dyor-mini-copy .dyor-continue-hint[hidden] {
+  display: none !important;
+}
+
+/* Relabeled Play ("Continue"): keep it on one line. */
+.dyor-player[data-player-state="resume-needed"] .dyor-play {
+  white-space: nowrap;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.dyor-mini [data-play] {
+  white-space: nowrap;
+}
+
+@media (max-width: 430px) {
+  .dyor-player[data-player-state="resume-needed"] .dyor-play {
+    font-size: 13.5px;
+    gap: 6px;
+  }
+}
