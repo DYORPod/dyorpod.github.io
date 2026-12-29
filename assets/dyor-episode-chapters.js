@@ -642,7 +642,7 @@ window.DYOR_EPISODE_CHAPTERS = {
         "title": "Intro, audio problems and welcome"
       },
       {
-        "start": 550,
+        "start": 650,
         "title": "Microsoft scales back neocloud data center deals",
         "keywords": [
           "AI",
@@ -793,7 +793,7 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 2766,
-        "title": "a16z drops \"crypto\" from its name"
+        "title": "a16z's crypto arm drops \"crypto\" from its name"
       },
       {
         "start": 2874,
