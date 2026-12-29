@@ -42,7 +42,7 @@
      does not repeat the date line. Any other dash suffix comes off too.
      Titles without that suffix stay as they are in the feed. */
   function displayTitle(title) {
-    var match = String(title).match(/^(.*?)\s+[\u002D\u2013\u2014]\s+\S.*$/);
+    var match = String(title).match(/^(.*?)\s+[\u002D\u2013\u2014]\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}\s*$/i);
     if (!match) return title;
     var head = match[1].trim();
     return head ? head : title;
@@ -200,7 +200,9 @@ function spotifyHref(link) {
       var title = text(item, "title");
       if (!isSundayTitle(title) || !isFullEpisode(item)) continue;
       var pub = text(item, "pubDate");
-      var when = Date.parse(pub);
+      var aired = airDate(title, pub);
+      var when = Date.parse(aired);
+      if (isNaN(when)) when = Date.parse(pub);
       if (isNaN(when)) when = 0;
       if (when < bestTime) continue;
       var enclosure = child(item, "enclosure");
