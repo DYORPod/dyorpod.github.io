@@ -42,7 +42,7 @@
      does not repeat the date line. Any other dash suffix comes off too.
      Titles without that suffix stay as they are in the feed. */
   function displayTitle(title) {
-    var match = String(title).match(/^(.*?)\s+[\u002D\u2013\u2014]\s+\S.*$/);
+    var match = String(title).match(/^(.*?)\s+[\u002D\u2013\u2014]\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}\s*$/i);
     if (!match) return title;
     var head = match[1].trim();
     return head ? head : title;

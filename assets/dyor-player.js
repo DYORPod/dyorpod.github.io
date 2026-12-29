@@ -15,6 +15,8 @@
   var RATE_KEY = "dyor.player.rate";
   var POS_PREFIX = "dyor.player.pos.";
   var HANDOFF_KEY = "dyor.player.handoff.v1";
+  var SESSION_LAST_KEY = "dyor.player.session.last";
+  var MOBILE_PAGE = 10;
   var HANDOFF_MAX_AGE_MS = 15000;
   var RATES = [1, 1.25, 1.5, 2];
   var MONTHS = {
@@ -66,6 +68,7 @@
   var copyTimer = 0;
   var heroVisible = true;
   var drawerOpen = false;
+  var shownCount = MOBILE_PAGE;
   var pendingSrc = "";
   var pendingSeek = null;
   var loadedGuid = "";
@@ -78,6 +81,7 @@
   var lastMiniHeight = -1;
   var lastMiniVisible = false;
   var carryOnOutsideLock = false;
+  var leftWhilePlaying = false;
 
   function $(sel, scope) { return (scope || root).querySelector(sel); }
   function $all(sel, scope) { return Array.prototype.slice.call((scope || root).querySelectorAll(sel)); }
@@ -247,10 +251,11 @@
   }
 
   function displayTitle(title) {
-    var match = String(title || "").match(/^(.*?)\s+[\u002D\u2013\u2014]\s+\S.*$/);
-    if (!match) return title;
+    var raw = String(title || "");
+    var match = raw.match(/^(.*?)\s+[\u002D\u2013\u2014]\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}\s*$/i);
+    if (!match) return raw;
     var head = match[1].trim();
-    return head ? head : title;
+    return head ? head : raw;
   }
 
   function buildIndex(list) {
@@ -491,7 +496,7 @@
     if (!current || !current.guid) return;
     var isPlaying = typeof forceWasPlaying === "boolean"
       ? forceWasPlaying
-      : (!audio.paused && !audio.ended && loadedGuid === current.guid);
+      : (resumeNeeded || (!audio.paused && !audio.ended && loadedGuid === current.guid));
     var t = effectiveTime();
     var dur = currentDuration();
     if (dur && t >= dur - 8) {
@@ -524,7 +529,8 @@
   }
 
   function setPlayerState(state) {
-    root.setAttribute("data-player-state", state);
+    if (cardLocked()) root.setAttribute("data-player-state", "paused");
+    else root.setAttribute("data-player-state", state);
     if (mini) mini.setAttribute("data-player-state", state);
   }
 
@@ -548,7 +554,7 @@
     btn.type = "button";
     btn.className = "dyor-continue";
     btn.setAttribute("data-continue", "");
-    btn.hidden = true;
+    btn.hidden = false;
     var controls = scope.querySelector(".dyor-player-controls") || scope.querySelector(".dyor-mini-inner") || scope;
     if (scope === root) {
       var status = scope.querySelector("[data-status]");
@@ -562,28 +568,46 @@
     return btn;
   }
 
+  function cardLocked() {
+    return !!(showLock && carryOnOutsideLock);
+  }
+
+  function miniIsShown() {
+    return !!(mini && mini.isConnected && !mini.hidden);
+  }
+
+  function removeContinue(scope) {
+    if (!scope) return;
+    var buttons = scope.querySelectorAll("[data-continue]");
+    for (var i = 0; i < buttons.length; i++) {
+      if (buttons[i].parentNode) buttons[i].parentNode.removeChild(buttons[i]);
+    }
+  }
+
   function updateContinueUI() {
-    var label = current ? "Continue from " + formatTime(effectiveTime()) : "Continue playing";
-    var rootBtn = root.querySelector("[data-continue]");
-    if (resumeNeeded && !rootBtn) rootBtn = ensureContinueButton(root);
-    if (rootBtn) {
-      rootBtn.hidden = !resumeNeeded;
-      if (resumeNeeded) {
-        rootBtn.textContent = carryOnOutsideLock && current
-          ? "Continue " + displayTitle(current.title) + " · " + formatTime(effectiveTime())
-          : label;
-        rootBtn.setAttribute("aria-label", rootBtn.textContent);
-      }
+    var label = "Continue from " + formatTime(effectiveTime());
+    /* Continue lives only on the surface that shows the episode being continued.
+       A show-locked card that is displaying its own Sunday episode is not that surface. */
+    var miniTarget = resumeNeeded && miniIsShown();
+    var rootTarget = resumeNeeded && !miniTarget && !cardLocked();
+    if (rootTarget) {
+      var rootBtn = ensureContinueButton(root);
+      rootBtn.hidden = false;
+      rootBtn.removeAttribute("hidden");
+      rootBtn.textContent = label;
+      rootBtn.setAttribute("aria-label", label);
+    } else {
+      removeContinue(root);
     }
     if (mini) {
-      var miniBtn = mini.querySelector("[data-continue]");
-      if (resumeNeeded && !miniBtn) miniBtn = ensureContinueButton(mini);
-      if (miniBtn) {
-        miniBtn.hidden = !resumeNeeded;
-        if (resumeNeeded) {
-          miniBtn.textContent = "Continue · " + formatTime(effectiveTime());
-          miniBtn.setAttribute("aria-label", "Continue playing from " + formatTime(effectiveTime()));
-        }
+      if (miniTarget) {
+        var miniBtn = ensureContinueButton(mini);
+        miniBtn.hidden = false;
+        miniBtn.removeAttribute("hidden");
+        miniBtn.textContent = label;
+        miniBtn.setAttribute("aria-label", label);
+      } else {
+        removeContinue(mini);
       }
     }
   }
@@ -630,10 +654,11 @@
 
   function updatePlayButtons() {
     var playing = !audio.paused && !audio.ended && !switching;
+    var cardPlaying = playing && !cardLocked();
     $all("[data-play]").forEach(function (btn) {
-      btn.setAttribute("aria-label", playing ? "Pause" : "Play");
-      btn.setAttribute("aria-pressed", playing ? "true" : "false");
-      btn.textContent = playing ? "Pause" : "Play";
+      btn.setAttribute("aria-label", cardPlaying ? "Pause" : "Play");
+      btn.setAttribute("aria-pressed", cardPlaying ? "true" : "false");
+      btn.textContent = cardPlaying ? "Pause" : "Play";
     });
     if (mini) {
       var miniPlay = mini.querySelector("[data-play]");
@@ -643,10 +668,42 @@
         miniPlay.textContent = playing ? "Pause" : "Play";
       }
     }
-    if (playing) setPlayerState("playing");
-    else if (resumeNeeded) setPlayerState("resume-needed");
-    else if (started) setPlayerState("paused");
-    else setPlayerState("idle");
+    if (cardLocked()) {
+      root.setAttribute("data-player-state", "paused");
+    } else if (playing) {
+      root.setAttribute("data-player-state", "playing");
+    } else if (resumeNeeded) {
+      root.setAttribute("data-player-state", "resume-needed");
+    } else if (started) {
+      root.setAttribute("data-player-state", "paused");
+    } else {
+      root.setAttribute("data-player-state", "idle");
+    }
+    if (mini) {
+      if (playing) mini.setAttribute("data-player-state", "playing");
+      else if (resumeNeeded) mini.setAttribute("data-player-state", "resume-needed");
+      else if (started) mini.setAttribute("data-player-state", "paused");
+      else mini.setAttribute("data-player-state", "idle");
+    }
+  }
+
+  function cardEpisode() {
+    if (cardLocked() && episodes.length) return episodes[0];
+    return current;
+  }
+
+  function cardTime() {
+    var ep = cardEpisode();
+    if (!ep) return 0;
+    if (!cardLocked()) return effectiveTime();
+    return savedPosition(ep.guid);
+  }
+
+  function cardDuration() {
+    var ep = cardEpisode();
+    if (!ep) return 0;
+    if (!cardLocked()) return currentDuration();
+    return ep.duration || 0;
   }
 
   function updateTimes() {
@@ -654,13 +711,19 @@
     var cur = effectiveTime();
     var curLabel = formatTime(cur);
     var durLabel = dur ? formatTime(dur) : (current && current.duration ? formatTime(current.duration) : "0:00");
-    $all("[data-cur]").forEach(function (el) { el.textContent = curLabel; });
-    $all("[data-dur]").forEach(function (el) { el.textContent = durLabel; });
+    var cDur = cardDuration();
+    var cCur = cardTime();
+    var cCurLabel = formatTime(cCur);
+    var cDurLabel = cDur ? formatTime(cDur) : "0:00";
+    $all("[data-cur]").forEach(function (el) { el.textContent = cCurLabel; });
+    $all("[data-dur]").forEach(function (el) { el.textContent = cDurLabel; });
     var seek = $("[data-seek]");
     if (seek && !seeking) {
-      seek.max = String(Math.max(0, Math.floor(dur || 0)));
-      seek.value = String(Math.floor(cur || 0));
-      seek.setAttribute("aria-valuetext", curLabel + " of " + durLabel);
+      seek.max = String(Math.max(0, Math.floor(cDur || 0)));
+      seek.value = String(Math.floor(cCur || 0));
+      seek.setAttribute("aria-valuetext", cCurLabel + " of " + cDurLabel);
+      var cardPct = cDur ? Math.min(100, (cCur / cDur) * 100) : 0;
+      seek.style.setProperty("--dyor-pct", cardPct + "%");
     }
     var pct = dur ? Math.min(100, (cur / dur) * 100) : 0;
     var bar = mini && mini.querySelector("[data-mini-progress]");
@@ -701,7 +764,8 @@
     }
     var browse = $("[data-browse]");
     if (browse) browse.textContent = (drawerOpen ? "Hide episodes (" : "Browse episodes (") + episodes.length + (drawerOpen ? ") ▴" : ") ▾");
-    if (!keepStatus) setStatus("");
+    if (!keepStatus && !cardLocked()) setStatus("");
+    if (cardLocked()) setStatus("");
     updateTimes();
     updatePlayButtons();
     updateContinueUI();
@@ -737,9 +801,12 @@
       empty.className = "dyor-empty";
       empty.textContent = "No episodes match that filter.";
       list.appendChild(empty);
+      syncShowMore(0, 0);
       return;
     }
-    for (var i = 0; i < rows.length; i++) {
+    var mobileList = window.matchMedia && window.matchMedia("(max-width: 820px)").matches;
+    var limit = mobileList ? Math.min(rows.length, Math.max(MOBILE_PAGE, shownCount)) : rows.length;
+    for (var i = 0; i < limit; i++) {
       var ep = rows[i];
       var info = showInfo(ep.show);
       var btn = document.createElement("button");
@@ -770,8 +837,33 @@
       btn.appendChild(body);
       list.appendChild(btn);
     }
+    syncShowMore(limit, rows.length);
     markActiveEpisode();
     updateFilterFade();
+  }
+
+  function syncShowMore(shown, total) {
+    var drawer = $("[data-drawer]");
+    var list = $("[data-eplist]");
+    if (!drawer || !list) return;
+    var btn = drawer.querySelector("[data-show-more]");
+    var mobileList = window.matchMedia && window.matchMedia("(max-width: 820px)").matches;
+    var more = mobileList && total > shown;
+    if (!more) {
+      if (btn) btn.hidden = true;
+      return;
+    }
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "dyor-show-more";
+      btn.setAttribute("data-show-more", "");
+      btn.textContent = "Show more";
+      if (list.nextSibling) drawer.insertBefore(btn, list.nextSibling);
+      else drawer.appendChild(btn);
+    }
+    btn.hidden = false;
+    btn.textContent = "Show more";
   }
 
   function updateFilterFade() {
@@ -783,8 +875,18 @@
     filters.setAttribute("data-filter-overflow", overflowing ? "true" : "false");
   }
 
+  function scrollFilterStrip(btn) {
+    var filters = $(".dyor-filters");
+    if (!filters || !btn) return;
+    var fr = filters.getBoundingClientRect();
+    var br = btn.getBoundingClientRect();
+    if (br.left < fr.left) filters.scrollLeft -= (fr.left - br.left);
+    else if (br.right > fr.right) filters.scrollLeft += (br.right - fr.right);
+  }
+
   function setFilter(next) {
     filter = next || "all";
+    shownCount = MOBILE_PAGE;
     var activeBtn = null;
     $all("[data-filter]").forEach(function (btn) {
       var on = btn.getAttribute("data-filter") === filter;
@@ -792,9 +894,7 @@
       btn.setAttribute("aria-pressed", on ? "true" : "false");
       if (on) activeBtn = btn;
     });
-    if (activeBtn && activeBtn.scrollIntoView) {
-      try { activeBtn.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (err) { /* ignore */ }
-    }
+    if (activeBtn) scrollFilterStrip(activeBtn);
     renderDrawer();
   }
 
@@ -910,6 +1010,7 @@
 
     current = ep;
     storageSet(LAST_KEY, ep.guid);
+    if (opts.userChoice || opts.play) sessionSet(SESSION_LAST_KEY, ep.guid);
 
     var resumeAt = typeof opts.startAt === "number" && isFinite(opts.startAt) && opts.startAt >= 0
       ? opts.startAt
@@ -952,8 +1053,10 @@
       var target = pendingSeek != null ? pendingSeek : savedPosition(current.guid);
       attachSource(current, seq, target);
     }
-    setPlayerState("loading");
-    setStatus("Loading episode…");
+    if (!cardLocked()) {
+      setPlayerState("loading");
+      setStatus("Loading episode…");
+    }
     updateContinueUI();
     /* Call audio.play() synchronously inside the user gesture for iOS Safari / WebKit. */
     var attempt;
@@ -981,7 +1084,8 @@
           resumeNeeded = true;
           started = true;
           setPlayerState("resume-needed");
-          setStatus("Tap Continue to resume from " + formatTime(effectiveTime()) + ".");
+          if (!cardLocked()) setStatus("Tap Continue to resume from " + formatTime(effectiveTime()) + ".");
+          else setStatus("");
           updatePlayButtons();
           updateContinueUI();
           updateMini();
@@ -1008,6 +1112,16 @@
     else pause();
   }
 
+  function switchCardToSunday(delta) {
+    var sunday = episodes[0];
+    if (!sunday) return;
+    var base = savedPosition(sunday.guid);
+    var next = base + (delta || 0);
+    if (next < 0) next = 0;
+    if (sunday.duration && next > sunday.duration) next = sunday.duration;
+    loadEpisode(sunday, { play: true, startAt: next });
+  }
+
   function skip(delta) {
     if (!current) return;
     var dur = currentDuration();
@@ -1015,6 +1129,14 @@
     if (next < 0) next = 0;
     if (dur && next > dur) next = dur;
     seekTo(next);
+  }
+
+  function seekFromCard(time) {
+    if (cardLocked() && episodes[0]) {
+      loadEpisode(episodes[0], { play: true, startAt: Math.max(0, Number(time) || 0) });
+      return;
+    }
+    seekTo(time);
   }
 
   function seekTo(time) {
@@ -1133,7 +1255,8 @@
   }
 
   function updateMini() {
-    var show = arcadeExpanded() || carryOnOutsideLock || ((started || resumeNeeded) && !heroVisible);
+    var listenerActive = started || resumeNeeded;
+    var show = (arcadeExpanded() && listenerActive) || cardLocked() || (listenerActive && !heroVisible);
     if (!show) {
       detachMini();
       return;
@@ -1183,6 +1306,8 @@
         var handoffEp = findEpisode(handoff.guid, true);
         if (freshPlaying && handoffEp) {
           handoffConsumed = true;
+          handoff.wasPlaying = false;
+          try { sessionSet(HANDOFF_KEY, JSON.stringify(handoff)); } catch (err) { /* ignore */ }
           if (handoff.rate) {
             for (var r = 0; r < RATES.length; r++) {
               if (RATES[r] === handoff.rate) rateIndex = r;
@@ -1194,10 +1319,15 @@
       }
     }
 
+    var newest = episodes[0] || null;
+    var sessionGuid = sessionGet(SESSION_LAST_KEY);
+    if (sessionGuid) {
+      var sessionEp = findEpisode(sessionGuid, false);
+      if (sessionEp) return { ep: sessionEp, autoResume: false, startAt: null };
+    }
     var lastGuid = storageGet(LAST_KEY);
-    if (lastGuid) {
-      var lastEp = findEpisode(lastGuid, false);
-      if (lastEp) return { ep: lastEp, autoResume: false, startAt: null };
+    if (lastGuid && newest && lastGuid === newest.guid) {
+      return { ep: newest, autoResume: false, startAt: null };
     }
 
     return { ep: episodes[0] || null, autoResume: false, startAt: null };
@@ -1267,11 +1397,12 @@
   function onRootClick(e) {
     var continueBtn = e.target.closest("[data-continue]");
     if (continueBtn) { play(); return; }
+    var fromMini = !!(mini && mini.contains(e.target));
     var playBtn = e.target.closest("[data-play]");
     if (playBtn) {
-      if (showLock && carryOnOutsideLock && root.contains(playBtn) && episodes[0]) {
-        /* Listener tapped Play on the inline DYOR Sunday card while carrying on a non-Sunday episode:
-           switch to the Sunday episode cleanly. */
+      if (!fromMini && cardLocked() && episodes[0]) {
+        /* Inline DYOR Sunday card while a non-Sunday episode is carried in the mini-bar:
+           Play switches to the Sunday episode. */
         loadEpisode(episodes[0], { play: true });
         return;
       }
@@ -1279,13 +1410,26 @@
       return;
     }
     var skipBtn = e.target.closest("[data-skip]");
-    if (skipBtn) { skip(parseInt(skipBtn.getAttribute("data-skip"), 10) || 0); return; }
+    if (skipBtn) {
+      var delta = parseInt(skipBtn.getAttribute("data-skip"), 10) || 0;
+      if (!fromMini && cardLocked() && episodes[0]) {
+        switchCardToSunday(delta);
+        return;
+      }
+      skip(delta);
+      return;
+    }
     if (e.target.closest("[data-rate]")) {
       rateIndex = (rateIndex + 1) % RATES.length;
       applyRate();
       return;
     }
     if (e.target.closest("[data-copy]")) { copyLink(); return; }
+    if (e.target.closest("[data-show-more]")) {
+      shownCount += MOBILE_PAGE;
+      renderDrawer();
+      return;
+    }
     if (e.target.closest("[data-browse]")) { setDrawer(!drawerOpen); return; }
     var filterBtn = e.target.closest("[data-filter]");
     if (filterBtn) { setFilter(filterBtn.getAttribute("data-filter")); return; }
@@ -1307,6 +1451,7 @@
     if (search) {
       search.addEventListener("input", function () {
         query = search.value || "";
+        shownCount = MOBILE_PAGE;
         renderDrawer();
       });
     }
@@ -1319,11 +1464,11 @@
       });
       seek.addEventListener("change", function () {
         seeking = false;
-        seekTo(Number(seek.value) || 0);
+        seekFromCard(Number(seek.value) || 0);
       });
       seek.addEventListener("pointerup", function () {
         seeking = false;
-        seekTo(Number(seek.value) || 0);
+        seekFromCard(Number(seek.value) || 0);
       });
     }
     audio.addEventListener("loadstart", function () {
@@ -1334,7 +1479,7 @@
     audio.addEventListener("waiting", function () {
       if (!audio.paused && !switching) {
         setPlayerState("loading");
-        setStatus("Loading episode…");
+        if (!cardLocked()) setStatus("Loading episode…");
       }
     });
     audio.addEventListener("canplay", function () {
@@ -1387,6 +1532,13 @@
         writeHandoff();
       }
     });
+    audio.addEventListener("seeked", function () {
+      /* A seek that lands before metadata (or before the resume seek) must not be
+         overwritten when loadedmetadata applies the saved position. */
+      if (!current || switching || pendingSeek == null) return;
+      if (loadedGuid && loadedGuid !== current.guid) return;
+      pendingSeek = audio.currentTime || 0;
+    });
     audio.addEventListener("loadedmetadata", updateTimes);
     audio.addEventListener("durationchange", updateTimes);
     audio.addEventListener("ended", function () {
@@ -1412,13 +1564,16 @@
       if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
       if (e.key === " " || e.key === "k") {
         e.preventDefault();
-        toggle();
+        if (cardLocked() && episodes[0]) loadEpisode(episodes[0], { play: true });
+        else toggle();
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
-        skip(-15);
+        if (cardLocked() && episodes[0]) switchCardToSunday(-15);
+        else skip(-15);
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
-        skip(30);
+        if (cardLocked() && episodes[0]) switchCardToSunday(30);
+        else skip(30);
       }
     });
     /* Capture same-origin link clicks so cross-page handoff is saved even before unload. */
@@ -1434,11 +1589,25 @@
       } catch (err) { /* ignore */ }
     }, true);
     var onLeave = function () {
+      leftWhilePlaying = !audio.paused && !audio.ended && loadedGuid === (current && current.guid);
       savePosition();
       writeHandoff();
     };
     window.addEventListener("pagehide", onLeave);
-    window.addEventListener("beforeunload", onLeave);
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden") onLeave();
+    });
+    window.addEventListener("pageshow", function (e) {
+      if (!e.persisted) return;
+      /* bfcache restore: the document and audio element come back as they were.
+         Resume only if this page was playing when it was left. */
+      if (leftWhilePlaying && audio.paused && current) {
+        play({ autoResume: true });
+      } else if (!leftWhilePlaying && !audio.paused) {
+        audio.pause();
+      }
+      updateMini();
+    });
   }
 
   function ensureMini() {
@@ -1450,7 +1619,7 @@
     mini.hidden = true;
     mini.setAttribute("inert", "");
     mini.setAttribute("aria-hidden", "true");
-    mini.innerHTML = '<div class="dyor-mini-progress" data-mini-progress></div><button type="button" class="dyor-continue" data-continue hidden>Continue</button><div class="dyor-mini-inner"><img data-mini-art src="/assets/sunday.png" width="40" height="40" alt=""><div class="dyor-mini-copy"><span data-mini-show>DYOR</span><strong data-mini-title>DYOR Audio Player</strong></div><button type="button" data-skip="-15" aria-label="Skip back 15 seconds">−15s</button><button type="button" data-play aria-label="Play">Play</button><button type="button" data-skip="30" aria-label="Skip forward 30 seconds">+30s</button></div>';
+    mini.innerHTML = '<div class="dyor-mini-progress" data-mini-progress></div><div class="dyor-mini-inner"><img data-mini-art src="/assets/sunday.png" width="40" height="40" alt=""><div class="dyor-mini-copy"><span data-mini-show>DYOR</span><strong data-mini-title>DYOR Audio Player</strong></div><button type="button" data-skip="-15" aria-label="Skip back 15 seconds">−15s</button><button type="button" data-play aria-label="Play">Play</button><button type="button" data-skip="30" aria-label="Skip forward 30 seconds">+30s</button></div>';
   }
 
   restoreRate();
