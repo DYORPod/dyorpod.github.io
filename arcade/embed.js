@@ -58,7 +58,7 @@
     var header = document.querySelector('header');
     var mini = document.querySelector('[data-dyor-mini]');
     var headerH = header ? Math.ceil(header.getBoundingClientRect().height) : 0;
-    var miniH = mini && !mini.hidden ? Math.ceil(mini.getBoundingClientRect().height) : 0;
+    var miniH = mini && !mini.hidden && !mini.classList.contains('dyor-mini-docked') ? Math.ceil(mini.getBoundingClientRect().height) : 0;
     var changed = headerH !== lastHeaderH || miniH !== lastMiniH;
     if (headerH !== lastHeaderH) {
       lastHeaderH = headerH;

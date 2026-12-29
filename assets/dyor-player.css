@@ -1034,3 +1034,88 @@ body.dyor-mini-visible .dyor-arcade-open {
     animation: none;
   }
 }
+
+
+/* ==========================================================================
+   9. Desktop in-game dock: while a game is open at 821px and wider, the mini-bar
+      sits in the empty space left of the arcade Close button instead of along the
+      bottom, so the game stage can be tall enough to show the full game menus.
+      dyor-player.js moves the same .dyor-mini element there and back.
+   ========================================================================== */
+@media (min-width: 821px) {
+  .dyor-arcade-bar > .dyor-mini.dyor-mini-docked {
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    z-index: auto;
+    margin: 0 auto 0 0;
+    max-width: calc(100% - 128px);
+    background: #04141a;
+    border: 1px solid rgba(49, 209, 198, 0.36);
+    border-radius: 999px;
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  .dyor-mini.dyor-mini-docked .dyor-mini-inner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    max-width: none;
+    padding: 3px 6px 3px 6px;
+  }
+
+  .dyor-mini.dyor-mini-docked .dyor-mini-progress {
+    height: 2px;
+  }
+
+  .dyor-mini.dyor-mini-docked img {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+
+  .dyor-mini.dyor-mini-docked .dyor-mini-copy {
+    max-width: 360px;
+    margin-right: 6px;
+  }
+
+  .dyor-mini.dyor-mini-docked .dyor-mini-copy span {
+    font-size: 10px;
+  }
+
+  .dyor-mini.dyor-mini-docked .dyor-mini-copy strong {
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dyor-mini.dyor-mini-docked button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .dyor-mini.dyor-mini-docked [data-play] {
+    min-width: 78px;
+  }
+
+  .dyor-mini.dyor-mini-docked .dyor-continue {
+    width: auto;
+    margin: 3px 0 3px 6px;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+
+  /* The docked bar is not at the bottom, so the page no longer reserves room for a bottom bar. */
+  body.dyor-mini-docked.dyor-mini-visible {
+    padding-bottom: 0;
+    scroll-padding-bottom: 0;
+  }
+
+  body.arcade-expanded.dyor-mini-docked.dyor-mini-visible .hero {
+    padding-bottom: 8px;
+  }
+}

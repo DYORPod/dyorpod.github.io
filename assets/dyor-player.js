@@ -1217,10 +1217,48 @@
     }
   }
 
+  /* Desktop (>= 821px) with a game open: the bottom mini-bar costs about 61px of stage height
+     and pushes the bottom of both game menus out of the first view. The Close bar above the
+     game has empty space to the left of Close, so the same mini-bar docks there instead. It
+     stays the only in-game audio control. Mobile keeps the bottom mini-bar. */
+  function miniDockTarget() {
+    if (!arcadeExpanded()) return null;
+    if (!(window.matchMedia && window.matchMedia("(min-width: 821px)").matches)) return null;
+    var bar = document.querySelector(".dyor-arcade-bar");
+    if (!bar || bar.hidden) return null;
+    return bar;
+  }
+
+  function syncMiniDock() {
+    if (!mini || !mini.isConnected) return false;
+    var bar = miniDockTarget();
+    if (bar) {
+      if (mini.parentNode !== bar) bar.insertBefore(mini, bar.firstChild);
+      mini.classList.add("dyor-mini-docked");
+      /* classList.add rewrites the class attribute even when the class is already
+         present, and the body class observer calls updateMini again, so only add
+         it when it is missing. */
+      if (!document.body.classList.contains("dyor-mini-docked")) document.body.classList.add("dyor-mini-docked");
+      return true;
+    }
+    if (mini.parentNode !== document.body) document.body.appendChild(mini);
+    mini.classList.remove("dyor-mini-docked");
+    if (document.body.classList.contains("dyor-mini-docked")) document.body.classList.remove("dyor-mini-docked");
+    return false;
+  }
+
+  function miniReserveHeight() {
+    if (!mini || mini.hidden || !mini.isConnected) return 0;
+    if (mini.classList.contains("dyor-mini-docked")) return 0;
+    return Math.ceil(mini.getBoundingClientRect().height);
+  }
+
   function detachMini() {
     if (document.body.classList.contains("dyor-mini-visible")) {
       document.body.classList.remove("dyor-mini-visible");
     }
+    if (document.body.classList.contains("dyor-mini-docked")) document.body.classList.remove("dyor-mini-docked");
+    if (mini) mini.classList.remove("dyor-mini-docked");
     setMiniHeight(0);
     if (mini) {
       mini.hidden = true;
@@ -1238,12 +1276,19 @@
     if (mini.getAttribute("data-bound") !== "1") {
       mini.setAttribute("data-bound", "1");
       mini.addEventListener("click", onMiniClick);
-      mini.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+      mini.addEventListener("pointerdown", function (e) {
+        e.stopPropagation();
+        /* While a game is open, a pointer tap on the mini-bar must not pull focus out of the
+           game iframe: both games pause themselves when their window loses focus. Cancelling
+           the pointerdown keeps focus where it is; the click still fires and toggles audio.
+           Keyboard focus (Tab) is unaffected. */
+        if (arcadeExpanded() && e.cancelable && e.button === 0) e.preventDefault();
+      });
     }
     if (!miniResizeObserver && typeof ResizeObserver === "function") {
       miniResizeObserver = new ResizeObserver(function () {
         if (!mini || mini.hidden || !mini.isConnected) return;
-        var h = Math.ceil(mini.getBoundingClientRect().height);
+        var h = miniReserveHeight();
         setMiniHeight(h);
         notifyMiniChange(true, h);
       });
@@ -1262,11 +1307,12 @@
       return;
     }
     mountMini();
+    syncMiniDock();
     if (!document.body.classList.contains("dyor-mini-visible")) {
       document.body.classList.add("dyor-mini-visible");
     }
     renderNowPlaying(true);
-    var h = Math.ceil(mini.getBoundingClientRect().height);
+    var h = miniReserveHeight();
     setMiniHeight(h);
     notifyMiniChange(true, h);
   }
@@ -1287,6 +1333,13 @@
       updateMini();
     }, { threshold: [0, 0.15, 0.4] });
     io.observe(root);
+  }
+
+  function observeDockResize() {
+    var mq = window.matchMedia ? window.matchMedia("(min-width: 821px)") : null;
+    var onChange = function () { updateMini(); };
+    if (mq && mq.addEventListener) mq.addEventListener("change", onChange);
+    else if (mq && mq.addListener) mq.addListener(onChange);
   }
 
   function observeArcade() {
@@ -1446,6 +1499,15 @@
     if (filters) {
       filters.addEventListener("scroll", updateFilterFade, { passive: true });
       window.addEventListener("resize", updateFilterFade);
+    }
+    var listMq = window.matchMedia ? window.matchMedia("(max-width: 820px)") : null;
+    if (listMq) {
+      var onListBreakpoint = function () {
+        if (!drawerOpen) return;
+        renderDrawer();
+      };
+      if (listMq.addEventListener) listMq.addEventListener("change", onListBreakpoint);
+      else if (listMq.addListener) listMq.addListener(onListBreakpoint);
     }
     var search = $("[data-search]");
     if (search) {
@@ -1629,6 +1691,7 @@
   bind();
   observeHero();
   observeArcade();
+  observeDockResize();
   updateMini();
 
   var cached = readCache();
