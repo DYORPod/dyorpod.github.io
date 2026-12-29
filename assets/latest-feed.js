@@ -1,4 +1,4 @@
-/* Latest from DYOR feed controls: Show more and Share.
+/* Latest from DYOR feed controls: source labels, Show more and Share.
    External file because the homepage CSP does not allow inline scripts.
    Does not change the URL and does not post anywhere. */
 (function () {
@@ -93,7 +93,77 @@
     copyUrl(url, btn);
   });
 
+  /* Clarify destinations without changing the stored list markup. */
+  var hint = document.createElement("p");
+  hint.className = "latest-x-hint";
+  hint.id = "latest-headline-hint";
+  hint.textContent = "Headlines open DYOR's post on X.";
+  list.parentNode.insertBefore(hint, list);
+
+  items.forEach(function (li) {
+    var headline = li.querySelector("a.latest-x");
+    if (headline) {
+      headline.setAttribute("aria-describedby", hint.id);
+      headline.title = "Open DYOR's post on X";
+    }
+    var actions = li.querySelector(".latest-actions");
+    if (!actions) return;
+    var onx = actions.querySelector("a.latest-onx");
+    var source = actions.querySelector("a.latest-source, span.latest-src");
+    var share = actions.querySelector("[data-latest-share]");
+    if (!onx || !source || !share) return;
+    var seps = actions.querySelectorAll(":scope > .latest-sep");
+    if (seps.length !== 2) return;
+
+    var group = document.createElement("span");
+    group.className = "latest-source-group";
+    var label = document.createElement("span");
+    label.className = "latest-source-label";
+    label.textContent = "Source:";
+    group.appendChild(label);
+    group.appendChild(document.createTextNode(" "));
+    source.parentNode.replaceChild(group, source);
+    group.appendChild(source);
+
+    onx.textContent = "DYOR post on X";
+    var xActions = document.createElement("span");
+    xActions.className = "latest-x-actions";
+    xActions.appendChild(onx);
+    xActions.appendChild(seps[1]);
+    xActions.appendChild(share);
+
+    actions.appendChild(group);
+    actions.appendChild(seps[0]);
+    actions.appendChild(xActions);
+  });
+
+  /* If the row wraps, keep the X link and Share together and hide the dot between rows. */
+  function tidySeparators() {
+    Array.prototype.forEach.call(list.querySelectorAll(".latest-actions"), function (actions) {
+      var source = actions.querySelector(":scope > .latest-source-group");
+      var sep = actions.querySelector(":scope > .latest-sep");
+      var xActions = actions.querySelector(":scope > .latest-x-actions");
+      if (!source || !sep || !xActions || !actions.getBoundingClientRect().width) return;
+      sep.classList.remove("is-wrapped");
+      source.classList.remove("is-full-row");
+      var gap = parseFloat(getComputedStyle(actions).columnGap) || 0;
+      var needed = source.getBoundingClientRect().width + sep.getBoundingClientRect().width + xActions.getBoundingClientRect().width + 2 * gap;
+      if (needed > actions.getBoundingClientRect().width + 0.5) {
+        sep.classList.add("is-wrapped");
+        source.classList.add("is-full-row");
+      }
+    });
+  }
+
   render();
+  tidySeparators();
+  if (more) more.addEventListener("click", tidySeparators);
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () { tidySeparators(); }).observe(list);
+  } else {
+    window.addEventListener("resize", tidySeparators);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(tidySeparators);
 
   // Runs after the player. If a timestamp link was opened but not played,
   // put back the visitor's previous saved position after the player saves on leave.
