@@ -111,7 +111,7 @@
   left:50%;
   transform:translateX(-50%);
   display:block;
-  width:184px;
+  width:224px;
   max-width:calc(100% - 32px);
   height:44px;
   border-radius:8px;
@@ -119,9 +119,65 @@
   cursor:pointer;
   pointer-events:auto;
   touch-action:manipulation;
+  transition:background-color .15s ease;
   -webkit-tap-highlight-color:transparent;
 }
 .inbox-signup-title-track > .inbox-signup-title-link:focus-visible{
   outline:2px solid var(--gold);
   outline-offset:0;
+}
+
+/* Visible link styling, only after this card's beehiiv form has rendered. */
+.inbox-signup-embed:has(iframe[data-bhv-sized="true"],iframe[data-dyor-title-ready="true"]) > .inbox-signup-title-track > .inbox-signup-title-link::before,
+.inbox-signup-embed:has(iframe[data-bhv-sized="true"],iframe[data-dyor-title-ready="true"]) > .inbox-signup-title-track > .inbox-signup-title-link::after{
+  position:absolute;
+  pointer-events:none;
+  user-select:none;
+}
+.inbox-signup-embed:has(iframe[data-bhv-sized="true"],iframe[data-dyor-title-ready="true"]) > .inbox-signup-title-track > .inbox-signup-title-link::before{
+  content:"DYOR Weekly";
+  content:"DYOR Weekly" / "";
+  top:4px;
+  left:50%;
+  transform:translateX(-50%);
+  width:max-content;
+  height:38px;
+  box-sizing:border-box;
+  color:transparent;
+  -webkit-text-fill-color:transparent;
+  font:700 24px/36px "Space Grotesk",system-ui,sans-serif;
+  letter-spacing:normal;
+  word-spacing:normal;
+  white-space:nowrap;
+  border-bottom:2px solid var(--gold,#e4b048);
+  border-radius:1px;
+}
+.inbox-signup-embed:has(iframe[data-bhv-sized="true"],iframe[data-dyor-title-ready="true"]) > .inbox-signup-title-track > .inbox-signup-title-link::after{
+  content:"\2192";
+  content:"\2192" / "";
+  top:4px;
+  left:calc(50% + 83px);
+  color:var(--gold,#e4b048);
+  font:700 21px/34px Inter,system-ui,sans-serif;
+  letter-spacing:normal;
+  text-decoration:none;
+  transition:transform .15s ease;
+}
+@media (hover:hover){
+  .inbox-signup-embed:has(iframe[data-bhv-sized="true"],iframe[data-dyor-title-ready="true"]) > .inbox-signup-title-track > .inbox-signup-title-link:hover{
+    background:rgba(228,176,72,.09);
+  }
+  .inbox-signup-embed:has(iframe[data-bhv-sized="true"],iframe[data-dyor-title-ready="true"]) > .inbox-signup-title-track > .inbox-signup-title-link:hover::before{
+    border-bottom-width:3px;
+  }
+  .inbox-signup-embed:has(iframe[data-bhv-sized="true"],iframe[data-dyor-title-ready="true"]) > .inbox-signup-title-track > .inbox-signup-title-link:hover::after{
+    transform:translateX(3px);
+  }
+}
+.inbox-signup-embed:has(iframe[data-bhv-sized="true"],iframe[data-dyor-title-ready="true"]) > .inbox-signup-title-track > .inbox-signup-title-link:focus-visible{
+  background:rgba(228,176,72,.09);
+}
+@media (prefers-reduced-motion:reduce){
+  .inbox-signup-title-track > .inbox-signup-title-link,
+  .inbox-signup-title-track > .inbox-signup-title-link::after{transition:none}
 }

@@ -141,7 +141,28 @@ async function runBrowser(name, launcher, base) {
           const el = document.querySelector(sel);
           return el ? getComputedStyle(el).touchAction : "";
         };
+        // The mini-player is detached from the DOM until playback starts and the hero
+        // player scrolls away, so on a fresh load check the .dyor-mini rules in the
+        // stylesheets (the page CSP blocks fetching the markup) instead of failing
+        // with "missing".
         const mini = document.querySelector(".dyor-mini");
+        const miniRules = [];
+        if (!mini) {
+          const walk = (rules) => {
+            for (const rule of rules) {
+              if (rule.cssRules && !rule.selectorText) walk(rule.cssRules);
+              if (rule.selectorText && rule.selectorText.split(",").some((x) => x.trim() === ".dyor-mini")) miniRules.push(rule.style);
+            }
+          };
+          for (const sheet of document.styleSheets) {
+            try { walk(sheet.cssRules); } catch (err) { /* cross-origin sheet */ }
+          }
+        }
+        const miniFilterValue = mini
+          ? getComputedStyle(mini).backdropFilter || getComputedStyle(mini).webkitBackdropFilter || "none"
+          : miniRules.length
+            ? (miniRules.map((st) => st.backdropFilter || st.webkitBackdropFilter || "").filter((v) => v && v !== "none")[0] || "none")
+            : "missing";
         const seek = document.querySelector("[data-seek]");
         const list = document.querySelector("[data-eplist]");
         return {
@@ -151,7 +172,7 @@ async function runBrowser(name, launcher, base) {
           arcadePlay: pick("[data-arcade-play]"),
           footer: pick("footer .flinks a"),
           seek: seek ? getComputedStyle(seek).touchAction : "",
-          miniFilter: mini ? getComputedStyle(mini).backdropFilter || getComputedStyle(mini).webkitBackdropFilter || "none" : "missing",
+          miniFilter: miniFilterValue,
           listOverflow: list ? getComputedStyle(list).overflowY : "",
           listMax: list ? getComputedStyle(list).maxHeight : ""
         };

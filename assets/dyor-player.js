@@ -14,7 +14,15 @@
   var LAST_KEY = "dyor.player.last";
   var RATE_KEY = "dyor.player.rate";
   var POS_PREFIX = "dyor.player.pos.";
+  var HANDOFF_KEY = "dyor.player.handoff.v1";
+  var SESSION_LAST_KEY = "dyor.player.session.last";
+  var MOBILE_PAGE = 10;
+  var HANDOFF_MAX_AGE_MS = 15000;
   var RATES = [1, 1.25, 1.5, 2];
+  var MONTHS = {
+    january: 0, february: 1, march: 2, april: 3, may: 4, june: 5,
+    july: 6, august: 7, september: 8, october: 9, november: 10, december: 11
+  };
   var SHOWS = {
     sunday: { id: "sunday", name: "DYOR Sunday", short: "DYOR Sunday", art: "/assets/sunday.png", alt: "DYOR Sunday logo" },
     watts: { id: "watts", name: "DYOR Watts Next", short: "Watts Next", art: "/assets/ai-energy.png", alt: "DYOR Watts Next logo" },
@@ -43,6 +51,9 @@
   audio.hidden = true;
 
   var mini = document.querySelector("[data-dyor-mini]");
+  var allEpisodes = [];
+  var allByGuid = {};
+  var allBySlug = {};
   var episodes = [];
   var byGuid = {};
   var bySlug = {};
@@ -53,10 +64,24 @@
   var started = false;
   var seeking = false;
   var saveTimer = 0;
+  var handoffTimer = 0;
   var copyTimer = 0;
   var heroVisible = true;
   var drawerOpen = false;
+  var shownCount = MOBILE_PAGE;
   var pendingSrc = "";
+  var pendingSeek = null;
+  var loadedGuid = "";
+  var switching = false;
+  var loadSeq = 0;
+  var resumeNeeded = false;
+  var handoffConsumed = false;
+  var pendingMetadataHandler = null;
+  var miniResizeObserver = null;
+  var lastMiniHeight = -1;
+  var lastMiniVisible = false;
+  var carryOnOutsideLock = false;
+  var leftWhilePlaying = false;
 
   function $(sel, scope) { return (scope || root).querySelector(sel); }
   function $all(sel, scope) { return Array.prototype.slice.call((scope || root).querySelectorAll(sel)); }
@@ -66,6 +91,15 @@
   }
   function storageSet(key, value) {
     try { window.localStorage.setItem(key, value); } catch (err) { /* private mode */ }
+  }
+  function sessionGet(key) {
+    try { return window.sessionStorage.getItem(key); } catch (err) { return null; }
+  }
+  function sessionSet(key, value) {
+    try { window.sessionStorage.setItem(key, value); } catch (err) { /* private mode */ }
+  }
+  function sessionRemove(key) {
+    try { window.sessionStorage.removeItem(key); } catch (err) { /* ignore */ }
   }
 
   function child(item, local) {
@@ -161,6 +195,22 @@
     }
   }
 
+  function airTimestamp(dateStr, pubStr) {
+    var match = String(dateStr || "").match(/^\s*(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s+(\d{4})\s*$/i);
+    if (match) {
+      var monthIdx = MONTHS[match[1].toLowerCase()];
+      var day = parseInt(match[2], 10);
+      var year = parseInt(match[3], 10);
+      if (monthIdx != null && isFinite(day) && isFinite(year)) {
+        return Date.UTC(year, monthIdx, day, 12, 0, 0);
+      }
+    }
+    var pubTs = Date.parse(pubStr || "");
+    if (!isNaN(pubTs)) return pubTs;
+    var dateTs = Date.parse(dateStr || "");
+    return isNaN(dateTs) ? 0 : dateTs;
+  }
+
   function cloudfrontAudio(url) {
     try {
       var parsed = new URL(url);
@@ -201,24 +251,56 @@
   }
 
   function displayTitle(title) {
-    var match = String(title || "").match(/^(.*?)\s+[\u002D\u2013\u2014]\s+\S.*$/);
-    if (!match) return title;
+    var raw = String(title || "");
+    var match = raw.match(/^(.*?)\s+[\u002D\u2013\u2014]\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}\s*$/i);
+    if (!match) return raw;
     var head = match[1].trim();
-    return head ? head : title;
+    return head ? head : raw;
   }
 
-  function indexEpisodes(list) {
-    episodes = [];
-    byGuid = {};
-    bySlug = {};
-    var used = {};
+  function buildIndex(list) {
+    var out = [];
+    var guidMap = {};
+    var slugMap = {};
+    var seenGuid = {};
     for (var i = 0; i < list.length; i++) {
       var ep = list[i];
       if (!ep || !ep.guid || !ep.audio) continue;
-      var fullSlug = rawSlug(ep.title, ep.guid, 72);
-      var shortSlug = slugify(ep.title, ep.guid);
+      var guid = String(ep.guid);
+      if (seenGuid[guid]) continue;
+      seenGuid[guid] = 1;
+      var date = ep.date || airDate(ep.title, ep.pub);
+      var pub = ep.pub || "";
+      var pubTime = Date.parse(pub);
+      if (isNaN(pubTime)) pubTime = 0;
+      out.push({
+        guid: guid,
+        slug: "",
+        legacySlug: rawSlug(ep.title, guid, 72),
+        title: String(ep.title || "DYOR episode"),
+        show: SHOWS[ep.show] ? ep.show : classify(ep.title),
+        date: date,
+        pub: pub,
+        sortTime: airTimestamp(date, pub),
+        pubTime: pubTime,
+        duration: durationSeconds(ep.duration || ep.durationLabel),
+        durationLabel: ep.durationLabel || "",
+        audio: ep.audio
+      });
+    }
+    out.sort(function (a, b) {
+      if (b.sortTime !== a.sortTime) return b.sortTime - a.sortTime;
+      if (b.pubTime !== a.pubTime) return b.pubTime - a.pubTime;
+      return a.guid < b.guid ? -1 : (a.guid > b.guid ? 1 : 0);
+    });
+    var used = {};
+    for (var j = 0; j < out.length; j++) {
+      var clean = out[j];
+      var shortSlug = slugify(clean.title, clean.guid);
       var slug = shortSlug;
-      if (used[slug] && fullSlug && fullSlug !== shortSlug && !used[fullSlug]) slug = fullSlug;
+      if (used[slug] && clean.legacySlug && clean.legacySlug !== shortSlug && !used[clean.legacySlug]) {
+        slug = clean.legacySlug;
+      }
       var base = slug;
       var n = 2;
       while (used[slug]) {
@@ -226,21 +308,27 @@
         n += 1;
       }
       used[slug] = 1;
-      var clean = {
-        guid: String(ep.guid),
-        slug: slug,
-        legacySlug: fullSlug,
-        title: String(ep.title || "DYOR episode"),
-        show: SHOWS[ep.show] ? ep.show : classify(ep.title),
-        date: ep.date || "",
-        pub: ep.pub || "",
-        duration: durationSeconds(ep.duration || ep.durationLabel),
-        durationLabel: ep.durationLabel || "",
-        audio: ep.audio
-      };
-      episodes.push(clean);
-      byGuid[clean.guid] = clean;
-      bySlug[clean.slug] = clean;
+      clean.slug = slug;
+      guidMap[clean.guid] = clean;
+      slugMap[clean.slug] = clean;
+    }
+    return { list: out, byGuid: guidMap, bySlug: slugMap };
+  }
+
+  function indexEpisodes(list) {
+    var full = buildIndex(list);
+    allEpisodes = full.list;
+    allByGuid = full.byGuid;
+    allBySlug = full.bySlug;
+    if (showLock) {
+      var locked = buildIndex(lockShows(full.list));
+      episodes = locked.list;
+      byGuid = locked.byGuid;
+      bySlug = locked.bySlug;
+    } else {
+      episodes = full.list;
+      byGuid = full.byGuid;
+      bySlug = full.bySlug;
     }
   }
 
@@ -314,23 +402,23 @@
     }
   }
 
-  function findEpisode(token) {
+  function findEpisodeIn(token, list, guidMap, slugMap) {
     if (!token) return null;
     var key = String(token).trim();
-    if (byGuid[key]) return byGuid[key];
-    if (bySlug[key]) return bySlug[key];
+    if (guidMap[key]) return guidMap[key];
+    if (slugMap[key]) return slugMap[key];
     var lower = key.toLowerCase();
-    if (bySlug[lower]) return bySlug[lower];
+    if (slugMap[lower]) return slugMap[lower];
     var i;
-    for (i = 0; i < episodes.length; i++) {
-      if (episodes[i].guid.toLowerCase() === lower) return episodes[i];
+    for (i = 0; i < list.length; i++) {
+      if (list[i].guid.toLowerCase() === lower) return list[i];
     }
     var norm = normalizeSlug(key);
     if (!norm) return null;
-    if (bySlug[norm]) return bySlug[norm];
+    if (slugMap[norm]) return slugMap[norm];
     var prefixMatch = null;
-    for (i = 0; i < episodes.length; i++) {
-      var ep = episodes[i];
+    for (i = 0; i < list.length; i++) {
+      var ep = list[i];
       if (ep.legacySlug && (ep.legacySlug === norm || ep.legacySlug === lower)) return ep;
       if (norm === ep.slug || norm.indexOf(ep.slug + "-") === 0) {
         if (!prefixMatch || ep.slug.length > prefixMatch.slug.length) prefixMatch = ep;
@@ -339,40 +427,228 @@
     return prefixMatch;
   }
 
+  function findEpisode(token, includeAll) {
+    if (includeAll) return findEpisodeIn(token, allEpisodes, allByGuid, allBySlug);
+    return findEpisodeIn(token, episodes, byGuid, bySlug);
+  }
+
   function savedPosition(guid) {
+    if (!guid) return 0;
     var raw = storageGet(POS_PREFIX + guid);
     var n = raw ? parseFloat(raw) : 0;
     return isFinite(n) && n > 0 ? n : 0;
   }
 
+  function effectiveTime() {
+    if (seeking) return Number(($("[data-seek]") || {}).value || 0);
+    /* While Continue is waiting, the held resume time wins. A media reload can
+       reset currentTime to 0 without clearing loadedGuid, and reading that 0
+       would drop the pending spot. */
+    if (resumeNeeded) {
+      if (pendingSeek != null && pendingSeek >= 1) return pendingSeek;
+      var savedResume = current ? savedPosition(current.guid) : 0;
+      if (savedResume >= 1 && (pendingSeek == null || pendingSeek < 1) && (audio.currentTime || 0) < 1) return savedResume;
+      if (pendingSeek != null) return Math.max(0, pendingSeek);
+    }
+    if (pendingSeek != null && (!loadedGuid || switching || audio.readyState < 1)) {
+      return Math.max(0, pendingSeek);
+    }
+    if (current && loadedGuid === current.guid && audio.readyState >= 1) {
+      return audio.currentTime || 0;
+    }
+    if (pendingSeek != null) return Math.max(0, pendingSeek);
+    return current ? savedPosition(current.guid) : 0;
+  }
+
+  function savePositionFor(ep, time, opts) {
+    if (!ep || !ep.guid) return;
+    opts = opts || {};
+    var t = Number(time);
+    if (!isFinite(t) || t < 0) t = 0;
+    var dur = ep === current ? currentDuration() : (ep.duration || 0);
+    if (dur && t >= dur - 8) {
+      storageSet(POS_PREFIX + ep.guid, "0");
+    } else if (t >= 1) {
+      storageSet(POS_PREFIX + ep.guid, String(Math.floor(t)));
+    } else if (opts.allowZero) {
+      storageSet(POS_PREFIX + ep.guid, "0");
+    }
+    if (opts.touchLast !== false) {
+      storageSet(LAST_KEY, ep.guid);
+    }
+  }
+
   function savePosition() {
-    if (!current || !audio) return;
-    var t = audio.currentTime || 0;
-    if (t < 3) return;
-    var dur = currentDuration();
-    if (dur && t > dur - 8) {
-      storageSet(POS_PREFIX + current.guid, "0");
+    if (!current || !audio || switching) return;
+    if (resumeNeeded) {
+      var held = pendingSeek != null ? pendingSeek : effectiveTime();
+      if (held >= 1) savePositionFor(current, held, { touchLast: true });
       return;
     }
-    storageSet(POS_PREFIX + current.guid, String(Math.floor(t)));
-    storageSet(LAST_KEY, current.guid);
+    if (loadedGuid !== current.guid) {
+      if (pendingSeek != null && pendingSeek >= 1) {
+        savePositionFor(current, pendingSeek, { touchLast: true });
+      }
+      return;
+    }
+    savePositionFor(current, audio.currentTime || 0, { touchLast: true });
+  }
+
+  function readHandoff() {
+    var raw = sessionGet(HANDOFF_KEY);
+    if (!raw) return null;
+    try {
+      var data = JSON.parse(raw);
+      if (!data || !data.guid) return null;
+      return data;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function writeHandoff(forceWasPlaying) {
+    if (!current || !current.guid) return;
+    var isPlaying = typeof forceWasPlaying === "boolean"
+      ? forceWasPlaying
+      : (resumeNeeded || (!audio.paused && !audio.ended && (loadedGuid === current.guid || switching)));
+    /* switching stays true from attachSource until loadedmetadata sets loadedGuid.
+       A carry-on that is still loading has already called play(), so audio.paused is false.
+       Requiring loadedGuid here wrote wasPlaying:false and the next page dropped the episode. */
+    var t = effectiveTime();
+    var dur = currentDuration();
+    if (dur && t >= dur - 8) {
+      t = 0;
+      isPlaying = false;
+    }
+    try {
+      sessionSet(HANDOFF_KEY, JSON.stringify({
+        guid: current.guid,
+        slug: current.slug,
+        title: current.title,
+        show: current.show,
+        date: current.date,
+        duration: dur || current.duration || 0,
+        audio: current.audio,
+        time: Math.floor(t),
+        wasPlaying: !!isPlaying,
+        rate: RATES[rateIndex] || 1,
+        updatedAt: Date.now(),
+        fromPath: window.location.pathname
+      }));
+    } catch (err) { /* ignore */ }
   }
 
   function currentDuration() {
-    if (audio && isFinite(audio.duration) && audio.duration > 0) return audio.duration;
+    if (current && loadedGuid === current.guid && audio && isFinite(audio.duration) && audio.duration > 0) {
+      return audio.duration;
+    }
     return current && current.duration ? current.duration : 0;
+  }
+
+  function setPlayerState(state) {
+    if (cardLocked()) root.setAttribute("data-player-state", "paused");
+    else root.setAttribute("data-player-state", state);
+    if (mini) mini.setAttribute("data-player-state", state);
   }
 
   function setStatus(message) {
     var status = $("[data-status]");
     if (!status) return;
+    if (!status.hasAttribute("aria-live")) status.setAttribute("aria-live", "polite");
     if (!message) {
       status.hidden = true;
       status.textContent = "";
+      status.classList.remove("dyor-continue-hint");
       return;
     }
     status.hidden = false;
     status.textContent = message;
+    status.classList.remove("dyor-continue-hint");
+  }
+
+  function ensureContinueButton(scope) {
+    var btn = scope.querySelector("[data-continue]");
+    if (btn) return btn;
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "dyor-continue";
+    btn.setAttribute("data-continue", "");
+    btn.hidden = false;
+    var controls = scope.querySelector(".dyor-player-controls") || scope.querySelector(".dyor-mini-inner") || scope;
+    if (scope === root) {
+      var status = scope.querySelector("[data-status]");
+      if (status && status.parentNode) status.parentNode.insertBefore(btn, status.nextSibling);
+      else controls.parentNode.insertBefore(btn, controls);
+    } else {
+      var inner = scope.querySelector(".dyor-mini-inner");
+      if (inner && inner.parentNode) inner.parentNode.insertBefore(btn, inner);
+      else scope.appendChild(btn);
+    }
+    return btn;
+  }
+
+  function cardLocked() {
+    return !!(showLock && carryOnOutsideLock);
+  }
+
+  function miniIsShown() {
+    return !!(mini && mini.isConnected && !mini.hidden);
+  }
+
+  function removeContinue(scope) {
+    if (!scope) return;
+    var buttons = scope.querySelectorAll("[data-continue]");
+    for (var i = 0; i < buttons.length; i++) {
+      if (buttons[i].parentNode) buttons[i].parentNode.removeChild(buttons[i]);
+    }
+  }
+
+  function setHint(el, text) {
+    if (!el) return;
+    if (!text) {
+      el.hidden = true;
+      el.textContent = "";
+      el.classList.remove("dyor-continue-hint");
+      return;
+    }
+    el.hidden = false;
+    el.textContent = text;
+    el.classList.add("dyor-continue-hint");
+  }
+
+  function ensureMiniHint() {
+    if (!mini) return null;
+    var hint = mini.querySelector("[data-continue-hint]");
+    if (hint) return hint;
+    var copy = mini.querySelector(".dyor-mini-copy");
+    if (!copy) return null;
+    hint = document.createElement("span");
+    hint.className = "dyor-continue-hint";
+    hint.setAttribute("data-continue-hint", "");
+    hint.hidden = true;
+    copy.appendChild(hint);
+    return hint;
+  }
+
+  function updateContinueUI() {
+    var beforeDocTop = arcadeDocTop();
+    updateContinueUIInner();
+    keepArcadeBelowHeader(beforeDocTop);
+  }
+
+  function updateContinueUIInner() {
+    /* One control: the existing Play button is relabeled Continue.
+       No separate Continue bar. The hint is quiet text, not the status banner. */
+    removeContinue(root);
+    if (mini) removeContinue(mini);
+    var hintText = "Resume from " + formatTime(effectiveTime());
+    var miniTarget = resumeNeeded && miniIsShown();
+    var rootTarget = resumeNeeded && !miniTarget && !cardLocked();
+    var status = $("[data-status]");
+    if (rootTarget) setHint(status, hintText);
+    else if (status && status.classList.contains("dyor-continue-hint")) setHint(status, "");
+    if (mini) setHint(ensureMiniHint(), miniTarget ? hintText : "");
+    updatePlayButtons();
   }
 
   function setArt(img, showId) {
@@ -415,39 +691,102 @@
     });
   }
 
+  function continueFromLabel(hint) {
+    /* The accessible name must match the visible "Resume from <time>" hint.
+       A pause event while Continue is waiting can re-read a reset currentTime (0)
+       and would otherwise announce "Continue from 0:00" beside "Resume from 0:42". */
+    var m = hint && !hint.hidden && hint.classList.contains("dyor-continue-hint")
+      ? /^Resume from (.+)$/.exec((hint.textContent || "").trim())
+      : null;
+    return m ? m[1] : formatTime(effectiveTime());
+  }
+
   function updatePlayButtons() {
+    /* switching stays true until loadedmetadata. After Continue, play() has already
+       been called, so audio.paused is false while the source is still loading.
+       Treating that as not playing left the button labeled Play. */
     var playing = !audio.paused && !audio.ended;
+    var cardPlaying = playing && !cardLocked();
+    var miniTarget = resumeNeeded && miniIsShown();
+    var rootContinue = resumeNeeded && !miniTarget && !cardLocked() && !cardPlaying;
+    var miniContinue = miniTarget && !playing;
     $all("[data-play]").forEach(function (btn) {
-      btn.setAttribute("aria-label", playing ? "Pause" : "Play");
-      btn.setAttribute("aria-pressed", playing ? "true" : "false");
-      btn.textContent = playing ? "Pause" : "Play";
+      if (mini && mini.contains(btn)) return;
+      var label = cardPlaying ? "Pause" : (rootContinue ? "Continue" : "Play");
+      btn.setAttribute("aria-label", rootContinue ? ("Continue from " + continueFromLabel($("[data-status]"))) : label);
+      btn.setAttribute("aria-pressed", cardPlaying ? "true" : "false");
+      btn.textContent = label;
     });
     if (mini) {
       var miniPlay = mini.querySelector("[data-play]");
       if (miniPlay) {
-        miniPlay.setAttribute("aria-label", playing ? "Pause" : "Play");
-        miniPlay.textContent = playing ? "Pause" : "Play";
+        var miniLabel = playing ? "Pause" : (miniContinue ? "Continue" : "Play");
+        miniPlay.setAttribute("aria-label", miniContinue ? ("Continue from " + continueFromLabel(mini.querySelector("[data-continue-hint]"))) : miniLabel);
+        miniPlay.setAttribute("aria-pressed", playing ? "true" : "false");
+        miniPlay.textContent = miniLabel;
       }
     }
+    if (cardLocked()) {
+      root.setAttribute("data-player-state", "paused");
+    } else if (playing) {
+      root.setAttribute("data-player-state", "playing");
+    } else if (resumeNeeded) {
+      root.setAttribute("data-player-state", "resume-needed");
+    } else if (started) {
+      root.setAttribute("data-player-state", "paused");
+    } else {
+      root.setAttribute("data-player-state", "idle");
+    }
+    if (mini) {
+      if (playing) mini.setAttribute("data-player-state", "playing");
+      else if (resumeNeeded) mini.setAttribute("data-player-state", "resume-needed");
+      else if (started) mini.setAttribute("data-player-state", "paused");
+      else mini.setAttribute("data-player-state", "idle");
+    }
+  }
+
+  function cardEpisode() {
+    if (cardLocked() && episodes.length) return episodes[0];
+    return current;
+  }
+
+  function cardTime() {
+    var ep = cardEpisode();
+    if (!ep) return 0;
+    if (!cardLocked()) return effectiveTime();
+    return savedPosition(ep.guid);
+  }
+
+  function cardDuration() {
+    var ep = cardEpisode();
+    if (!ep) return 0;
+    if (!cardLocked()) return currentDuration();
+    return ep.duration || 0;
   }
 
   function updateTimes() {
     var dur = currentDuration();
-    var cur = seeking ? Number(($("[data-seek]") || {}).value || 0) : (audio.currentTime || 0);
+    var cur = effectiveTime();
     var curLabel = formatTime(cur);
     var durLabel = dur ? formatTime(dur) : (current && current.duration ? formatTime(current.duration) : "0:00");
-    $all("[data-cur]").forEach(function (el) { el.textContent = curLabel; });
-    $all("[data-dur]").forEach(function (el) { el.textContent = durLabel; });
+    var cDur = cardDuration();
+    var cCur = cardTime();
+    var cCurLabel = formatTime(cCur);
+    var cDurLabel = cDur ? formatTime(cDur) : "0:00";
+    $all("[data-cur]").forEach(function (el) { el.textContent = cCurLabel; });
+    $all("[data-dur]").forEach(function (el) { el.textContent = cDurLabel; });
     var seek = $("[data-seek]");
     if (seek && !seeking) {
-      seek.max = String(Math.max(0, Math.floor(dur || 0)));
-      seek.value = String(Math.floor(cur || 0));
-      seek.setAttribute("aria-valuetext", curLabel + " of " + durLabel);
+      seek.max = String(Math.max(0, Math.floor(cDur || 0)));
+      seek.value = String(Math.floor(cCur || 0));
+      seek.setAttribute("aria-valuetext", cCurLabel + " of " + cDurLabel);
+      var cardPct = cDur ? Math.min(100, (cCur / cDur) * 100) : 0;
+      seek.style.setProperty("--dyor-pct", cardPct + "%");
     }
     var pct = dur ? Math.min(100, (cur / dur) * 100) : 0;
     var bar = mini && mini.querySelector("[data-mini-progress]");
     if (bar) bar.style.width = pct + "%";
-    if ("mediaSession" in navigator && navigator.mediaSession.setPositionState && dur) {
+    if ("mediaSession" in navigator && navigator.mediaSession.setPositionState && dur && loadedGuid === (current && current.guid)) {
       try {
         navigator.mediaSession.setPositionState({
           duration: dur,
@@ -458,7 +797,7 @@
     }
   }
 
-  function renderNowPlaying() {
+  function renderNowPlaying(keepStatus) {
     if (!current) return;
     var info = showInfo(current.show);
     var title = $("[data-title]");
@@ -483,9 +822,11 @@
     }
     var browse = $("[data-browse]");
     if (browse) browse.textContent = (drawerOpen ? "Hide episodes (" : "Browse episodes (") + episodes.length + (drawerOpen ? ") ▴" : ") ▾");
-    setStatus("");
+    if (!keepStatus && !cardLocked()) setStatus("");
+    if (cardLocked()) setStatus("");
     updateTimes();
     updatePlayButtons();
+    updateContinueUI();
     updateMediaSession();
     markActiveEpisode();
   }
@@ -518,9 +859,12 @@
       empty.className = "dyor-empty";
       empty.textContent = "No episodes match that filter.";
       list.appendChild(empty);
+      syncShowMore(0, 0);
       return;
     }
-    for (var i = 0; i < rows.length; i++) {
+    var mobileList = window.matchMedia && window.matchMedia("(max-width: 820px)").matches;
+    var limit = mobileList ? Math.min(rows.length, Math.max(MOBILE_PAGE, shownCount)) : rows.length;
+    for (var i = 0; i < limit; i++) {
       var ep = rows[i];
       var info = showInfo(ep.show);
       var btn = document.createElement("button");
@@ -542,15 +886,42 @@
       name.textContent = displayTitle(ep.title);
       var meta = document.createElement("span");
       meta.className = "dyor-ep-meta";
-      meta.textContent = info.short + (ep.date ? " · " + shortDate(ep.date) : "") + (ep.duration ? " · " + formatTime(ep.duration) : "");
+      var pos = savedPosition(ep.guid);
+      var posTag = pos >= 3 && (!ep.duration || pos < ep.duration - 8) ? " · " + formatTime(pos) + " played" : "";
+      meta.textContent = info.short + (ep.date ? " · " + shortDate(ep.date) : "") + (ep.duration ? " · " + formatTime(ep.duration) : "") + posTag;
       body.appendChild(name);
       body.appendChild(meta);
       btn.appendChild(img);
       btn.appendChild(body);
       list.appendChild(btn);
     }
+    syncShowMore(limit, rows.length);
     markActiveEpisode();
     updateFilterFade();
+  }
+
+  function syncShowMore(shown, total) {
+    var drawer = $("[data-drawer]");
+    var list = $("[data-eplist]");
+    if (!drawer || !list) return;
+    var btn = drawer.querySelector("[data-show-more]");
+    var mobileList = window.matchMedia && window.matchMedia("(max-width: 820px)").matches;
+    var more = mobileList && total > shown;
+    if (!more) {
+      if (btn) btn.hidden = true;
+      return;
+    }
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "dyor-show-more";
+      btn.setAttribute("data-show-more", "");
+      btn.textContent = "Show more";
+      if (list.nextSibling) drawer.insertBefore(btn, list.nextSibling);
+      else drawer.appendChild(btn);
+    }
+    btn.hidden = false;
+    btn.textContent = "Show more";
   }
 
   function updateFilterFade() {
@@ -559,15 +930,29 @@
     var overflowing = filters.scrollWidth > filters.clientWidth + 2;
     var atEnd = filters.scrollLeft + filters.clientWidth >= filters.scrollWidth - 2;
     filters.classList.toggle("is-overflowing", overflowing && !atEnd);
+    filters.setAttribute("data-filter-overflow", overflowing ? "true" : "false");
+  }
+
+  function scrollFilterStrip(btn) {
+    var filters = $(".dyor-filters");
+    if (!filters || !btn) return;
+    var fr = filters.getBoundingClientRect();
+    var br = btn.getBoundingClientRect();
+    if (br.left < fr.left) filters.scrollLeft -= (fr.left - br.left);
+    else if (br.right > fr.right) filters.scrollLeft += (br.right - fr.right);
   }
 
   function setFilter(next) {
     filter = next || "all";
+    shownCount = MOBILE_PAGE;
+    var activeBtn = null;
     $all("[data-filter]").forEach(function (btn) {
       var on = btn.getAttribute("data-filter") === filter;
       btn.classList.toggle("is-active", on);
       btn.setAttribute("aria-pressed", on ? "true" : "false");
+      if (on) activeBtn = btn;
     });
+    if (activeBtn) scrollFilterStrip(activeBtn);
     renderDrawer();
   }
 
@@ -592,10 +977,11 @@
     storageSet(RATE_KEY, String(rate));
     var btn = $("[data-rate]");
     if (btn) {
-      var label = (rate % 1 === 0 ? String(rate) : String(rate)) + "x";
+      var label = String(rate) + "x";
       btn.textContent = label;
       btn.setAttribute("aria-label", "Playback speed " + label);
     }
+    writeHandoff();
   }
 
   function restoreRate() {
@@ -604,72 +990,243 @@
     for (var i = 0; i < RATES.length; i++) {
       if (RATES[i] === saved) rateIndex = i;
     }
-    applyRate();
+    var rate = RATES[rateIndex] || 1;
+    audio.playbackRate = rate;
+    var btn = $("[data-rate]");
+    if (btn) {
+      var label = String(rate) + "x";
+      btn.textContent = label;
+      btn.setAttribute("aria-label", "Playback speed " + label);
+    }
+  }
+
+  function clearPendingMetadata() {
+    if (pendingMetadataHandler) {
+      audio.removeEventListener("loadedmetadata", pendingMetadataHandler);
+      pendingMetadataHandler = null;
+    }
+  }
+
+  function attachSource(ep, seq, targetTime) {
+    clearPendingMetadata();
+    loadedGuid = "";
+    switching = true;
+    pendingSrc = ep.audio;
+    pendingSeek = targetTime;
+    var onMeta = function () {
+      if (seq !== loadSeq || !current || current.guid !== ep.guid) return;
+      pendingMetadataHandler = null;
+      loadedGuid = ep.guid;
+      switching = false;
+      audio.playbackRate = RATES[rateIndex] || 1;
+      var dur = currentDuration();
+      var seekTarget = pendingSeek != null ? pendingSeek : 0;
+      if (seekTarget > 0 && (!dur || seekTarget < dur - 8)) {
+        try { audio.currentTime = seekTarget; } catch (err) { /* iOS Safari may retry on canplay */ }
+      } else if (audio.currentTime > 0.5) {
+        try { audio.currentTime = 0; } catch (err2) { /* ignore */ }
+      }
+      pendingSeek = null;
+      updateTimes();
+      updateContinueUI();
+    };
+    pendingMetadataHandler = onMeta;
+    audio.addEventListener("loadedmetadata", onMeta, { once: true });
+    audio.src = ep.audio;
   }
 
   function loadEpisode(ep, opts) {
     opts = opts || {};
     if (!ep) return;
     var same = current && current.guid === ep.guid;
+    if (same && opts.refreshOnly) {
+      /* Manifest refreshed from network for the already-active episode:
+         keep playback and currentTime untouched. */
+      current = ep;
+      renderNowPlaying(true);
+      return;
+    }
+    if (!same && current) {
+      /* Always save the outgoing episode under its own guid BEFORE switching. */
+      if (loadedGuid === current.guid && audio.readyState >= 1) {
+        savePositionFor(current, audio.currentTime || 0, { touchLast: false });
+      } else if (pendingSeek != null && pendingSeek >= 1) {
+        savePositionFor(current, pendingSeek, { touchLast: false });
+      }
+    }
+
+    var seq = ++loadSeq;
+    clearPendingMetadata();
+    resumeNeeded = false;
+    carryOnOutsideLock = !!(showLock && ep.show !== showLock);
+
+    if (!same) {
+      switching = true;
+      loadedGuid = "";
+      try { audio.pause(); } catch (err) { /* ignore */ }
+    }
+
     current = ep;
     storageSet(LAST_KEY, ep.guid);
+    if (opts.userChoice || opts.play) sessionSet(SESSION_LAST_KEY, ep.guid);
+
+    var resumeAt = typeof opts.startAt === "number" && isFinite(opts.startAt) && opts.startAt >= 0
+      ? opts.startAt
+      : savedPosition(ep.guid);
+    if (ep.duration && resumeAt >= ep.duration - 8) resumeAt = 0;
+    pendingSrc = ep.audio;
+    pendingSeek = resumeAt;
+
     if (!same) {
-      pendingSrc = ep.audio;
-      /* Keep the 300MB episode file off the wire until the listener presses play.
-         Duration still comes from the RSS itunes:duration value. */
-      if (started || opts.play) audio.src = ep.audio;
-      else audio.removeAttribute("src");
-    }
-    renderNowPlaying();
-    var resumeAt = savedPosition(ep.guid);
-    var applyResume = function () {
-      var dur = currentDuration();
-      if (resumeAt > 3 && (!dur || resumeAt < dur - 8)) {
-        try { audio.currentTime = resumeAt; } catch (err) { /* ignore */ }
+      if (opts.play || opts.preload) {
+        attachSource(ep, seq, resumeAt);
+      } else {
+        audio.removeAttribute("src");
+        try { audio.load(); } catch (err2) { /* reset element cleanly */ }
+        switching = false;
       }
-      updateTimes();
-    };
-    if (audio.readyState >= 1) applyResume();
-    else audio.addEventListener("loadedmetadata", applyResume, { once: true });
-    if (opts.play) play();
+    } else if ((opts.play || opts.preload) && loadedGuid !== ep.guid) {
+      attachSource(ep, seq, resumeAt);
+    } else if (same && loadedGuid === ep.guid && typeof opts.startAt === "number") {
+      try { audio.currentTime = resumeAt; } catch (err3) { /* ignore */ }
+      pendingSeek = null;
+    }
+
+    renderNowPlaying(false);
+    if (opts.play) {
+      play({ seq: seq, autoResume: !!opts.autoResume });
+    } else {
+      writeHandoff(false);
+    }
     updateMini();
   }
 
-  function play() {
+  function play(opts) {
+    opts = opts || {};
     if (!current) return;
+    var seq = opts.seq || loadSeq;
+    var resumeTarget = null;
+    if (resumeNeeded) {
+      resumeTarget = pendingSeek != null ? pendingSeek : savedPosition(current.guid);
+    }
     started = true;
-    if (pendingSrc && audio.getAttribute("src") !== pendingSrc) audio.src = pendingSrc;
-    var attempt = audio.play();
-    if (attempt && attempt.catch) {
-      attempt.catch(function () {
+    resumeNeeded = false;
+    if (loadedGuid !== current.guid && audio.getAttribute("src") !== pendingSrc) {
+      var target = resumeTarget != null ? resumeTarget : (pendingSeek != null ? pendingSeek : savedPosition(current.guid));
+      attachSource(current, seq, target);
+    } else if (resumeTarget != null && resumeTarget > 0) {
+      if (loadedGuid === current.guid && audio.readyState >= 1) {
+        try { audio.currentTime = resumeTarget; } catch (errResume) { /* ignore */ }
+        pendingSeek = null;
+      } else {
+        pendingSeek = resumeTarget;
+      }
+    }
+    if (!cardLocked()) {
+      setPlayerState("loading");
+      setStatus("Loading episode…");
+    }
+    updateContinueUI();
+    /* Call audio.play() synchronously inside the user gesture for iOS Safari / WebKit. */
+    var attempt;
+    try {
+      attempt = audio.play();
+    } catch (syncErr) {
+      attempt = Promise.reject(syncErr);
+    }
+    if (attempt && attempt.then) {
+      attempt.then(function () {
+        if (seq !== loadSeq) return;
+        resumeNeeded = false;
+        setStatus("");
+        updatePlayButtons();
+        updateContinueUI();
+        writeHandoff(true);
+        updateMini();
+      }, function (err) {
+        if (seq !== loadSeq) return;
+        var name = err && err.name ? String(err.name) : "";
+        if (name === "AbortError") return;
+        if (opts.autoResume || name === "NotAllowedError") {
+          /* Autoplay blocked on cross-page carry-on: show clear one-tap continue,
+             never a broken-audio error. */
+          resumeNeeded = true;
+          if (pendingSeek == null) pendingSeek = effectiveTime() || savedPosition(current.guid) || 0;
+          started = true;
+          setPlayerState("resume-needed");
+          setStatus("");
+          updateContinueUI();
+          updatePlayButtons();
+          updateContinueUI();
+          updateMini();
+          return;
+        }
+        setPlayerState("error");
         setStatus("This episode could not play here. Listen on Spotify.");
+        updatePlayButtons();
       });
     }
     updateMini();
   }
 
   function pause() {
+    resumeNeeded = false;
     audio.pause();
     savePosition();
+    writeHandoff(false);
+    updateContinueUI();
   }
 
   function toggle() {
-    if (audio.paused) play();
+    if (resumeNeeded || audio.paused || audio.ended) play();
     else pause();
   }
 
+  function switchCardToSunday(delta) {
+    var sunday = episodes[0];
+    if (!sunday) return;
+    var base = savedPosition(sunday.guid);
+    var next = base + (delta || 0);
+    if (next < 0) next = 0;
+    if (sunday.duration && next > sunday.duration) next = sunday.duration;
+    loadEpisode(sunday, { play: true, startAt: next });
+  }
+
   function skip(delta) {
+    if (!current) return;
     var dur = currentDuration();
-    var next = (audio.currentTime || 0) + delta;
+    var next = effectiveTime() + delta;
     if (next < 0) next = 0;
     if (dur && next > dur) next = dur;
     seekTo(next);
   }
 
+  function seekFromCard(time) {
+    if (cardLocked() && episodes[0]) {
+      loadEpisode(episodes[0], { play: true, startAt: Math.max(0, Number(time) || 0) });
+      return;
+    }
+    seekTo(time);
+  }
+
   function seekTo(time) {
-    try { audio.currentTime = time; } catch (err) { /* ignore */ }
+    if (!current) return;
+    var dur = currentDuration();
+    var next = Math.max(0, Number(time) || 0);
+    if (dur && next > dur) next = dur;
+    if (loadedGuid === current.guid && audio.readyState >= 1) {
+      try { audio.currentTime = next; } catch (err) { /* ignore */ }
+      /* Keep the chosen time while Continue is waiting, so a later reload
+         cannot replace it with the reset currentTime. */
+      pendingSeek = resumeNeeded ? next : null;
+      savePositionFor(current, next, { touchLast: true, allowZero: next < 1 });
+    } else {
+      pendingSeek = next;
+      savePositionFor(current, next, { touchLast: true, allowZero: next < 1 });
+    }
     updateTimes();
-    savePosition();
+    updateContinueUI();
+    writeHandoff();
   }
 
   function shareUrl() {
@@ -714,22 +1271,103 @@
     return document.body.classList.contains("arcade-expanded");
   }
 
-  function setMiniHeight(value) {
-    var next = String(value);
-    if (document.documentElement.style.getPropertyValue("--dyor-mini-h") === next) return;
-    document.documentElement.style.setProperty("--dyor-mini-h", next);
+  function notifyMiniChange(visible, height) {
+    if (visible === lastMiniVisible && height === lastMiniHeight) return;
+    lastMiniVisible = visible;
+    lastMiniHeight = height;
+    try {
+      window.dispatchEvent(new CustomEvent("dyor:mini-change", {
+        detail: { visible: visible, height: height }
+      }));
+    } catch (err) { /* ignore */ }
+  }
+
+  function setMiniHeight(px) {
+    var next = px + "px";
+    if (document.documentElement.style.getPropertyValue("--dyor-mini-h") !== next) {
+      document.documentElement.style.setProperty("--dyor-mini-h", next);
+    }
+  }
+
+  /* Desktop (>= 821px) with a game open: the bottom mini-bar costs about 61px of stage height
+     and pushes the bottom of both game menus out of the first view. The Close bar above the
+     game has empty space to the left of Close, so the same mini-bar docks there instead. It
+     stays the only in-game audio control. Mobile keeps the bottom mini-bar. */
+  function miniDockTarget() {
+    if (!arcadeExpanded()) return null;
+    if (!(window.matchMedia && window.matchMedia("(min-width: 821px)").matches)) return null;
+    var bar = document.querySelector(".dyor-arcade-bar");
+    if (!bar || bar.hidden) return null;
+    return bar;
+  }
+
+  function arcadeHost() {
+    return document.querySelector("#dyor-arcade");
+  }
+
+  function arcadeDocTop() {
+    var host = arcadeHost();
+    if (!host) return null;
+    return host.getBoundingClientRect().top + window.scrollY;
+  }
+
+  /* Opening a game scrolls the arcade to the top, then the mini-bar docks and the
+     card's resume hint is removed because the dock becomes the Continue surface.
+     That collapses the card after the scroll, and the panel slides under the sticky
+     header. If our own layout change moved the arcade up in the document and the
+     panel is now under the header, undo that shift. User scrolling does not change
+     the document position, so it is left alone. */
+  function keepArcadeBelowHeader(beforeDocTop) {
+    if (beforeDocTop == null || !arcadeExpanded()) return;
+    var host = arcadeHost();
+    if (!host) return;
+    var afterDocTop = host.getBoundingClientRect().top + window.scrollY;
+    var shift = afterDocTop - beforeDocTop;
+    if (!(shift < -1)) return;
+    var header = document.querySelector("header");
+    var headerBottom = header ? header.getBoundingClientRect().bottom : 0;
+    var top = host.getBoundingClientRect().top;
+    if (top < headerBottom + 8 - 1) window.scrollBy(0, shift);
+  }
+
+  function syncMiniDock() {
+    if (!mini || !mini.isConnected) return false;
+    var bar = miniDockTarget();
+    if (bar) {
+      if (mini.parentNode !== bar) bar.insertBefore(mini, bar.firstChild);
+      mini.classList.add("dyor-mini-docked");
+      /* classList.add rewrites the class attribute even when the class is already
+         present, and the body class observer calls updateMini again, so only add
+         it when it is missing. */
+      if (!document.body.classList.contains("dyor-mini-docked")) document.body.classList.add("dyor-mini-docked");
+      return true;
+    }
+    if (mini.parentNode !== document.body) document.body.appendChild(mini);
+    mini.classList.remove("dyor-mini-docked");
+    if (document.body.classList.contains("dyor-mini-docked")) document.body.classList.remove("dyor-mini-docked");
+    return false;
+  }
+
+  function miniReserveHeight() {
+    if (!mini || mini.hidden || !mini.isConnected) return 0;
+    if (mini.classList.contains("dyor-mini-docked")) return 0;
+    return Math.ceil(mini.getBoundingClientRect().height);
   }
 
   function detachMini() {
     if (document.body.classList.contains("dyor-mini-visible")) {
       document.body.classList.remove("dyor-mini-visible");
     }
-    setMiniHeight("0px");
-    if (!mini) return;
-    mini.hidden = true;
-    mini.setAttribute("inert", "");
-    mini.setAttribute("aria-hidden", "true");
-    if (mini.parentNode) mini.parentNode.removeChild(mini);
+    if (document.body.classList.contains("dyor-mini-docked")) document.body.classList.remove("dyor-mini-docked");
+    if (mini) mini.classList.remove("dyor-mini-docked");
+    setMiniHeight(0);
+    if (mini) {
+      mini.hidden = true;
+      mini.setAttribute("inert", "");
+      mini.setAttribute("aria-hidden", "true");
+      if (mini.parentNode) mini.parentNode.removeChild(mini);
+    }
+    notifyMiniChange(false, 0);
   }
 
   function mountMini() {
@@ -738,7 +1376,24 @@
     if (!mini.isConnected) document.body.appendChild(mini);
     if (mini.getAttribute("data-bound") !== "1") {
       mini.setAttribute("data-bound", "1");
-      mini.addEventListener("click", onRootClick);
+      mini.addEventListener("click", onMiniClick);
+      mini.addEventListener("pointerdown", function (e) {
+        e.stopPropagation();
+        /* While a game is open, a pointer tap on the mini-bar must not pull focus out of the
+           game iframe: both games pause themselves when their window loses focus. Cancelling
+           the pointerdown keeps focus where it is; the click still fires and toggles audio.
+           Keyboard focus (Tab) is unaffected. */
+        if (arcadeExpanded() && e.cancelable && e.button === 0) e.preventDefault();
+      });
+    }
+    if (!miniResizeObserver && typeof ResizeObserver === "function") {
+      miniResizeObserver = new ResizeObserver(function () {
+        if (!mini || mini.hidden || !mini.isConnected) return;
+        var h = miniReserveHeight();
+        setMiniHeight(h);
+        notifyMiniChange(true, h);
+      });
+      miniResizeObserver.observe(mini);
     }
     mini.hidden = false;
     mini.removeAttribute("inert");
@@ -746,17 +1401,27 @@
   }
 
   function updateMini() {
-    var show = started && !heroVisible;
+    var beforeDocTop = arcadeDocTop();
+    updateMiniInner();
+    keepArcadeBelowHeader(beforeDocTop);
+  }
+
+  function updateMiniInner() {
+    var listenerActive = started || resumeNeeded;
+    var show = (arcadeExpanded() && listenerActive) || cardLocked() || (listenerActive && !heroVisible);
     if (!show) {
       detachMini();
       return;
     }
     mountMini();
+    syncMiniDock();
     if (!document.body.classList.contains("dyor-mini-visible")) {
       document.body.classList.add("dyor-mini-visible");
     }
-    setMiniHeight(Math.ceil(mini.getBoundingClientRect().height) + "px");
-    renderNowPlaying();
+    renderNowPlaying(true);
+    var h = miniReserveHeight();
+    setMiniHeight(h);
+    notifyMiniChange(true, h);
   }
 
   function observeHero() {
@@ -777,28 +1442,80 @@
     io.observe(root);
   }
 
+  function observeDockResize() {
+    var mq = window.matchMedia ? window.matchMedia("(min-width: 821px)") : null;
+    var onChange = function () { updateMini(); };
+    if (mq && mq.addEventListener) mq.addEventListener("change", onChange);
+    else if (mq && mq.addListener) mq.addListener(onChange);
+  }
+
   function observeArcade() {
     var observer = new MutationObserver(function () { updateMini(); });
     observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
   }
 
   function chooseInitial() {
-    var wanted = findEpisode(paramEpisode());
-    if (wanted) return wanted;
-    return episodes[0] || null;
+    var wanted = findEpisode(paramEpisode(), false);
+    if (wanted) return { ep: wanted, autoResume: false, startAt: null };
+
+    if (!handoffConsumed) {
+      var handoff = readHandoff();
+      if (handoff) {
+        var age = Date.now() - (handoff.updatedAt || 0);
+        var freshPlaying = !!handoff.wasPlaying && age >= 0 && age < HANDOFF_MAX_AGE_MS;
+        var handoffEp = findEpisode(handoff.guid, true);
+        if (freshPlaying && handoffEp) {
+          handoffConsumed = true;
+          handoff.wasPlaying = false;
+          try { sessionSet(HANDOFF_KEY, JSON.stringify(handoff)); } catch (err) { /* ignore */ }
+          if (handoff.rate) {
+            for (var r = 0; r < RATES.length; r++) {
+              if (RATES[r] === handoff.rate) rateIndex = r;
+            }
+            applyRate();
+          }
+          return { ep: handoffEp, autoResume: true, startAt: typeof handoff.time === "number" ? handoff.time : null };
+        }
+      }
+    }
+
+    var newest = episodes[0] || null;
+    var sessionGuid = sessionGet(SESSION_LAST_KEY);
+    if (sessionGuid) {
+      var sessionEp = findEpisode(sessionGuid, false);
+      if (sessionEp) return { ep: sessionEp, autoResume: false, startAt: null };
+    }
+    var lastGuid = storageGet(LAST_KEY);
+    if (lastGuid && newest && lastGuid === newest.guid) {
+      return { ep: newest, autoResume: false, startAt: null };
+    }
+
+    return { ep: episodes[0] || null, autoResume: false, startAt: null };
   }
 
   function applyManifest(list, fromNetwork) {
     if (!list || !list.length) return false;
     indexEpisodes(list);
-    if (fromNetwork) writeCache(episodes);
-    if (showLock) indexEpisodes(lockShows(episodes));
+    if (fromNetwork) writeCache(allEpisodes);
     if (!episodes.length) return false;
     var browse = $("[data-browse]");
-    if (browse) browse.textContent = "Browse episodes (" + episodes.length + ") ▾";
+    if (browse) browse.textContent = (drawerOpen ? "Hide episodes (" : "Browse episodes (") + episodes.length + (drawerOpen ? ") ▴" : ") ▾");
     if (drawerOpen) renderDrawer();
-    var next = current && byGuid[current.guid] ? byGuid[current.guid] : chooseInitial();
-    if (next) loadEpisode(next, { play: false });
+    if (current) {
+      var refreshed = allByGuid[current.guid];
+      if (refreshed) {
+        loadEpisode(refreshed, { refreshOnly: true });
+        return true;
+      }
+    }
+    var pick = chooseInitial();
+    if (pick && pick.ep) {
+      loadEpisode(pick.ep, {
+        play: pick.autoResume,
+        autoResume: pick.autoResume,
+        startAt: pick.startAt
+      });
+    }
     return true;
   }
 
@@ -822,22 +1539,57 @@
     }).catch(function () {
       clearTimeout(timer);
       if (!episodes.length) {
+        setPlayerState("error");
         setStatus("Episodes could not load. Listen on Spotify.");
       }
     });
   }
 
+  function onMiniClick(e) {
+    e.stopPropagation();
+    onRootClick(e);
+    /* While a game is open, keep keyboard focus free for the game after pointer taps. */
+    if (arcadeExpanded() && e.detail > 0 && document.activeElement && mini && mini.contains(document.activeElement)) {
+      try { document.activeElement.blur(); } catch (err) { /* ignore */ }
+    }
+  }
+
   function onRootClick(e) {
+    var continueBtn = e.target.closest("[data-continue]");
+    if (continueBtn) { play(); return; }
+    var fromMini = !!(mini && mini.contains(e.target));
     var playBtn = e.target.closest("[data-play]");
-    if (playBtn) { toggle(); return; }
+    if (playBtn) {
+      if (!fromMini && cardLocked() && episodes[0]) {
+        /* Inline DYOR Sunday card while a non-Sunday episode is carried in the mini-bar:
+           Play switches to the Sunday episode. */
+        loadEpisode(episodes[0], { play: true });
+        return;
+      }
+      toggle();
+      return;
+    }
     var skipBtn = e.target.closest("[data-skip]");
-    if (skipBtn) { skip(parseInt(skipBtn.getAttribute("data-skip"), 10) || 0); return; }
+    if (skipBtn) {
+      var delta = parseInt(skipBtn.getAttribute("data-skip"), 10) || 0;
+      if (!fromMini && cardLocked() && episodes[0]) {
+        switchCardToSunday(delta);
+        return;
+      }
+      skip(delta);
+      return;
+    }
     if (e.target.closest("[data-rate]")) {
       rateIndex = (rateIndex + 1) % RATES.length;
       applyRate();
       return;
     }
     if (e.target.closest("[data-copy]")) { copyLink(); return; }
+    if (e.target.closest("[data-show-more]")) {
+      shownCount += MOBILE_PAGE;
+      renderDrawer();
+      return;
+    }
     if (e.target.closest("[data-browse]")) { setDrawer(!drawerOpen); return; }
     var filterBtn = e.target.closest("[data-filter]");
     if (filterBtn) { setFilter(filterBtn.getAttribute("data-filter")); return; }
@@ -855,10 +1607,20 @@
       filters.addEventListener("scroll", updateFilterFade, { passive: true });
       window.addEventListener("resize", updateFilterFade);
     }
+    var listMq = window.matchMedia ? window.matchMedia("(max-width: 820px)") : null;
+    if (listMq) {
+      var onListBreakpoint = function () {
+        if (!drawerOpen) return;
+        renderDrawer();
+      };
+      if (listMq.addEventListener) listMq.addEventListener("change", onListBreakpoint);
+      else if (listMq.addListener) listMq.addListener(onListBreakpoint);
+    }
     var search = $("[data-search]");
     if (search) {
       search.addEventListener("input", function () {
         query = search.value || "";
+        shownCount = MOBILE_PAGE;
         renderDrawer();
       });
     }
@@ -871,40 +1633,108 @@
       });
       seek.addEventListener("change", function () {
         seeking = false;
-        seekTo(Number(seek.value) || 0);
+        seekFromCard(Number(seek.value) || 0);
       });
       seek.addEventListener("pointerup", function () {
         seeking = false;
-        seekTo(Number(seek.value) || 0);
+        seekFromCard(Number(seek.value) || 0);
       });
     }
+    audio.addEventListener("loadstart", function () {
+      if (current && audio.getAttribute("src")) {
+        setPlayerState("loading");
+      }
+    });
+    audio.addEventListener("waiting", function () {
+      if (!audio.paused && !switching) {
+        setPlayerState("loading");
+        if (!cardLocked()) setStatus("Loading episode…");
+      }
+    });
+    audio.addEventListener("canplay", function () {
+      if (current && loadedGuid === current.guid && pendingSeek != null) {
+        var dur = currentDuration();
+        if (pendingSeek > 0 && (!dur || pendingSeek < dur - 8)) {
+          try { audio.currentTime = pendingSeek; } catch (err) { /* ignore */ }
+        }
+        if (!resumeNeeded) pendingSeek = null;
+      }
+      if (!audio.paused) setStatus("");
+      updateTimes();
+    });
+    audio.addEventListener("playing", function () {
+      started = true;
+      resumeNeeded = false;
+      setStatus("");
+      updatePlayButtons();
+      updateContinueUI();
+      updateMediaSession();
+      writeHandoff(true);
+      updateMini();
+    });
     audio.addEventListener("play", function () {
       started = true;
+      resumeNeeded = false;
       updatePlayButtons();
+      updateContinueUI();
       updateMediaSession();
+      writeHandoff(true);
       updateMini();
     });
     audio.addEventListener("pause", function () {
+      if (switching) return;
+      /* A pause while Continue is waiting is not the listener choosing to stop.
+         Reloading the media can reset currentTime to 0 and fire pause. Keep the
+         pending resume time, and keep the handoff marked as still waiting. */
+      if (resumeNeeded) {
+        updatePlayButtons();
+        updateMediaSession();
+        savePosition();
+        writeHandoff();
+        updateTimes();
+        updateContinueUI();
+        return;
+      }
       updatePlayButtons();
       updateMediaSession();
       savePosition();
+      writeHandoff(false);
     });
     audio.addEventListener("timeupdate", function () {
+      if (switching || !current || loadedGuid !== current.guid) return;
       updateTimes();
       var now = Date.now();
-      if (now - saveTimer > 4000) {
+      if (now - saveTimer > 3000) {
         saveTimer = now;
         savePosition();
       }
+      if (now - handoffTimer > 1500) {
+        handoffTimer = now;
+        writeHandoff();
+      }
+    });
+    audio.addEventListener("seeked", function () {
+      /* A seek that lands before metadata (or before the resume seek) must not be
+         overwritten when loadedmetadata applies the saved position. */
+      if (!current || switching || pendingSeek == null) return;
+      if (loadedGuid && loadedGuid !== current.guid) return;
+      if (resumeNeeded && (audio.currentTime || 0) < 1 && pendingSeek >= 1) return;
+      pendingSeek = audio.currentTime || 0;
     });
     audio.addEventListener("loadedmetadata", updateTimes);
     audio.addEventListener("durationchange", updateTimes);
     audio.addEventListener("ended", function () {
+      if (current && loadedGuid === current.guid) {
+        savePositionFor(current, currentDuration() || 0, { touchLast: true, allowZero: true });
+      }
       updatePlayButtons();
-      savePosition();
+      writeHandoff(false);
     });
     audio.addEventListener("error", function () {
+      if (switching || !audio.getAttribute("src")) return;
+      setPlayerState("error");
       setStatus("This episode could not play here. Listen on Spotify.");
+      updatePlayButtons();
     });
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape" || !drawerOpen || e.defaultPrevented) return;
@@ -916,17 +1746,50 @@
       if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
       if (e.key === " " || e.key === "k") {
         e.preventDefault();
-        toggle();
+        if (cardLocked() && episodes[0]) loadEpisode(episodes[0], { play: true });
+        else toggle();
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
-        skip(-15);
+        if (cardLocked() && episodes[0]) switchCardToSunday(-15);
+        else skip(-15);
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
-        skip(30);
+        if (cardLocked() && episodes[0]) switchCardToSunday(30);
+        else skip(30);
       }
     });
-    window.addEventListener("pagehide", savePosition);
-    window.addEventListener("beforeunload", savePosition);
+    /* Capture same-origin link clicks so cross-page handoff is saved even before unload. */
+    document.addEventListener("click", function (e) {
+      var link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (!link || link.target === "_blank") return;
+      try {
+        var dest = new URL(link.href, window.location.href);
+        if (dest.origin === window.location.origin && dest.pathname !== window.location.pathname) {
+          savePosition();
+          writeHandoff();
+        }
+      } catch (err) { /* ignore */ }
+    }, true);
+    var onLeave = function () {
+      leftWhilePlaying = !audio.paused && !audio.ended && loadedGuid === (current && current.guid);
+      savePosition();
+      writeHandoff();
+    };
+    window.addEventListener("pagehide", onLeave);
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden") onLeave();
+    });
+    window.addEventListener("pageshow", function (e) {
+      if (!e.persisted) return;
+      /* bfcache restore: the document and audio element come back as they were.
+         Resume only if this page was playing when it was left. */
+      if (leftWhilePlaying && audio.paused && current) {
+        play({ autoResume: true });
+      } else if (!leftWhilePlaying && !audio.paused) {
+        audio.pause();
+      }
+      updateMini();
+    });
   }
 
   function ensureMini() {
@@ -934,6 +1797,7 @@
     mini = document.createElement("div");
     mini.className = "dyor-mini";
     mini.setAttribute("data-dyor-mini", "");
+    mini.setAttribute("data-player-state", "idle");
     mini.hidden = true;
     mini.setAttribute("inert", "");
     mini.setAttribute("aria-hidden", "true");
@@ -947,6 +1811,7 @@
   bind();
   observeHero();
   observeArcade();
+  observeDockResize();
   updateMini();
 
   var cached = readCache();

@@ -24,6 +24,27 @@
     }).observe(root, { childList: true, subtree: true });
   }
 
+  // Beehiiv briefly removes data-bhv-sized while resizing. Remember readiness
+  // on that same iframe so the linked title's styling does not flicker.
+  function rememberTitleReadiness(root) {
+    if (!root.querySelector(":scope > .inbox-signup-title-track > .inbox-signup-title-link")) return;
+    function sync() {
+      var frames = root.querySelectorAll('iframe[data-bhv-sized="true"]');
+      for (var i = 0; i < frames.length; i++) {
+        if (frames[i].getAttribute("data-dyor-title-ready") !== "true") {
+          frames[i].setAttribute("data-dyor-title-ready", "true");
+        }
+      }
+    }
+    sync();
+    new MutationObserver(sync).observe(root, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-bhv-sized"]
+    });
+  }
+
   function injectLoader(root, formId) {
     if (root.getAttribute("data-beehiiv-armed") === "1") return;
     root.setAttribute("data-beehiiv-armed", "1");
@@ -56,6 +77,7 @@
 
   document.querySelectorAll(".inbox-signup-embed").forEach(function (root) {
     arm(root);
+    rememberTitleReadiness(root);
     var section = root.closest(".inbox-signup") || root;
     var loader = root.querySelector("script[src*='subscribe-forms.beehiiv.com/v3/loader.js']");
     var boot = root.querySelector("script[data-beehiiv-lazy]");
