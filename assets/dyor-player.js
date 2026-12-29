@@ -865,7 +865,11 @@
         var title = c && typeof c.title === "string" ? c.title.trim() : "";
         if (!isFinite(start) || start < 0 || !title) continue;
         if (ep.duration && start >= ep.duration) continue;
-        chapters.push({ start: start, title: title });
+        var note = { start: start, title: title };
+        if (Array.isArray(c.keywords)) {
+          note.keywords = c.keywords.filter(function (w) { return typeof w === "string" && w.trim(); }).map(function (w) { return w.trim(); });
+        }
+        chapters.push(note);
       }
       chapters.sort(function (a, b) { return a.start - b.start; });
     }
@@ -1030,6 +1034,7 @@
     ["gta", "grand theft auto"],
     ["wlfi", "world liberty financial", "world liberty"],
     ["sol", "solana"],
+    ["hacking", "hack"],
     ["bayc", "bored ape"],
     ["fed", "federal reserve"]
   ];
@@ -1041,7 +1046,9 @@
     ["memecoin", "meme", "coin"],
     ["opensea", "open", "sea"],
     ["layerzero", "layer", "zero"],
-    ["401k", "401", "k"]
+    ["401k", "401", "k"],
+    ["openai", "open", "ai"],
+    ["chatgpt", "chat", "gpt"]
   ];
 
   function searchTokens(text) {
@@ -1150,7 +1157,7 @@
      word being typed, and only from 3 letters), 0 = no match. */
   /* Three-letter tickers and abbreviations are whole words only. A prefix
      would make "SOL" match "solution" and similar longer words. */
-  var NO_PREFIX = { sol:1, btc:1, eth:1, sec:1, nft:1, nfts:1, gta:1, occ:1, cftc:1, tcg:1, etf:1, etfs:1, fed:1, ai:1, wlfi:1, bayc:1, xrp:1, usd:1, ipo:1, ipos:1 };
+  var NO_PREFIX = { sol:1, btc:1, eth:1, sec:1, nft:1, nfts:1, gta:1, occ:1, cftc:1, tcg:1, etf:1, etfs:1, fed:1, ai:1, gpt:1, space:1, wlfi:1, bayc:1, xrp:1, usd:1, ipo:1, ipos:1 };
 
   function directUnit(unit, words, allowPrefix) {
     var best = 0;
@@ -1212,13 +1219,25 @@
     return false;
   }
 
+  /* Keywords are searchable but never rendered. Keep phrase boundaries between
+     the visible title and each keyword. */
+  function chapterSearchWords(ch) {
+    var words = searchTokens(ch.title);
+    if (ch.keywords && ch.keywords.length) {
+      for (var i = 0; i < ch.keywords.length; i++) {
+        words = words.concat(["|"], searchTokens(ch.keywords[i]));
+      }
+    }
+    return words;
+  }
+
   function episodeFields(ep) {
     var info = showInfo(ep.show);
     var fields = [searchTokens(ep.title), searchTokens(info.name), searchTokens(ep.date)];
     var notes = episodeNotes(ep);
     if (notes) {
       if (notes.summary) fields.push(searchTokens(notes.summary));
-      for (var i = 0; i < notes.chapters.length; i++) fields.push(searchTokens(notes.chapters[i].title));
+      for (var i = 0; i < notes.chapters.length; i++) fields.push(chapterSearchWords(notes.chapters[i]));
     }
     return fields;
   }
@@ -1283,10 +1302,16 @@
     if (notes) {
       for (var c = 0; c < notes.chapters.length; c++) {
         var ch = notes.chapters[c];
-        var cm = matchFields(st.units, [searchTokens(ch.title)], st.allowPrefix);
+        var titleWords = searchTokens(ch.title);
+        var cm = matchFields(st.units, [titleWords], st.allowPrefix);
+        var keywordOnly = false;
+        if (!cm && ch.keywords && ch.keywords.length) {
+          cm = matchFields(st.units, [chapterSearchWords(ch)], st.allowPrefix);
+          keywordOnly = true;
+        }
         if (!cm) continue;
-        var cp = phraseInFields(st.tokens, [searchTokens(ch.title)]);
-        hits.push({ start: ch.start, title: ch.title, rank: (cp ? 0 : 2) + (cm.direct ? 0 : 1) - (cm.quality === 2 ? 0.5 : 0) });
+        var cp = phraseInFields(st.tokens, [titleWords]);
+        hits.push({ start: ch.start, title: ch.title, rank: (cp ? 0 : 2) + (cm.direct ? 0 : 1) - (cm.quality === 2 ? 0.5 : 0) + (keywordOnly ? 3 : 0) });
       }
       hits.sort(function (a, b) { return a.rank - b.rank || a.start - b.start; });
     }
