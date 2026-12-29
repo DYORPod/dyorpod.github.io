@@ -1,6 +1,7 @@
 /* DYOR episode summaries and chapters, keyed by RSS guid.
    Loaded as a same-origin script (the site CSP does not allow fetching JSON).
    Summaries and chapter starts come only from each episode's transcript.
+   Optional chapter keywords are used only by search and are not displayed.
    See chapters/PROCESS.md in the site-upgrades notes for how to add an episode. */
 window.DYOR_EPISODE_CHAPTERS = {
   "e684edab-21fd-4e8e-92d4-019d8aaa7c1f": {
@@ -14,27 +15,48 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 736,
-        "title": "Senate NASA bill, moon base and lunar railway"
+        "title": "Senate NASA bill, moon base and lunar railway",
+        "keywords": [
+          "space"
+        ]
       },
       {
         "start": 1009,
-        "title": "States vs. CFTC on prediction markets"
+        "title": "States vs. CFTC on prediction markets",
+        "keywords": [
+          "regulation"
+        ]
       },
       {
         "start": 1380,
-        "title": "Chainalysis: about $10B stolen in crypto in 2026"
+        "title": "Chainalysis: about $10B stolen in crypto in 2026",
+        "keywords": [
+          "cybersecurity",
+          "hacking"
+        ]
       },
       {
         "start": 1770,
-        "title": "SEC on-chain lending and OCC stablecoin applications"
+        "title": "SEC on-chain lending and OCC stablecoin applications",
+        "keywords": [
+          "regulation"
+        ]
       },
       {
         "start": 2216,
-        "title": "SEC relief for tokenized shares, IRS staking, Chainlink and NYSE data"
+        "title": "SEC relief for tokenized shares, IRS staking, Chainlink and NYSE data",
+        "keywords": [
+          "regulation",
+          "stocks"
+        ]
       },
       {
         "start": 2420,
-        "title": "China-linked vehicles and the Chip Security Act"
+        "title": "China-linked vehicles and the Chip Security Act",
+        "keywords": [
+          "semiconductors",
+          "regulation"
+        ]
       },
       {
         "start": 2843,
@@ -42,27 +64,55 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 3115,
-        "title": "TSMC's Texas campus, Apple and Micron, BP's North Sea sale"
+        "title": "TSMC's Texas campus, Apple and Micron, BP's North Sea sale",
+        "keywords": [
+          "chips",
+          "semiconductors",
+          "energy",
+          "oil"
+        ]
       },
       {
         "start": 3633,
-        "title": "AI-powered hacks on federal agencies and Poland's Orlen"
+        "title": "AI-powered hacks on federal agencies and Poland's Orlen",
+        "keywords": [
+          "cybersecurity",
+          "hacking"
+        ]
       },
       {
         "start": 4116,
-        "title": "Valar Atomics reactor and NRC microreactor licensing"
+        "title": "Valar Atomics nuclear reactor and NRC microreactor licensing",
+        "keywords": [
+          "energy"
+        ]
       },
       {
         "start": 4490,
-        "title": "New AI models: Muse Glimmer, OpenAI, Google, Grok roadmap"
+        "title": "New AI models: Muse Glimmer, OpenAI, Google, Grok roadmap",
+        "keywords": [
+          "Gemini",
+          "GPT"
+        ]
       },
       {
         "start": 5351,
-        "title": "Cyber-defense models, OpenAI's math proof, AI in health and science"
+        "title": "Cyber-defense models, OpenAI's math proof, AI in health and science",
+        "keywords": [
+          "AI",
+          "Gemini",
+          "Google",
+          "Claude",
+          "Anthropic",
+          "cybersecurity"
+        ]
       },
       {
         "start": 6105,
-        "title": "State attorneys general sue to halt high-risk AI training"
+        "title": "State attorneys general sue to halt high-risk AI training",
+        "keywords": [
+          "regulation"
+        ]
       },
       {
         "start": 6585,
@@ -70,11 +120,19 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 7015,
-        "title": "Protect College Sports Act and Saudi-backed takeover of EA"
+        "title": "Protect College Sports Act and Saudi-backed takeover of EA",
+        "keywords": [
+          "gaming",
+          "video games",
+          "Electronic Arts"
+        ]
       },
       {
         "start": 7319,
-        "title": "Pokémon card sales and sign-off"
+        "title": "Pokémon card sales and sign-off",
+        "keywords": [
+          "TCG"
+        ]
       }
     ]
   },
@@ -89,23 +147,44 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 1230,
-        "title": "Fed rate hike, Congress stock-trading ban and weekly markets"
+        "title": "Fed rate hike, Congress stock-trading ban and weekly markets",
+        "keywords": [
+          "stock market"
+        ]
       },
       {
         "start": 1999,
-        "title": "FDIC GENIUS Act rule, SEC broker-dealer proposal, 401(k) alternatives"
+        "title": "FDIC GENIUS Act rule, SEC broker-dealer proposal, 401(k) alternatives",
+        "keywords": [
+          "regulation"
+        ]
       },
       {
         "start": 2620,
-        "title": "UK sandbox for USDC and EURC, Nasdaq tokenized equities"
+        "title": "UK sandbox for USDC and EURC, Nasdaq tokenized equities",
+        "keywords": [
+          "stocks",
+          "regulation"
+        ]
       },
       {
         "start": 3046,
-        "title": "Anthropic joins the Nasdaq-100; pacing the frontier vs. new models"
+        "title": "Anthropic joins the Nasdaq-100; pacing the frontier vs. new models",
+        "keywords": [
+          "AI",
+          "stocks",
+          "GPT",
+          "Gemini",
+          "Google"
+        ]
       },
       {
         "start": 3385,
-        "title": "NSPM-9 on frontier AI and Maryland's cyber emergency"
+        "title": "NSPM-9 on frontier AI and Maryland's cyber emergency",
+        "keywords": [
+          "cybersecurity",
+          "regulation"
+        ]
       },
       {
         "start": 3835,
@@ -113,7 +192,11 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 5418,
-        "title": "GPT-6.3, an aurora translation fix, and new math papers"
+        "title": "GPT-6.3, an aurora translation fix, and new math papers",
+        "keywords": [
+          "AI",
+          "OpenAI"
+        ]
       },
       {
         "start": 5615,
@@ -121,7 +204,10 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 6175,
-        "title": "Nscale slows a West Virginia data center; Google and Amazon power deals"
+        "title": "Nscale slows a West Virginia data center; Google and Amazon power deals",
+        "keywords": [
+          "energy"
+        ]
       },
       {
         "start": 6722,
@@ -144,11 +230,18 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 730,
-        "title": "Jobs numbers and CFTC event-contract rules"
+        "title": "Jobs numbers and CFTC event-contract rules",
+        "keywords": [
+          "prediction markets",
+          "regulation"
+        ]
       },
       {
         "start": 1105,
-        "title": "Kraken's conditional national trust charter"
+        "title": "Kraken's conditional national trust charter",
+        "keywords": [
+          "regulation"
+        ]
       },
       {
         "start": 1545,
@@ -156,15 +249,25 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 1921,
-        "title": "Nvidia, Jensen Huang's hearings and chip exports"
+        "title": "Nvidia, Jensen Huang's hearings and chip exports",
+        "keywords": [
+          "semiconductors"
+        ]
       },
       {
         "start": 2805,
-        "title": "Nasdaq 23/5 trading goes live"
+        "title": "Nasdaq 23/5 trading goes live",
+        "keywords": [
+          "stocks",
+          "stock market"
+        ]
       },
       {
         "start": 3098,
-        "title": "Amazon's Ergo open-weight model"
+        "title": "Amazon's Ergo open-weight model",
+        "keywords": [
+          "AI"
+        ]
       },
       {
         "start": 3555,
@@ -172,7 +275,10 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 4875,
-        "title": "New models: Juice One, MiniMax M4, Qwen 4"
+        "title": "New models: Juice One, MiniMax M4, Qwen 4",
+        "keywords": [
+          "AI"
+        ]
       },
       {
         "start": 5265,
@@ -180,11 +286,18 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 5496,
-        "title": "Record Pokémon card sale and Coinbase and OpenSea pack ripping"
+        "title": "Record Pokémon card sale and Coinbase and OpenSea pack ripping",
+        "keywords": [
+          "TCG"
+        ]
       },
       {
         "start": 6109,
-        "title": "NFTs, Normies and sign-off"
+        "title": "NFT contract exploits and Normies NFTs, then sign-off",
+        "keywords": [
+          "cybersecurity",
+          "hacking"
+        ]
       }
     ]
   },
@@ -219,7 +332,10 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 3465,
-        "title": "New models and sign-off"
+        "title": "New models and sign-off",
+        "keywords": [
+          "AI"
+        ]
       }
     ]
   },
@@ -234,7 +350,10 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 800,
-        "title": "Senate bill on data-center grid costs and energy supply"
+        "title": "Senate bill on data-center grid costs and energy supply",
+        "keywords": [
+          "regulation"
+        ]
       },
       {
         "start": 1778,
@@ -242,31 +361,65 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 2125,
-        "title": "New AI models compared"
+        "title": "AI models compared: Claude, GPT, Gemini and Grok",
+        "keywords": [
+          "OpenAI",
+          "Anthropic",
+          "Google",
+          "SpaceX",
+          "Grok 4.7",
+          "Grok 5",
+          "Fable 5.2",
+          "Astra",
+          "GPT 6.2",
+          "Gemini 4"
+        ]
       },
       {
         "start": 2902,
-        "title": "Small local models such as Inkling 2 Mini"
+        "title": "Small local models such as Inkling 2 Mini",
+        "keywords": [
+          "AI"
+        ]
       },
       {
         "start": 3440,
-        "title": "Nvidia and Hugging Face, chip export licenses and AMD"
+        "title": "Nvidia and Hugging Face, chip export licenses and AMD",
+        "keywords": [
+          "semiconductors"
+        ]
       },
       {
         "start": 4140,
-        "title": "Grand Theft Auto VI release"
+        "title": "Grand Theft Auto VI (GTA 6) release",
+        "keywords": [
+          "gaming",
+          "video games"
+        ]
       },
       {
         "start": 4288,
-        "title": "Market selloff and correction talk"
+        "title": "Market selloff and correction talk",
+        "keywords": [
+          "stocks",
+          "stock market"
+        ]
       },
       {
         "start": 5045,
-        "title": "Payoneer and MoonPay trust-bank approvals"
+        "title": "Payoneer and MoonPay trust-bank approvals",
+        "keywords": [
+          "regulation",
+          "stablecoin"
+        ]
       },
       {
         "start": 5745,
-        "title": "Hyperliquid rules and states vs. Kalshi"
+        "title": "Hyperliquid rules and states vs. Kalshi",
+        "keywords": [
+          "prediction markets",
+          "regulation"
+        ]
       },
       {
         "start": 6080,
@@ -274,7 +427,13 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 6560,
-        "title": "AI stories, SpaceX shares, Coinbase's ChatGPT plugin, Riemann claims"
+        "title": "Anthropic IPO, Tesla FSD 15, Coinbase's ChatGPT plugin and Riemann claims",
+        "keywords": [
+          "AI",
+          "stocks",
+          "stock market",
+          "OpenAI"
+        ]
       },
       {
         "start": 7447,
@@ -293,7 +452,11 @@ window.DYOR_EPISODE_CHAPTERS = {
     "chapters": [
       {
         "start": 0,
-        "title": "Intro and the Anthropic IPO"
+        "title": "Intro and the Anthropic IPO",
+        "keywords": [
+          "stocks",
+          "stock market"
+        ]
       },
       {
         "start": 190,
@@ -301,19 +464,36 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 516,
-        "title": "History of US chip export controls on China"
+        "title": "History of US chip export controls on China",
+        "keywords": [
+          "semiconductors",
+          "Nvidia",
+          "regulation"
+        ]
       },
       {
         "start": 1033,
-        "title": "MegaSpeed and the alleged chip diversion"
+        "title": "MegaSpeed and the alleged chip diversion",
+        "keywords": [
+          "semiconductors",
+          "Nvidia"
+        ]
       },
       {
         "start": 1516,
-        "title": "Commerce probe, Jensen Huang's exit and shareholder suits"
+        "title": "Commerce probe, Jensen Huang's exit and shareholder suits",
+        "keywords": [
+          "Nvidia",
+          "semiconductors"
+        ]
       },
       {
         "start": 2275,
-        "title": "Following the chip money and Alibaba rentals"
+        "title": "Following the chip money and Alibaba rentals",
+        "keywords": [
+          "semiconductors",
+          "Nvidia"
+        ]
       },
       {
         "start": 2550,
@@ -321,7 +501,11 @@ window.DYOR_EPISODE_CHAPTERS = {
       },
       {
         "start": 3277,
-        "title": "Where Nvidia goes next, AMD allegations and sign-off"
+        "title": "Where Nvidia goes next, AMD allegations and sign-off",
+        "keywords": [
+          "chips",
+          "semiconductors"
+        ]
       }
     ]
   }

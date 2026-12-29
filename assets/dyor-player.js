@@ -285,7 +285,8 @@
         pubTime: pubTime,
         duration: durationSeconds(ep.duration || ep.durationLabel),
         durationLabel: ep.durationLabel || "",
-        audio: ep.audio
+        audio: ep.audio,
+        description: searchableDescription(ep.description)
       });
     }
     out.sort(function (a, b) {
@@ -357,7 +358,8 @@
         pub: pub,
         duration: durationSeconds(durRaw),
         durationLabel: durRaw,
-        audio: src
+        audio: src,
+        description: text(item, "description") || text(item, "summary")
       });
     }
     return list;
@@ -863,7 +865,11 @@
         var title = c && typeof c.title === "string" ? c.title.trim() : "";
         if (!isFinite(start) || start < 0 || !title) continue;
         if (ep.duration && start >= ep.duration) continue;
-        chapters.push({ start: start, title: title });
+        var note = { start: start, title: title };
+        if (Array.isArray(c.keywords)) {
+          note.keywords = c.keywords.filter(function (w) { return typeof w === "string" && w.trim(); }).map(function (w) { return w.trim(); });
+        }
+        chapters.push(note);
       }
       chapters.sort(function (a, b) { return a.start - b.start; });
     }
@@ -986,6 +992,333 @@
     if (wasPaused || resumeNeeded) play();
   }
 
+  /* Search improvements (preview, Dec 29, 2026): whole-word matching with a
+     prefix allowed for the word being typed, plurals, any-word order, a small
+     list of equivalent terms, and the episode-specific feed descriptions of
+     older episodes. No transcripts. */
+  var expandedMatches = {};
+
+  /* Show-level descriptions repeated across episodes say nothing about one
+     episode, so they are not searched. */
+  var GENERIC_DESCRIPTIONS = [
+    /^dyor sunday is the flagship/,
+    /^live every sunday/,
+    /^each week the dyor team/,
+    /^dyor watts next is where/,
+    /^dive deep into the charts/
+  ];
+
+  function searchableDescription(raw) {
+    /* Feed descriptions arrive as escaped HTML, so decode entities and drop tags. */
+    var d = String(raw || "");
+    if (d.indexOf("&") !== -1 || d.indexOf("<") !== -1) {
+      var box = document.createElement("textarea");
+      box.innerHTML = d;
+      d = box.value;
+    }
+    d = d.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    if (!d) return "";
+    var f = foldSearch(d);
+    for (var i = 0; i < GENERIC_DESCRIPTIONS.length; i++) {
+      if (GENERIC_DESCRIPTIONS[i].test(f)) return "";
+    }
+    return d;
+  }
+
+  var EQUIVALENTS = [
+    ["btc", "bitcoin"],
+    ["eth", "ethereum"],
+    ["crypto", "cryptocurrency"],
+    ["tcg", "trading card"],
+    ["ai", "artificial intelligence"],
+    ["gta", "grand theft auto"],
+    ["wlfi", "world liberty financial", "world liberty"],
+    ["sol", "solana"],
+    ["hacking", "hack"],
+    ["bayc", "bored ape"],
+    ["fed", "federal reserve"]
+  ];
+
+  /* Same name written as one word or two. Whole words only, so this does not
+     turn "AI" into a match inside another word. */
+  var COMPOUNDS = [
+    ["stablecoin", "stable", "coin"],
+    ["memecoin", "meme", "coin"],
+    ["opensea", "open", "sea"],
+    ["layerzero", "layer", "zero"],
+    ["401k", "401", "k"],
+    ["openai", "open", "ai"],
+    ["chatgpt", "chat", "gpt"]
+  ];
+
+  function searchTokens(text) {
+    var t = foldSearch(text).replace(/[^a-z0-9]+/g, " ").trim();
+    return t ? t.split(" ") : [];
+  }
+
+  function singular(w) {
+    if (w.length > 4 && /ies$/.test(w)) return w.slice(0, -3) + "y";
+    if (w.length > 3 && /[^s]s$/.test(w)) return w.slice(0, -1);
+    return w;
+  }
+
+  function sameWord(a, b) {
+    return a === b || singular(a) === singular(b);
+  }
+
+  function queryUnits(qTokens) {
+    var joined = " " + qTokens.join(" ") + " ";
+    var consumed = {};
+    var units = [];
+    var g, k, phrase, at, parts, j, alts;
+    for (g = 0; g < EQUIVALENTS.length; g++) {
+      for (k = 0; k < EQUIVALENTS[g].length; k++) {
+        phrase = EQUIVALENTS[g][k];
+        if (phrase.indexOf(" ") === -1) continue;
+        parts = phrase.split(" ");
+        var needle = " " + parts.map(singular).join(" ") + " ";
+        var hay = " " + qTokens.map(singular).join(" ") + " ";
+        at = hay.indexOf(needle);
+        if (at === -1) continue;
+        var before = hay.slice(0, at).trim();
+        var idx = before ? before.split(" ").length : 0;
+        var free = true;
+        for (j = 0; j < parts.length; j++) if (consumed[idx + j]) free = false;
+        if (!free) continue;
+        for (j = 0; j < parts.length; j++) consumed[idx + j] = true;
+        alts = [];
+        for (j = 0; j < EQUIVALENTS[g].length; j++) if (j !== k) alts.push(EQUIVALENTS[g][j].split(" "));
+        units.push({ words: parts, alts: alts, at: idx });
+      }
+    }
+    for (var i = 0; i < qTokens.length; i++) {
+      if (consumed[i]) continue;
+      alts = [];
+      for (g = 0; g < EQUIVALENTS.length; g++) {
+        var hit = -1;
+        for (k = 0; k < EQUIVALENTS[g].length; k++) {
+          if (EQUIVALENTS[g][k].indexOf(" ") === -1 && sameWord(EQUIVALENTS[g][k], qTokens[i])) hit = k;
+        }
+        if (hit !== -1) {
+          for (k = 0; k < EQUIVALENTS[g].length; k++) if (k !== hit) alts.push(EQUIVALENTS[g][k].split(" "));
+        }
+      }
+      units.push({ words: [qTokens[i]], alts: alts, at: i, last: i === qTokens.length - 1 });
+    }
+    units.sort(function (a, b) { return a.at - b.at; });
+    return mergeCompounds(units);
+  }
+
+  function mergeCompounds(units) {
+    var out = [];
+    var i, c, u, next, split, consumedNext;
+    for (i = 0; i < units.length; i++) {
+      u = units[i];
+      next = units[i + 1];
+      consumedNext = false;
+      var merged = null;
+      if (u.words.length === 1 && next && next.words.length === 1) {
+        for (c = 0; c < COMPOUNDS.length; c++) {
+          split = COMPOUNDS[c];
+          if (sameWord(u.words[0], split[1]) && sameWord(next.words[0], split[2])) {
+            merged = { words: [split[0]], alts: [[split[1], split[2]]].concat(u.alts, next.alts), at: u.at, last: !!next.last };
+            consumedNext = true;
+            break;
+          }
+        }
+      }
+      if (!merged && u.words.length === 1) {
+        for (c = 0; c < COMPOUNDS.length; c++) {
+          split = COMPOUNDS[c];
+          if (sameWord(u.words[0], split[0])) {
+            merged = { words: [split[0]], alts: [[split[1], split[2]]].concat(u.alts), at: u.at, last: !!u.last };
+            break;
+          }
+        }
+      }
+      out.push(merged || u);
+      if (consumedNext) i++;
+    }
+    return out;
+  }
+
+  function altInField(alt, words) {
+    for (var i = 0; i + alt.length <= words.length; i++) {
+      var ok = true;
+      for (var j = 0; j < alt.length; j++) {
+        if (!sameWord(alt[j], words[i + j])) { ok = false; break; }
+      }
+      if (ok) return true;
+    }
+    return false;
+  }
+
+  /* 2 = the word itself (or its plural), 1 = prefix of a word (only for the
+     word being typed, and only from 3 letters), 0 = no match. */
+  /* Three-letter tickers and abbreviations are whole words only. A prefix
+     would make "SOL" match "solution" and similar longer words. */
+  var NO_PREFIX = { sol:1, btc:1, eth:1, sec:1, nft:1, nfts:1, gta:1, occ:1, cftc:1, tcg:1, etf:1, etfs:1, fed:1, ai:1, gpt:1, space:1, wlfi:1, bayc:1, xrp:1, usd:1, ipo:1, ipos:1 };
+
+  function directUnit(unit, words, allowPrefix) {
+    var best = 0;
+    for (var w = 0; w < unit.words.length; w++) {
+      var q = unit.words[w];
+      var prefixOk = allowPrefix && !NO_PREFIX[q];
+      var found = 0;
+      for (var i = 0; i < words.length; i++) {
+        if (sameWord(q, words[i])) { found = 2; break; }
+        if (prefixOk && unit.last && unit.words.length === 1 && q.length >= 3 && words[i].indexOf(q) === 0) found = Math.max(found, 1);
+      }
+      if (!found) return 0;
+      best = w === 0 ? found : Math.min(best, found);
+    }
+    return best;
+  }
+
+  function unitMatch(unit, words, allowPrefix) {
+    var d = directUnit(unit, words, allowPrefix);
+    if (d) return { direct: true, quality: d };
+    for (var a = 0; a < unit.alts.length; a++) {
+      if (altInField(unit.alts[a], words)) return { direct: false, quality: 2 };
+    }
+    return null;
+  }
+
+  function matchFields(units, fields, allowPrefix) {
+    var allDirect = true;
+    var quality = 2;
+    var sameField = false;
+    for (var u = 0; u < units.length; u++) {
+      var found = null;
+      for (var f = 0; f < fields.length; f++) {
+        var m = unitMatch(units[u], fields[f], allowPrefix);
+        if (m && (!found || (m.direct && !found.direct) || (m.direct === found.direct && m.quality > found.quality))) found = m;
+      }
+      if (!found) return null;
+      if (!found.direct) allDirect = false;
+      quality = Math.min(quality, found.quality);
+    }
+    if (units.length > 1) {
+      for (var g = 0; g < fields.length; g++) {
+        var every = true;
+        for (var v = 0; v < units.length; v++) if (!unitMatch(units[v], fields[g], allowPrefix)) { every = false; break; }
+        if (every) { sameField = true; break; }
+      }
+    } else {
+      sameField = true;
+    }
+    return { direct: allDirect, quality: quality, sameField: sameField };
+  }
+
+  function phraseInFields(qTokens, fields) {
+    if (qTokens.length < 2) return false;
+    var needle = qTokens.map(singular).join(" ");
+    for (var f = 0; f < fields.length; f++) {
+      if ((" " + fields[f].map(singular).join(" ") + " ").indexOf(" " + needle + " ") !== -1) return true;
+    }
+    return false;
+  }
+
+  /* Keywords are searchable but never rendered. Keep phrase boundaries between
+     the visible title and each keyword. */
+  function chapterSearchWords(ch) {
+    var words = searchTokens(ch.title);
+    if (ch.keywords && ch.keywords.length) {
+      for (var i = 0; i < ch.keywords.length; i++) {
+        words = words.concat(["|"], searchTokens(ch.keywords[i]));
+      }
+    }
+    return words;
+  }
+
+  function episodeFields(ep) {
+    var info = showInfo(ep.show);
+    var fields = [searchTokens(ep.title), searchTokens(info.name), searchTokens(ep.date)];
+    var notes = episodeNotes(ep);
+    if (notes) {
+      if (notes.summary) fields.push(searchTokens(notes.summary));
+      for (var i = 0; i < notes.chapters.length; i++) fields.push(chapterSearchWords(notes.chapters[i]));
+    }
+    return fields;
+  }
+
+  function normalizeQueryTokens(qTokens) {
+    var out = [];
+    var i, m, t;
+    for (i = 0; i < qTokens.length; i++) {
+      t = qTokens[i] === "episode" || qTokens[i] === "episodes" ? "ep" : qTokens[i];
+      m = /^ep(\d+)$/.exec(t);
+      if (m) { out.push("ep", m[1]); }
+      else out.push(t);
+    }
+    return out;
+  }
+
+  function episodeLookupNumber(qTokens) {
+    for (var i = 0; i < qTokens.length - 1; i++) {
+      if (qTokens[i] === "ep" && /^\d+$/.test(qTokens[i + 1])) return String(Number(qTokens[i + 1]));
+    }
+    return "";
+  }
+
+  function titleEpisodeNumber(title) {
+    var m = String(title || "").match(/\bEp\.?\s*(\d+)\b/i);
+    return m ? String(Number(m[1])) : "";
+  }
+
+  function searchState() {
+    var allowPrefix = !/\s$/.test(query);
+    var qTokens = normalizeQueryTokens(searchTokens(query));
+    if (!qTokens.length) return null;
+    var episodeNumber = episodeLookupNumber(qTokens);
+    var units = queryUnits(qTokens);
+    if (episodeNumber) {
+      /* The number in "ep 24" is the episode number, not a date such as Dec 24. */
+      units = units.filter(function (u) {
+        return !(u.words.length === 1 && String(Number(u.words[0])) === episodeNumber && /^\d+$/.test(u.words[0]));
+      });
+    }
+    return { tokens: qTokens, units: units, allowPrefix: allowPrefix, episodeNumber: episodeNumber };
+  }
+
+  /* Returns { tier, hits } or null. tier: 0 direct, 1 equivalent term, 2 description. */
+  function episodeSearchMatch(ep, st) {
+    if (st.episodeNumber && titleEpisodeNumber(ep.title) !== st.episodeNumber) return null;
+    var primary = episodeFields(ep);
+    var m = matchFields(st.units, primary, st.allowPrefix);
+    var tier;
+    if (m) {
+      tier = m.direct ? 0 : 1;
+    } else if (ep.description) {
+      m = matchFields(st.units, primary.concat([searchTokens(ep.description)]), st.allowPrefix);
+      if (!m) return null;
+      tier = 2;
+    } else {
+      return null;
+    }
+    var phrase = phraseInFields(st.tokens, primary);
+    var hits = [];
+    var notes = episodeNotes(ep);
+    if (notes) {
+      for (var c = 0; c < notes.chapters.length; c++) {
+        var ch = notes.chapters[c];
+        var titleWords = searchTokens(ch.title);
+        var cm = matchFields(st.units, [titleWords], st.allowPrefix);
+        var keywordOnly = false;
+        if (!cm && ch.keywords && ch.keywords.length) {
+          cm = matchFields(st.units, [chapterSearchWords(ch)], st.allowPrefix);
+          keywordOnly = true;
+        }
+        if (!cm) continue;
+        var cp = phraseInFields(st.tokens, [titleWords]);
+        hits.push({ start: ch.start, title: ch.title, rank: (cp ? 0 : 2) + (cm.direct ? 0 : 1) - (cm.quality === 2 ? 0.5 : 0) + (keywordOnly ? 3 : 0) });
+      }
+      hits.sort(function (a, b) { return a.rank - b.rank || a.start - b.start; });
+    }
+    var sub = phrase ? 0 : (m.sameField ? 1 : 2);
+    return { tier: tier, sub: sub, hits: hits };
+  }
+
   function foldSearch(text) {
     var t = String(text || "").toLowerCase();
     return typeof t.normalize === "function" ? t.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : t;
@@ -997,14 +1330,24 @@
     return " " + notes.summary + " " + notes.chapters.map(function (c) { return c.title; }).join(" ");
   }
 
+  var searchMatches = {};
+
   function filteredEpisodes() {
-    var q = foldSearch(query);
-    return episodes.filter(function (ep) {
-      if (filter !== "all" && ep.show !== filter) return false;
-      if (!q) return true;
-      var info = showInfo(ep.show);
-      return foldSearch(ep.title + " " + info.name + " " + ep.date + notesSearchText(ep)).indexOf(q) !== -1;
+    var st = searchState();
+    searchMatches = {};
+    var base = episodes.filter(function (ep) {
+      return filter === "all" || ep.show === filter;
     });
+    if (!st) return base;
+    var scored = [];
+    for (var i = 0; i < base.length; i++) {
+      var m = episodeSearchMatch(base[i], st);
+      if (!m) continue;
+      searchMatches[base[i].guid] = m;
+      scored.push({ ep: base[i], m: m, i: i });
+    }
+    scored.sort(function (a, b) { return a.m.tier - b.m.tier || a.m.sub - b.m.sub || a.i - b.i; });
+    return scored.map(function (x) { return x.ep; });
   }
 
   function renderDrawer() {
@@ -1012,10 +1355,17 @@
     if (!list) return;
     var rows = filteredEpisodes();
     list.textContent = "";
+    var searching = !!searchState();
+    list.setAttribute("role", searching ? "list" : "listbox");
     if (!rows.length) {
       var empty = document.createElement("p");
       empty.className = "dyor-empty";
-      empty.textContent = "No episodes match that filter.";
+      if (searching) {
+        empty.textContent = "No episodes match. Try a shorter or different word, such as energy, Bitcoin or crypto.";
+        if (filter !== "all") empty.textContent += " This search only covers " + showInfo(filter).name + ".";
+      } else {
+        empty.textContent = "No episodes match that filter.";
+      }
       list.appendChild(empty);
       syncShowMore(0, 0);
       return;
@@ -1029,7 +1379,8 @@
       btn.type = "button";
       btn.className = "dyor-ep";
       btn.setAttribute("data-episode", ep.guid);
-      btn.setAttribute("role", "option");
+      if (searching) btn.removeAttribute("role");
+      else btn.setAttribute("role", "option");
       var img = document.createElement("img");
       img.src = info.art;
       img.alt = "";
@@ -1056,22 +1407,50 @@
         rowSummary.textContent = rowNotes.summary;
         body.appendChild(rowSummary);
       }
-      var searchQ = foldSearch(query);
-      if (rowNotes && rowNotes.chapters.length && searchQ) {
-        var hit = null;
-        for (var h = 0; h < rowNotes.chapters.length; h++) {
-          if (foldSearch(rowNotes.chapters[h].title).indexOf(searchQ) !== -1) { hit = rowNotes.chapters[h]; break; }
-        }
-        if (hit) {
-          var hitEl = document.createElement("span");
-          hitEl.className = "dyor-ep-chapter-hit";
-          hitEl.textContent = "Chapter: " + hit.title + " · " + formatTime(hit.start);
-          body.appendChild(hitEl);
-        }
-      }
       btn.appendChild(img);
       btn.appendChild(body);
-      list.appendChild(btn);
+      var match = searching ? searchMatches[ep.guid] : null;
+      if (match && match.hits.length) {
+        /* Chapter buttons sit beside the episode button, never inside it. */
+        var group = document.createElement("div");
+        group.className = "dyor-ep-group";
+        group.setAttribute("role", "listitem");
+        var hitsBox = document.createElement("div");
+        hitsBox.className = "dyor-ep-hits";
+        var expanded = !!expandedMatches[ep.guid];
+        var shownHits = expanded ? match.hits.length : Math.min(2, match.hits.length);
+        for (var h = 0; h < shownHits; h++) {
+          var hit = match.hits[h];
+          var hitBtn = document.createElement("button");
+          hitBtn.type = "button";
+          hitBtn.className = "dyor-ep-chapter-hit";
+          hitBtn.setAttribute("data-search-chapter", String(hit.start));
+          hitBtn.setAttribute("data-search-episode", ep.guid);
+          hitBtn.setAttribute("aria-label", "Play chapter at " + formatTime(hit.start) + ": " + hit.title + ", " + displayTitle(ep.title));
+          hitBtn.textContent = "Play chapter at " + formatTime(hit.start) + ": " + hit.title;
+          hitsBox.appendChild(hitBtn);
+        }
+        if (match.hits.length > 2) {
+          var moreBtn = document.createElement("button");
+          moreBtn.type = "button";
+          moreBtn.className = "dyor-ep-more-hits";
+          moreBtn.setAttribute("data-more-matches", ep.guid);
+          moreBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
+          moreBtn.textContent = expanded ? "Show fewer matches" : "Show more matches (" + (match.hits.length - 2) + ")";
+          hitsBox.appendChild(moreBtn);
+        }
+        group.appendChild(btn);
+        group.appendChild(hitsBox);
+        list.appendChild(group);
+      } else if (searching) {
+        var plain = document.createElement("div");
+        plain.className = "dyor-ep-group dyor-ep-group-plain";
+        plain.setAttribute("role", "listitem");
+        plain.appendChild(btn);
+        list.appendChild(plain);
+      } else {
+        list.appendChild(btn);
+      }
     }
     syncShowMore(limit, rows.length);
     markActiveEpisode();
@@ -1807,11 +2186,39 @@
     if (e.target.closest("[data-browse]")) { setDrawer(!drawerOpen); return; }
     var filterBtn = e.target.closest("[data-filter]");
     if (filterBtn) { setFilter(filterBtn.getAttribute("data-filter")); return; }
+    var moreMatches = e.target.closest("[data-more-matches]");
+    if (moreMatches) {
+      var mg = moreMatches.getAttribute("data-more-matches");
+      expandedMatches[mg] = !expandedMatches[mg];
+      renderDrawer();
+      var again = root.querySelector('[data-more-matches="' + mg + '"]');
+      if (again) again.focus();
+      return;
+    }
+    var searchChapter = e.target.closest("[data-search-chapter]");
+    if (searchChapter) {
+      playSearchChapter(byGuid[searchChapter.getAttribute("data-search-episode")], parseFloat(searchChapter.getAttribute("data-search-chapter")) || 0);
+      return;
+    }
     var epBtn = e.target.closest("[data-episode]");
     if (epBtn) {
       var ep = byGuid[epBtn.getAttribute("data-episode")];
       if (ep) loadEpisode(ep, { play: true });
     }
+  }
+
+  /* A chapter chosen from search results starts that episode at the chapter,
+     even over a saved position. The episode button keeps resuming as before. */
+  function playSearchChapter(ep, start) {
+    if (!ep) return;
+    start = Math.max(0, Number(start) || 0);
+    if (cardLocked() || !current || current.guid !== ep.guid) {
+      loadEpisode(ep, { play: true, startAt: start, userChoice: true });
+      return;
+    }
+    var wasPaused = audio.paused;
+    seekTo(start);
+    if (wasPaused || resumeNeeded) play();
   }
 
   function bind() {
@@ -1835,6 +2242,7 @@
       search.addEventListener("input", function () {
         query = search.value || "";
         shownCount = MOBILE_PAGE;
+        expandedMatches = {};
         renderDrawer();
       });
     }
