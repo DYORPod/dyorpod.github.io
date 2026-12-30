@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { registerHooks } from 'node:module';
-import { PASS, BLOCK, INVALID } from './username-cases.mjs';
+import { PASS, BLOCK, INVALID, RESERVED } from './username-cases.mjs';
 import { checkUsername, USERNAME_RE } from '../arcade/shared/username-rules.js';
 
 // Browsers accept versioned module URLs; let Node load the same files.
@@ -80,4 +80,12 @@ test('shared rules match the Worker when its checkout is available', (t) => {
   const path = dir.replace(/\/?$/, '/') + 'src/names.js';
   if (!existsSync(path)) return t.skip('Worker checkout not available');
   assert.equal(readFileSync(path, 'utf8'), readFileSync(new URL('../arcade/shared/username-rules.js', import.meta.url), 'utf8'));
+});
+
+test('both games reject reserved names and impersonation variants', () => {
+  for (const name of RESERVED) {
+    for (const validate of [sb.validateUsername, rw.validateUsername]) {
+      assert.deepEqual(validate(name), { ok: false, error: 'reserved' }, name);
+    }
+  }
 });

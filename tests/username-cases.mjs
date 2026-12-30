@@ -1,9 +1,9 @@
 // Username cases shared in substance by the Worker and the website tests.
 export const PASS = [
-  'Petey', 'Mike', 'JennaB', 'Satoshi', 'Ana Maria', 'Zoë', 'CryptoKing22',
+  'Peterson', 'Petra', 'Dory', 'Pete', 'Modern', 'Thank You', 'Mike', 'JennaB', 'Satoshi', 'Ana Maria', 'Zoë', 'CryptoKing22',
   'Cassidy', 'Scunthorpe', 'Dickens', 'Hancock',
   'Nigel', 'NightOwl', 'Titus', 'Tito', 'Phoebe', 'Japan', 'Nigeria', 'Niger',
-  'Dickson', 'Helper', 'Peter', 'Assam', 'Aryana', 'Marica',
+  'Dickson', 'Helper', 'Assam', 'Aryana', 'Marica',
   'Classic', 'Class', 'Assessment', 'Peacock', 'Therapist', 'Grape', 'Raccoon',
   'Yamashita', 'Matsushita', 'Shiitake', 'Snigger', 'Satoshi Turbo',
   'Jewish', 'Jew', 'Gay', 'Muslim', 'Black', 'White', 'Trans',
@@ -26,4 +26,12 @@ export const INVALID = [
   '', ' ', 'Li', 'ABCDEFGHIJKLMNOPQ', '...', '___', '<script></script>',
   'Mike@home', 'Mike/Joe', 'Mike😀', '\u0301abc', 'a\u0301\u0302\u0303bc',
   'x'.repeat(257), null, undefined, 123, {}
+];
+
+export const RESERVED = [
+  'Petey', 'Peter', 'PETEY', 'Petey_K', 'PeteyK', 'P3t3y', 'p.e.t.e.y',
+  'DYOR', 'dyor_official', 'DYORPod', 'RealDYORPod', 'd.y.o.r',
+  'admin', 'Admin1', '4dm1n', 'SuperAdmin', 'Mike Admin',
+  'moderator', 'Staff', 'Official', 'PBoty', 'Stay Bullish', 'Knochel',
+  'Peter Knochel', 'You', 'Beacon', 'Forge'
 ];

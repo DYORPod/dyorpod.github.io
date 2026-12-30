@@ -1,5 +1,5 @@
-// DYOR Arcade usernames (Petey, Dec 30, 2026, 3:17 PM PT): allow normal names and handles;
-// block only profanity, slurs, racism and bigotry. The Worker is authoritative.
+// DYOR Arcade usernames (Petey, Dec 30, 2026, 3:17 and 3:26 PM PT): allow normal names and handles;
+// block profanity, slurs, racism, bigotry and reserved or impersonating names. The Worker is authoritative.
 // Keep the Worker copy (src/names.js) and the site copy (arcade/shared/username-rules.js) identical.
 
 export const USERNAME_MIN = 3, USERNAME_MAX = 16;
@@ -23,7 +23,7 @@ export const USERNAME_FORMAT_MESSAGE =
 const MESSAGES = {
   format: USERNAME_FORMAT_MESSAGE,
   blocked: 'That username is not allowed. Please choose another.',
-  reserved: 'That username is not allowed. Please choose another.',
+  reserved: 'That username is reserved. Please choose another.',
 };
 
 // Remove HTML tags, control characters and invisible formatting characters.
@@ -157,11 +157,24 @@ for (const g of GROUPS) {
 }
 for (const h of dirtyHates) whole.add(h);
 
-// Digits are literal for hate codes.
-function termPattern(w) {
-  return /^\d+$/.test(w) ? w : pattern(w);
+// Index whole terms by their collapsed spelling to avoid a very large regular expression.
+function runs(s) {
+  const chars = [], counts = [];
+  for (const c of s) {
+    const last = chars.length - 1;
+    if (last >= 0 && chars[last] === c) counts[last]++;
+    else { chars.push(c); counts.push(1); }
+  }
+  return { key: chars.join(''), counts };
 }
-const WHOLE_RE = new RegExp('^(?:' + [...whole].filter((w) => w !== 'fk' && w !== 'mf').map(termPattern).join('|') + ')$', 'u');
+const WHOLE_INDEX = new Map();
+for (const w of whole) {
+  if (w === 'fk' || w === 'mf') continue;
+  // Digits are literal for hate codes.
+  const r = /^\d+$/.test(w) ? { key: w + '#', counts: [] } : runs(w);
+  if (!WHOLE_INDEX.has(r.key)) WHOLE_INDEX.set(r.key, []);
+  WHOLE_INDEX.get(r.key).push(r.counts);
+}
 
 // Some longer terms are safe to detect inside lowercase compounds.
 const STRONG_RE = new RegExp('(?:' + STRONG.map(pattern).join('|') + ')', 'u');
@@ -169,7 +182,13 @@ const STRONG_RE = new RegExp('(?:' + STRONG.map(pattern).join('|') + ')', 'u');
 function matchesWhole(s) {
   if (!s) return false;
   if (s === '1488' || s === '8814') return true;
-  return WHOLE_RE.test(s);
+  const r = runs(s);
+  const candidates = WHOLE_INDEX.get(r.key);
+  if (!candidates) return false;
+  for (const counts of candidates) {
+    if (counts.every((n, i) => r.counts[i] >= n)) return true;
+  }
+  return false;
 }
 
 function matchesWord(s) {
@@ -264,7 +283,110 @@ export function hasBlockedLanguage(username) {
   return false;
 }
 
-// Returns { ok: true, username, handleKey } or { ok: false, reason: 'format'|'blocked', message }.
+// Reserved or impersonation terms (Sentinel L2: include DYOR and Petey's names).
+const RESERVED_EXACT = new Set([
+  'dyor', 'dyorpod', 'petey', 'peteyk', 'peterknochel', 'staybullish', 'admin', 'administrator', 'mod', 'mods', 'moderator',
+  'moderators', 'staff', 'official', 'owner', 'support', 'system', 'beacon', 'pboty', 'sentinel', 'docket', 'forge', 'bot',
+  'dyorteam', 'peter', 'knochel', 'help', 'helpdesk', 'root', 'null', 'undefined', 'anonymous', 'you',
+]);
+// Reserved names are matched as whole names, separated words, or obvious impersonation variants,
+// never as an arbitrary fragment inside another word (Peterson, Helper).
+const RESERVED_SHORT_OR_COMMON = new Set([
+  'you', 'help', 'bot', 'root', 'null', 'undefined', 'anonymous', 'system', 'support',
+  'staff', 'owner', 'beacon', 'forge', 'mod', 'mods'
+]);
+const RESERVED_PREFIXES = [
+  '', 'real', 'thereal', 'the', 'official', 'mr', 'mrs', 'ms', 'dr', 'im', 'iam', 'its',
+  'hey', 'team', 'super', 'x', 'xx', 'xxx', 'fake', 'original', 'og', 'just'
+];
+const RESERVED_SUFFIXES = [
+  '', 'k', 'official', 'team', 'admin', 'staff', 'mod', 'fan', 'fans', 'support',
+  'games', 'game', 'arcade', 'news', 'pod', 'tv', 'hq', 'here', 'real', 'x', 'xx', 'xxx',
+  'online', 'bot', 'account', 'channel', 'show', 'himself', 'itself'
+];
+const RESERVED_BY_FIRST = new Map();
+for (const word of RESERVED_EXACT) {
+  if (!RESERVED_BY_FIRST.has(word[0])) RESERVED_BY_FIRST.set(word[0], []);
+  RESERVED_BY_FIRST.get(word[0]).push(word);
+}
+
+// Used only to recognize generic reserved words typed with repeated letters.
+const squeeze = (s) => s.replace(/(.)\1+/gu, '$1');
+
+function matchReservedAt(s, start, end, word) {
+  // Match a reserved word allowing extra repeated letters, e.g. Peteyyy.
+  let i = start, k = 0;
+  while (k < word.length) {
+    const c = word[k];
+    let required = 0;
+    while (k < word.length && word[k] === c) { required++; k++; }
+    let found = 0;
+    while (i < end && s[i] === c) { found++; i++; }
+    if (found < required) return -1;
+  }
+  return i;
+}
+
+function reservedCore(s, start, end) {
+  const dp = new Array(end - start + 1).fill(false);
+  dp[0] = true;
+  for (let i = start; i < end; i++) {
+    if (!dp[i - start]) continue;
+    const candidates = RESERVED_BY_FIRST.get(s[i]);
+    if (!candidates) continue;
+    for (const word of candidates) {
+      const j = matchReservedAt(s, i, end, word);
+      if (j !== -1) dp[j - start] = true;
+    }
+  }
+  return dp[end - start];
+}
+
+function reservedComposite(s, allowCommon = true) {
+  if (!s || s.length > 64) return false;
+  if (RESERVED_EXACT.has(s)) return allowCommon || !RESERVED_SHORT_OR_COMMON.has(s);
+
+  for (const prefix of RESERVED_PREFIXES) {
+    if (!s.startsWith(prefix)) continue;
+    const start = prefix.length;
+    if (start >= s.length || !RESERVED_BY_FIRST.has(s[start])) continue;
+    for (const suffix of RESERVED_SUFFIXES) {
+      const end = s.length - suffix.length;
+      if (end <= start || !s.endsWith(suffix)) continue;
+      const middle = s.slice(start, end);
+      if (RESERVED_SHORT_OR_COMMON.has(squeeze(middle)) || RESERVED_SHORT_OR_COMMON.has(middle)) {
+        if (!allowCommon) continue;
+        if ((prefix || suffix) && !['official', 'admin', 'staff', 'team', 'real'].includes(prefix)
+            && !['official', 'admin', 'staff', 'team'].includes(suffix)) continue;
+      }
+      if (reservedCore(s, start, end)) return true;
+    }
+  }
+  return false;
+}
+
+export function hasReservedName(username) {
+  const original = String(username).normalize('NFKC');
+  const parts = splitParts(original);
+  const cache = new Map();
+  const check = (s, allowCommon) => {
+    const key = (allowCommon ? '1:' : '0:') + s;
+    if (!cache.has(key)) cache.set(key, reservedComposite(s, allowCommon));
+    return cache.get(key);
+  };
+  const whole = plain(parts.join(''));
+  for (const v of variants(whole)) if (check(v, true)) return true;
+
+  const tokens = new Set([...parts, ...parts.flatMap(camelParts)]);
+  for (const token of tokens) {
+    for (const v of variants(plain(token))) {
+      if (check(v, false)) return true;
+    }
+  }
+  return false;
+}
+
+// Returns { ok: true, username, handleKey } or { ok: false, reason: 'format'|'blocked'|'reserved', message }.
 export function checkUsername(raw) {
   const bad = (reason) => ({ ok: false, reason, message: MESSAGES[reason] });
   if (typeof raw !== 'string') return bad('format');
@@ -275,6 +397,7 @@ export function checkUsername(raw) {
     if (username && hasBlockedLanguage(username.replace(/[@$!|*]/g, (c) => ({ '@': 'a', '$': 's', '!': 'i', '|': 'l', '*': 'u' })[c]))) return bad('blocked');
     return bad('format');
   }
+  if (hasReservedName(username)) return bad('reserved');
   if (hasBlockedLanguage(username)) return bad('blocked');
   return { ok: true, username, handleKey: username.toLowerCase() };
 }
