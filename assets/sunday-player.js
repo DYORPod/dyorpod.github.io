@@ -174,21 +174,6 @@
   return parts.join("").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
   }
 
-function spotifyHref(link) {
-    try {
-      var parsed = new URL(link);
-      if (parsed.protocol !== "https:") return SPOTIFY_SHOW;
-      var episodePage = parsed.pathname.indexOf("/pod/show/dyorpod/episodes/") === 0;
-      if (episodePage && (parsed.hostname === "podcasters.spotify.com" || parsed.hostname === "creators.spotify.com")) {
-        return parsed.href;
-      }
-      if (parsed.hostname === "open.spotify.com" && parsed.pathname.indexOf("/episode/") === 0) return parsed.href;
-    } catch (err) {
-      /* show link */
-    }
-    return SPOTIFY_SHOW;
-  }
-
   function pickEpisode(xml) {
     var doc = new DOMParser().parseFromString(xml, "text/xml");
     if (!doc || doc.querySelector("parsererror")) return null;
@@ -214,7 +199,6 @@ function spotifyHref(link) {
         date: airDate(title, pub),
         length: lengthLabel(text(item, "duration")),
         audio: src,
-        spotify: spotifyHref(text(item, "link")),
         description: plainDescription(text(item, "description"))
       };
     }
@@ -343,7 +327,7 @@ function spotifyHref(link) {
     var audio = root.querySelector("audio");
     var spotify = root.querySelector(".sunplay-spotify");
     if (title) title.textContent = displayTitle(episode.title);
-    if (spotify) spotify.href = episode.spotify;
+    if (spotify) spotify.href = SPOTIFY_SHOW;
     if (when) {
       when.textContent = "";
       if (episode.date) when.appendChild(document.createTextNode(episode.date));
