@@ -853,5 +853,535 @@ window.DYOR_EPISODE_CHAPTERS = {
         "title": "Abstract, Pudgy Penguins and sign-off"
       }
     ]
+  },
+  "94a88f6b-04a1-4915-bd14-ac132ef13cae": {
+    "title": "DYOR Sunday: Ep. 17 - October 18, 2026",
+    "duration": 8001,
+    "summary": "Nuclear upgrades, AI infrastructure debt, Google's quantum work and the NFT market.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 827,
+        "title": "Google and Constellation nuclear plant upgrades",
+        "keywords": [
+          "energy"
+        ]
+      },
+      {
+        "start": 1330,
+        "title": "Neo-hyperscalers, CoreWeave debt and AI financing",
+        "keywords": [
+          "AI",
+          "stocks"
+        ]
+      },
+      {
+        "start": 1623,
+        "title": "Market stress around the October 10 anniversary",
+        "keywords": [
+          "stocks",
+          "stock market",
+          "oil",
+          "semiconductors",
+          "chips"
+        ]
+      },
+      {
+        "start": 1975,
+        "title": "Open Code breach and stolen API keys",
+        "keywords": [
+          "cybersecurity",
+          "hacking",
+          "AI"
+        ]
+      },
+      {
+        "start": 2255,
+        "title": "Midwest grid and the data center buildout",
+        "keywords": [
+          "energy",
+          "AI"
+        ]
+      },
+      {
+        "start": 2595,
+        "title": "Epic Games moves to AI-first development",
+        "keywords": [
+          "gaming",
+          "video games"
+        ]
+      },
+      {
+        "start": 3042,
+        "title": "Simulated fruit fly brain",
+        "keywords": [
+          "AI"
+        ]
+      },
+      {
+        "start": 3530,
+        "title": "Google's quantum error-reduction breakthrough"
+      },
+      {
+        "start": 4117,
+        "title": "White House crypto staff changes and prediction markets",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 4736,
+        "title": "Remittance fees and Western Union",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 4840,
+        "title": "Circle and EU oversight of USDC",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 5147,
+        "title": "Mastercard Global Money Platform",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 5525,
+        "title": "Ledger phone and supply chain breaches",
+        "keywords": [
+          "cybersecurity",
+          "hacking"
+        ]
+      },
+      {
+        "start": 5842,
+        "title": "ApeFest, the Mud Water TCG and the NFT market",
+        "keywords": [
+          "TCG",
+          "Pokémon"
+        ]
+      },
+      {
+        "start": 6517,
+        "title": "Doodles anniversary and Unagi liquidation",
+        "keywords": [
+          "TCG"
+        ]
+      },
+      {
+        "start": 7083,
+        "title": "Blur front end shutdown and sign-off"
+      }
+    ]
+  },
+  "5070068f-edf1-4940-818b-2a8f94f1a67b": {
+    "title": "DYOR Sunday: Ep. 16 - October 11, 2026",
+    "duration": 7433,
+    "summary": "Project Shy on building in a tough NFT market, wallet security, Mistral AI and Abstract.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro, guest welcome and show updates"
+      },
+      {
+        "start": 399,
+        "title": "Guest Project Shy on building through the NFT downturn"
+      },
+      {
+        "start": 3916,
+        "title": "CFTC carve-outs and crypto regulation",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 4075,
+        "title": "Blockchain.com seeks CFTC approval for prediction markets",
+        "keywords": [
+          "regulation",
+          "stocks"
+        ]
+      },
+      {
+        "start": 4113,
+        "title": "Quarterly report on crypto projects to watch"
+      },
+      {
+        "start": 4230,
+        "title": "China launches its national blockchain"
+      },
+      {
+        "start": 4320,
+        "title": "Lazarus infiltration story and Ledger supply chain attack",
+        "keywords": [
+          "cybersecurity",
+          "hacking"
+        ]
+      },
+      {
+        "start": 4586,
+        "title": "Bunker mode and wallet security",
+        "keywords": [
+          "cybersecurity",
+          "hacking"
+        ]
+      },
+      {
+        "start": 5031,
+        "title": "Constellation nuclear upgrades for Google",
+        "keywords": [
+          "energy"
+        ]
+      },
+      {
+        "start": 5215,
+        "title": "Mistral's new European AI model",
+        "keywords": [
+          "AI"
+        ]
+      },
+      {
+        "start": 6279,
+        "title": "Abstract shutting down and the NFT market"
+      }
+    ]
+  },
+  "25206170-14fe-443e-a243-2d1e32fc76ec": {
+    "title": "DYOR Sunday: Ep 15 - October 4, 2026",
+    "duration": 7140,
+    "summary": "OpenAI Dev Day, nuclear power deals, SEC investor rules, stablecoin payments and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 545,
+        "title": "White hat rescue after the Magic Eden exploit",
+        "keywords": [
+          "cybersecurity"
+        ]
+      },
+      {
+        "start": 870,
+        "title": "Ethereum roadmap toward a world computer"
+      },
+      {
+        "start": 1145,
+        "title": "Trading card experiments and practical AI uses",
+        "keywords": [
+          "TCG",
+          "AI"
+        ]
+      },
+      {
+        "start": 1536,
+        "title": "OpenAI Dev Day products and plan changes",
+        "keywords": [
+          "AI"
+        ]
+      },
+      {
+        "start": 2291,
+        "title": "Texas gas plant and data center power",
+        "keywords": [
+          "energy",
+          "oil"
+        ]
+      },
+      {
+        "start": 2625,
+        "title": "US and Korea plan for eight nuclear reactors",
+        "keywords": [
+          "energy"
+        ]
+      },
+      {
+        "start": 2880,
+        "title": "Amazon funds Calvert Cliffs nuclear upgrades",
+        "keywords": [
+          "energy"
+        ]
+      },
+      {
+        "start": 3244,
+        "title": "Vistra nuclear upgrade grant",
+        "keywords": [
+          "energy"
+        ]
+      },
+      {
+        "start": 3433,
+        "title": "International data center news",
+        "keywords": [
+          "energy",
+          "AI"
+        ]
+      },
+      {
+        "start": 3663,
+        "title": "SEC proposals on accredited investors and custody",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 4260,
+        "title": "Community banks sue the OCC over crypto charters",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 4569,
+        "title": "Illinois pauses its crypto transaction tax",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 4616,
+        "title": "ECB plans for money on chain"
+      },
+      {
+        "start": 4780,
+        "title": "Russia pays wages in digital rubles"
+      },
+      {
+        "start": 5022,
+        "title": "Coinbase and Citi stablecoin payments",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 5216,
+        "title": "MetaMask infrastructure security incident",
+        "keywords": [
+          "cybersecurity",
+          "hacking"
+        ]
+      },
+      {
+        "start": 5615,
+        "title": "Blast shuts down and Layer 2s fade"
+      },
+      {
+        "start": 5720,
+        "title": "Web2 brands leave NFTs and the state of the market",
+        "keywords": [
+          "TCG",
+          "Pokémon"
+        ]
+      },
+      {
+        "start": 6541,
+        "title": "Good Vibes Club update"
+      },
+      {
+        "start": 6760,
+        "title": "x402 agent payments and sign-off",
+        "keywords": [
+          "AI",
+          "stablecoin"
+        ]
+      }
+    ]
+  },
+  "dab25391-e5db-43f9-b055-220e90416bf8": {
+    "title": "DYOR Sunday: Ep. 14 - September 27, 2026",
+    "duration": 7223,
+    "summary": "AI models and jobs, SEC and CFTC crypto guidance, tokenized assets and the Magic Eden exploit.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 575,
+        "title": "AI frontier models and whether AI replaces workers"
+      },
+      {
+        "start": 2126,
+        "title": "National emergency over foreign-made grid equipment",
+        "keywords": [
+          "energy",
+          "cybersecurity"
+        ]
+      },
+      {
+        "start": 2815,
+        "title": "SEC and CFTC guidance and the crypto rally",
+        "keywords": [
+          "regulation",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 3624,
+        "title": "Hester Peirce on ending mass KYC",
+        "keywords": [
+          "cybersecurity"
+        ]
+      },
+      {
+        "start": 4150,
+        "title": "CFTC guidance on tokenized assets",
+        "keywords": [
+          "regulation",
+          "stocks"
+        ]
+      },
+      {
+        "start": 4332,
+        "title": "CFTC moves against mention markets",
+        "keywords": [
+          "prediction markets",
+          "regulation"
+        ]
+      },
+      {
+        "start": 4715,
+        "title": "Blockchain.com and NYSE explore tokenized securities",
+        "keywords": [
+          "stocks",
+          "regulation"
+        ]
+      },
+      {
+        "start": 4880,
+        "title": "MoonPay to acquire North Capital"
+      },
+      {
+        "start": 5046,
+        "title": "IBM connects to Swift's shared ledger"
+      },
+      {
+        "start": 5325,
+        "title": "Vitalik on Ethereum becoming a world computer"
+      },
+      {
+        "start": 5600,
+        "title": "Bitget exploit and Magic Eden white hat rescue",
+        "keywords": [
+          "cybersecurity",
+          "hacking"
+        ]
+      },
+      {
+        "start": 6731,
+        "title": "OpenSea locks reported stolen assets",
+        "keywords": [
+          "cybersecurity"
+        ]
+      },
+      {
+        "start": 6930,
+        "title": "OpenSea announces tokenized cards and sign-off",
+        "keywords": [
+          "TCG"
+        ]
+      }
+    ]
+  },
+  "b7efe318-5911-4ca7-b864-c4828323723e": {
+    "title": "DYOR Sunday: Ep. 13 - September 20, 2026",
+    "duration": 8302,
+    "summary": "The Fed rate hike, Bitcoin and Ethereum charts, AI data center power and the Clarity Act.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 203,
+        "title": "Fed rate hike and market reaction"
+      },
+      {
+        "start": 1000,
+        "title": "Bitcoin resistance and bull market signals"
+      },
+      {
+        "start": 1441,
+        "title": "Ethereum, altcoins and alt season",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 2345,
+        "title": "Dollar index and macro risks"
+      },
+      {
+        "start": 3046,
+        "title": "Crusoe raises funds for AI data centers",
+        "keywords": [
+          "energy",
+          "AI"
+        ]
+      },
+      {
+        "start": 3340,
+        "title": "House passes Ratepayer Protection Act",
+        "keywords": [
+          "energy",
+          "regulation"
+        ]
+      },
+      {
+        "start": 3630,
+        "title": "Amazon and Generac backup generators",
+        "keywords": [
+          "energy"
+        ]
+      },
+      {
+        "start": 3695,
+        "title": "Loudoun County pauses data center growth",
+        "keywords": [
+          "energy",
+          "AI"
+        ]
+      },
+      {
+        "start": 4047,
+        "title": "Quantization and running AI on smaller machines",
+        "keywords": [
+          "AI"
+        ]
+      },
+      {
+        "start": 4311,
+        "title": "AI labs on pacing models and self-replicating code",
+        "keywords": [
+          "OpenAI",
+          "Anthropic"
+        ]
+      },
+      {
+        "start": 6200,
+        "title": "Clarity Act fails and agency carve-outs",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 6885,
+        "title": "NFT market, MoonPay and digital collectibles",
+        "keywords": [
+          "TCG",
+          "Pokémon",
+          "gaming"
+        ]
+      }
+    ]
   }
 };
