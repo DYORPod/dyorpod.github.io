@@ -4,16 +4,16 @@ import { WORLD1, WORLD_LEVELS, ALL_LEVELS, PLAYABLE_WORLDS, BOSSES, levelDef, bu
 import { createRun, step, stars, totalScore, TICK, STANDARD_LOADOUT } from './sim.js';
 import { Renderer } from './render.js?v=082';
 import { ART } from './art.js';
-import { load, persist, wipe, defaults, sanitize } from './save.js?v=077';
+import { load, persist, wipe, defaults, sanitize } from './save.js?v=1230';
 import { resultsHeadline } from './results.js';
 import { feelMs } from './feel.js';
 import { tapeFromRun, openGhost, stepGhost, shouldSaveGhost } from './ghost.js';
-import { readProfile, patchProfile, noteDailyPlayed, noteWeekly, challengeForDate, visibleStreak } from '../../shared/profile.js';
+import { readProfile, patchProfile, noteDailyPlayed, noteWeekly, challengeForDate, visibleStreak } from '../../shared/profile.js?v=1230';
 import { createLeaderboard, cleanNickname } from './leaderboard.js';
 import { WORLDS, ROCKETS, UPGRADES, ACHIEVEMENTS, loadoutFrom, totalStars, worldStars } from './content.js';
 import { setSound, soundOn, soundDebug, play as sfx, playEvents, resetRunSound } from './sfx.js?v=075';
-import { createBoardApi, statusText } from './board-api.js?v=076';
-import { validateUsername, usernameHint, boardLabel, namesMatch, cleanPlayerToken } from './username.js?v=076';
+import { createBoardApi, statusText } from './board-api.js?v=1230';
+import { validateUsername, usernameHint, boardLabel, namesMatch, cleanPlayerToken, sanitizeUsernameInput } from './username.js?v=1230';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -663,7 +663,7 @@ async function submitGlobal() {
   if (retry) { btn.disabled = false; inp.readOnly = false; $('#gsub-change').hidden = false; inp.focus({ preventScroll: true }); inp.select(); }
   else { ctx.gSent = true; $('#gsub-row').hidden = true; $('#gsub-change').hidden = true; } // this run cannot be sent
 }
-$('#gsub-user').addEventListener('input', (e) => { const v = e.target.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 16); if (v !== e.target.value) e.target.value = v; });
+$('#gsub-user').addEventListener('input', (e) => { const v = sanitizeUsernameInput(e.target.value); if (v !== e.target.value) e.target.value = v; });
 $('#gsub-user').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitGlobal(); } });
 $('#btn-gsub').addEventListener('click', submitGlobal);
 $('#btn-gsub-change').addEventListener('click', () => { $('#gsub-user').readOnly = false; $('#gsub-user').focus({ preventScroll: true }); $('#gsub-user').select(); openUsernameModal(); });
@@ -771,7 +771,7 @@ async function restoreUsername() {
 $('#btn-username').addEventListener('click', (e) => { e.stopPropagation(); sfx('click'); openUsernameModal(); });
 $('#btn-uname-close').addEventListener('click', closeUsernameModal);
 $('#btn-uname-save').addEventListener('click', saveUsername);
-$('#uname-input').addEventListener('input', (e) => { const v = e.target.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 16); if (v !== e.target.value) e.target.value = v; queueUsernameCheck(e.target.value); });
+$('#uname-input').addEventListener('input', (e) => { const v = sanitizeUsernameInput(e.target.value); if (v !== e.target.value) e.target.value = v; queueUsernameCheck(e.target.value); });
 $('#uname-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveUsername(); } if (e.key === 'Escape') { e.preventDefault(); closeUsernameModal(); } });
 $('#uname-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); restoreUsername(); } if (e.key === 'Escape') { e.preventDefault(); closeUsernameModal(); } });
 $('#btn-uname-restore-toggle').addEventListener('click', () => {

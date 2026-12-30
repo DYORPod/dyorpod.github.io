@@ -1,7 +1,8 @@
 // Global leaderboard client (Phase 2, local build). Talks only to the one leaderboard origin named in index.html
 // (meta sb-board-api). Empty or missing means the global board is off and the game stays device only, as before.
 // No cookies (credentials omitted), no referrer, no trackers. Every call fails soft, so the game never depends on it.
-import { USERNAME_RE, boardLabel, cleanPlayerToken } from './username.js?v=076';
+import { USERNAME_RE, boardLabel, cleanPlayerToken } from './username.js?v=1230';
+import { USERNAME_FORMAT_MESSAGE } from '../../shared/username-rules.js';
 export const INITIALS_RE = /^[A-Z0-9]{3}$/;
 const START_TIMEOUT_MS = 1500, CALL_TIMEOUT_MS = 4000;
 
@@ -105,7 +106,7 @@ export function statusText(err, mode, message) {
   if (message && (err === 'rename_cooldown' || err === 'cooldown' || err === 'rate_limited')) return message;
   switch (err) {
     case 'initials':
-    case 'format': return 'Use 3 to 16 letters, numbers, _ or -. Start and end with a letter or number.';
+    case 'format': return USERNAME_FORMAT_MESSAGE;
     case 'blocked':
     case 'reserved':
     case 'username': return 'That username isn’t allowed. Try another.';

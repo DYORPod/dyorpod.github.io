@@ -1,8 +1,8 @@
 // Device only save. One localStorage key, no cookies, no network. username and playerToken: claimed global board handle.
 // load() type checks every field so a corrupt or tampered save falls back to defaults instead of breaking a screen.
 import { cleanNickname } from './leaderboard.js';
-import { formatUsername, cleanPlayerToken } from './username.js?v=075';
-import { readProfile, applyProfileToSave, commitProfile, mirrorFromSave, clearPlayProgress } from '../../shared/profile.js';
+import { formatUsername, cleanPlayerToken } from './username.js?v=1230';
+import { readProfile, applyProfileToSave, commitProfile, mirrorFromSave, clearPlayProgress } from '../../shared/profile.js?v=1230';
 const KEY = 'dyor-stay-bullish-v1';
 function storeOf(storage) {
   if (storage) return storage;

@@ -9,7 +9,7 @@ export const RW_NAME_KEY = 'rw.lb.username';
 export const RW_SFX_KEY = 'dyor-rocket-watch-sfx';
 export const SB_BEST_KEYS = ['dyor.stayBullish.save', 'stayBullish.save', 'sb.save'];
 
-const USER_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{1,14}[A-Za-z0-9]$/;
+import { formatUsernameName } from './username-rules.js';
 const TOKEN_RE = /^[A-Za-z0-9._~+/=-]{8,256}$/;
 const DAY_RE = /^\d{8}$/;
 
@@ -64,8 +64,8 @@ function readJSON(store, key) {
 }
 
 function cleanUser(raw) {
-  const s = String(raw || '').trim();
-  return USER_RE.test(s) ? s : '';
+  const r = formatUsernameName(String(raw || ''));
+  return r.ok ? r.username : '';
 }
 function cleanToken(raw) {
   const s = String(raw || '').trim();

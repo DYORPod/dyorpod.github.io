@@ -1,7 +1,7 @@
 // Shared DYOR Arcade Leaderboard client (/arcade/leaderboard/).
 // Strict CSP: zero inline styles, zero DOM style mutations, textContent only, username format re-validated client-side.
 
-const USERNAME_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{1,14}[A-Za-z0-9]$|^[A-Za-z0-9]{3}$/;
+import { USERNAME_RE } from '../shared/username-rules.js';
 const POLL_MS = 5000;
 const FETCH_TIMEOUT_MS = 5000;
 const LIMIT = 25;
