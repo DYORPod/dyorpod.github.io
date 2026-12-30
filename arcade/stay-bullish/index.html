@@ -31,7 +31,7 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2">
 <link rel="preload" href="/assets/fonts/SpaceGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Inter-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="js/main.js?v=093">
+<link rel="modulepreload" href="js/main.js?v=1230">
 <link rel="modulepreload" href="js/art.js">
 <link rel="stylesheet" href="css/game.css?v=102">
 <script src="../shared/embed-scroll.js?v=094" defer></script>
@@ -182,7 +182,7 @@
       <div class="breakdown" id="res-rows"></div>
       <button class="btn pri" id="btn-next">Next level</button>
       <div class="gsub" id="gsub" hidden>
-        <div class="gsub-row" id="gsub-row"><label for="gsub-user">Username</label><input id="gsub-user" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="gsub-msg"><button class="btn pri sm" id="btn-gsub" type="button">Submit score</button></div>
+        <div class="gsub-row" id="gsub-row"><label for="gsub-user">Username</label><input id="gsub-user" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="gsub-msg"><button class="btn pri sm" id="btn-gsub" type="button">Submit score</button></div>
         <p class="gsub-change" id="gsub-change" hidden><button class="link" id="btn-gsub-change" type="button">Change username</button></p>
         <p class="gsub-msg" id="gsub-msg" role="status" aria-live="polite"></p>
       </div>
@@ -204,8 +204,8 @@
       <h2 id="uname-title">Create Username</h2>
       <p class="sub" id="uname-lead">Pick a unique handle for the global leaderboard.</p>
       <p class="uname-help">Please use a handle, not your real name or other personal information.</p>
-      <label class="uname-field" for="uname-input">Username<input id="uname-input" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="uname-help uname-status"></label>
-      <p class="uname-help" id="uname-help">3 to 16 characters. Letters, numbers, _ and -. Must start and end with a letter or number. Unique per player, ignoring capital letters.</p>
+      <label class="uname-field" for="uname-input">Username<input id="uname-input" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="uname-help uname-status"></label>
+      <p class="uname-help" id="uname-help">3 to 16 characters. Letters (including accents), numbers, spaces, _ . and -. No profanity, slurs or hate speech. Unique per player, ignoring capital letters.</p>
       <p class="uname-status" id="uname-status" role="status" aria-live="polite"></p>
       <button class="btn pri" id="btn-uname-save" type="button">Save username</button>
       <div class="uname-xfer" id="uname-share" hidden>
@@ -233,6 +233,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 </div>
-<script type="module" src="js/main.js?v=093"></script>
+<script type="module" src="js/main.js?v=1230"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "38e3ed729bae4bdeaa9fd768dae0b78e"}'></script><!-- End Cloudflare Web Analytics --></body>
 </html>

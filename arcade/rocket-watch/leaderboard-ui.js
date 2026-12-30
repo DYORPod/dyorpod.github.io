@@ -1,6 +1,6 @@
 // Rocket Watch leaderboard UI module (drop-in, zero external dependencies, strict CSP friendly).
-// LOCAL PREP ONLY. Matches the Stay Bullish custom username flow: 3 to 16 characters, letters, numbers, _ or -,
-// starting and ending with a letter or number; the same player token keys as Stay Bullish are reused when present
+// LOCAL PREP ONLY. Uses the same username rules as Stay Bullish and the Worker;
+// the same player token keys as Stay Bullish are reused when present
 // so one Arcade username works across games.
 //
 // Modes:
@@ -9,35 +9,19 @@
 //             on this device, so the full custom username leaderboard UX can be tested before the Worker is live.
 // The module never calls fetch unless an endpoint is configured.
 
-export const USERNAME_MIN = 3, USERNAME_MAX = 16;
-export const USERNAME_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{1,14}[A-Za-z0-9]$/;
+import { checkUsername, sanitizeUsernameInput, USERNAME_FORMAT_MESSAGE } from '../shared/username-rules.js';
+export { USERNAME_MIN, USERNAME_MAX, USERNAME_RE } from '../shared/username-rules.js';
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 const TOP_N = 25;
 
-// Client side moderation mirrors Stay Bullish js/username.js (the Worker repeats the full names.js check).
-const LEET = { '0': 'O', '1': 'I', '2': 'Z', '3': 'E', '4': 'A', '5': 'S', '6': 'G', '7': 'T', '8': 'B', '9': 'G' };
-const BLOCK_SEVERE = ['NIGGER', 'NIGGA', 'FUCK', 'SHIT', 'CUNT', 'FAGGOT', 'BITCH', 'WHORE', 'SLUT', 'RAPE', 'NAZI', 'HITLER'];
-const BLOCK_WORDS = ['FUCK', 'SHIT', 'BITCH', 'BASTARD', 'ASSHOLE', 'DICK', 'COCK', 'PUSSY', 'CUNT', 'SLUT', 'WHORE', 'PORN', 'PENIS', 'VAGINA', 'ANUS', 'SEMEN', 'DILDO', 'TWAT', 'WANK', 'JIZZ', 'CUMSHOT', 'FAGGOT', 'NIGGER', 'NIGGA', 'RETARD', 'TRANNY', 'KIKE', 'CHINK', 'SPIC', 'NEGRO'];
-const BLOCK_EXACT = ['ASS', 'SEX', 'FUK', 'FCK', 'FUC', 'CUM', 'TIT', 'DIK', 'DIC', 'COK', 'KKK', 'NIG', 'FAG', 'JEW', 'JAP', 'WTF', 'KYS', 'HOE', 'FAP', 'DIE', 'KYS'];
-const RESERVED = ['DYOR', 'DYORPOD', 'ADMIN', 'MOD', 'MODERATOR', 'OFFICIAL', 'STAFF', 'PETEY', 'PETEYK', 'PETER', 'KNOCHEL', 'OWNER', 'SYSTEM', 'SUPPORT', 'HELP'];
-const foldName = (raw) => String(raw || '').toUpperCase().split('').map((c) => LEET[c] || c).join('').replace(/[_-]/g, '');
-
 export function validateUsername(raw) {
-  const s = String(raw || '').trim();
-  if (s.length < USERNAME_MIN || s.length > USERNAME_MAX) return { ok: false, error: 'format' };
-  if (!USERNAME_RE.test(s)) return { ok: false, error: 'format' };
-  const f = foldName(s);
-  for (const w of RESERVED) if (f === w || (w.length >= 4 && f.includes(w))) return { ok: false, error: 'reserved' };
-  if (BLOCK_EXACT.includes(f) || BLOCK_WORDS.includes(f)) return { ok: false, error: 'blocked' };
-  for (const w of BLOCK_SEVERE) if (f.includes(w)) return { ok: false, error: 'blocked' };
-  for (const w of BLOCK_WORDS) if (w.length >= 4 && f.includes(w)) return { ok: false, error: 'blocked' };
-  for (const w of ['NIG', 'FAG', 'KKK', 'FGT']) if (f.includes(w)) return { ok: false, error: 'blocked' };
-  return { ok: true, username: s };
+  const r = checkUsername(raw);
+  return r.ok ? { ok: true, username: r.username } : { ok: false, error: r.reason };
 }
 
 export function usernameHint(err) {
   switch (err) {
-    case 'format': return 'Use 3 to 16 letters, numbers, _ or -. Start and end with a letter or number.';
+    case 'format': return USERNAME_FORMAT_MESSAGE;
     case 'blocked':
     case 'reserved': return "That username isn’t allowed. Try another.";
     case 'username_taken':
@@ -68,7 +52,7 @@ function memoryStorage() {
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } };
 }
 
-import { readProfile, patchProfile, SB_SAVE_KEY, SB_USER_KEY, SB_BEST_KEYS } from '../shared/profile.js';
+import { readProfile, patchProfile, SB_SAVE_KEY, SB_USER_KEY, SB_BEST_KEYS } from '../shared/profile.js?v=1230';
 
 const KEY_BOARDS = 'rw.lb.boards.v1';
 const KEY_NAME = 'rw.lb.username';
@@ -303,13 +287,13 @@ export function renderSubmitForm(root, lb, run, onDone) {
   root.textContent = '';
   const wrap = doc.createElement('div'); wrap.className = 'rw-lb-submit';
   const label = doc.createElement('label'); label.className = 'rw-lb-label'; label.textContent = 'Username';
-  const input = doc.createElement('input'); input.maxLength = 16; input.autocomplete = 'off'; input.autocapitalize = 'off'; input.spellcheck = false;
+  const input = doc.createElement('input'); input.maxLength = 64; input.autocomplete = 'off'; input.autocapitalize = 'off'; input.spellcheck = false;
   input.value = lb.getIdentity().username || '';
   label.appendChild(input);
-  const hint = doc.createElement('p'); hint.className = 'rw-lb-note'; hint.textContent = 'Please use a handle, not your real name or other personal information.';
+  const hint = doc.createElement('p'); hint.className = 'rw-lb-note'; hint.textContent = '3 to 16 characters. Please use a handle, not your real name or other personal information.';
   const btn = doc.createElement('button'); btn.type = 'button'; btn.className = 'rw-lb-btn'; btn.textContent = 'Submit score';
   const msg = doc.createElement('p'); msg.className = 'rw-lb-msg'; msg.setAttribute('aria-live', 'polite');
-  input.addEventListener('input', () => { const v = input.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 16); if (v !== input.value) input.value = v; });
+  input.addEventListener('input', () => { const v = sanitizeUsernameInput(input.value); if (v !== input.value) input.value = v; });
   btn.addEventListener('click', async () => {
     btn.disabled = true;
     const r = await lb.submitRun(run, input.value);

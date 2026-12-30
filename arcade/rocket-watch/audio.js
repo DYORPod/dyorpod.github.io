@@ -1,5 +1,5 @@
 // Rocket Watch subtle procedural sound. Off by default. Master gain 0.069 (Stay Bullish level).
-import { readProfile, patchProfile } from '../shared/profile.js';
+import { readProfile, patchProfile } from '../shared/profile.js?v=1230';
 const MASTER = 0.069;
 const KEY = 'dyor-rocket-watch-sfx';
 

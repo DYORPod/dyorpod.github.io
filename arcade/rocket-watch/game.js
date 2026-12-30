@@ -1,9 +1,9 @@
 // Rocket Watch: Defend the Signal. Renderer, input, UI, save and resume.
 import * as S from './sim.js?v=105';
-import { createAudio } from './audio.js';
+import { createAudio } from './audio.js?v=1230';
 import { encodeSaveCode, decodeSaveCode } from './savecode.js';
-import { createLeaderboard, renderBoards, renderSubmitForm } from './leaderboard-ui.js?v=096';
-import { readProfile } from '../shared/profile.js';
+import { createLeaderboard, renderBoards, renderSubmitForm } from './leaderboard-ui.js?v=1230';
+import { readProfile } from '../shared/profile.js?v=1230';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'dyor-rocket-watch-run-v1';
