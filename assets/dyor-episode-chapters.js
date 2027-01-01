@@ -4496,5 +4496,253 @@ window.DYOR_EPISODE_CHAPTERS = {
         "title": "Closing thoughts"
       }
     ]
+  },
+  "4112aeef-87e1-4796-a941-5eea6e2f9297": {
+    "title": "DYOR - Ep. 39",
+    "duration": 4478,
+    "summary": "Genius Act updates, SEC and Ripple, ETF news, international news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 213,
+        "title": "Administration and Genius Act updates",
+        "keywords": [
+          "regulation",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 780,
+        "title": "SEC and Ripple"
+      },
+      {
+        "start": 886,
+        "title": "ETF news",
+        "keywords": [
+          "Bitcoin",
+          "Ethereum",
+          "Solana"
+        ]
+      },
+      {
+        "start": 1485,
+        "title": "International crypto news",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 2143,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 2223,
+        "title": "Pudgy Penguins"
+      },
+      {
+        "start": 2831,
+        "title": "Doodles"
+      },
+      {
+        "start": 3022,
+        "title": "Web3 business news",
+        "keywords": [
+          "Coinbase",
+          "stablecoin",
+          "stocks"
+        ]
+      }
+    ]
+  },
+  "1c616e56-ad36-4f0e-bfc9-3221c2b5951a": {
+    "title": "DYOR - Ep. 38",
+    "duration": 4369,
+    "summary": "Administration news, SEC updates, World Liberty Financial, international crypto news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 234,
+        "title": "Administration news",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 898,
+        "title": "SEC updates",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 1399,
+        "title": "SEC, World Liberty Financial and IPOs",
+        "keywords": [
+          "Bitcoin",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 2470,
+        "title": "International crypto news"
+      },
+      {
+        "start": 2728,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 3193,
+        "title": "Doodles"
+      },
+      {
+        "start": 3366,
+        "title": "General Web3 news",
+        "keywords": [
+          "Coinbase",
+          "Ethereum",
+          "prediction markets"
+        ]
+      },
+      {
+        "start": 4248,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "8311a9f2-f997-4315-9f29-86943b115588": {
+    "title": "DYOR - Ep. 37",
+    "duration": 5193,
+    "summary": "Bitcoin conference recap, SEC news, World Liberty Financial, Michael Saylor, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 2086,
+        "title": "Crypto news",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 2382,
+        "title": "Trump family and World Liberty Financial",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 2716,
+        "title": "Michael Saylor and conference follow-up",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 3031,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 3720,
+        "title": "Doodles",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 4993,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "dc977693-f467-424e-89e2-b92ae73130d5": {
+    "title": "DYOR - Ep. 36 - Vegas Special!",
+    "duration": 1171,
+    "summary": "Highlights from the Bitcoin conference in Las Vegas, including Senator Lummis and crypto legislation.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 126,
+        "title": "Bitcoin conference highlights",
+        "keywords": [
+          "AI",
+          "Bitcoin",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 1141,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "c3c660fd-3455-4984-9c89-af10071e3e12": {
+    "title": "DYOR - Ep. 35",
+    "duration": 4322,
+    "summary": "Genius Act updates, World Liberty Financial, international crypto news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 152,
+        "title": "Administration and Genius Act updates",
+        "keywords": [
+          "regulation",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 773,
+        "title": "Trump family and World Liberty Financial",
+        "keywords": [
+          "Chainlink"
+        ]
+      },
+      {
+        "start": 897,
+        "title": "Trump meme coin dinner"
+      },
+      {
+        "start": 1028,
+        "title": "International crypto news",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 1521,
+        "title": "Crypto business news",
+        "keywords": [
+          "Coinbase",
+          "Solana"
+        ]
+      },
+      {
+        "start": 1711,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 2398,
+        "title": "Doodles",
+        "keywords": [
+          "AI"
+        ]
+      }
+    ]
   }
 };
