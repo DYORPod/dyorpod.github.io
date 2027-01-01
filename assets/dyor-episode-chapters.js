@@ -5899,5 +5899,153 @@ window.DYOR_EPISODE_CHAPTERS = {
         "title": "Closing thoughts"
       }
     ]
+  },
+  "08b3c7ff-7a70-4f02-877e-dc529850e21d": {
+    "title": "DYOR - Ep. 3",
+    "duration": 1578,
+    "summary": "Sugartown, Cool Cats, Bitcoin Ordinals, and Yuga Labs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 220,
+        "title": "Sugartown"
+      },
+      {
+        "start": 458,
+        "title": "Cool Cats"
+      },
+      {
+        "start": 640,
+        "title": "Bitcoin Ordinals",
+        "keywords": [
+          "Bitcoin",
+          "Solana"
+        ]
+      },
+      {
+        "start": 772,
+        "title": "Yuga Labs",
+        "keywords": [
+          "Bitcoin",
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 1536,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "52642fa5-b88d-45fd-a576-b5a989600de7": {
+    "title": "DYOR Deep Dive: Faraway Games x HV-MTL",
+    "duration": 2388,
+    "summary": "Yuga's sale of Heavy Metal to Faraway Games, who Faraway is, and where the projects are going.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 75,
+        "title": "The sale announcement"
+      },
+      {
+        "start": 136,
+        "title": "Who Faraway is"
+      },
+      {
+        "start": 686,
+        "title": "What Faraway does"
+      },
+      {
+        "start": 970,
+        "title": "Where Faraway is going",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 2310,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "4ed8c24e-c0f0-4f80-8a39-a438e8207f74": {
+    "title": "DYOR Deep Dive: Cool Cats",
+    "duration": 2140,
+    "summary": "A Cool Cats deep dive using the who, what, when, where and why.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 139,
+        "title": "Who is Cool Cats"
+      },
+      {
+        "start": 285,
+        "title": "What Cool Cats creates"
+      },
+      {
+        "start": 632,
+        "title": "When",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 1037,
+        "title": "Where"
+      },
+      {
+        "start": 1334,
+        "title": "Why"
+      },
+      {
+        "start": 2056,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "409fc599-e59f-4251-ab58-18858b47a00c": {
+    "title": "DYOR Deep Dive: Sugartown by Zynga",
+    "duration": 1215,
+    "summary": "A Sugartown deep dive covering Zynga, the game, and where it stands.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 239,
+        "title": "Who is Zynga"
+      },
+      {
+        "start": 456,
+        "title": "What is Sugartown",
+        "keywords": [
+          "Coinbase"
+        ]
+      },
+      {
+        "start": 906,
+        "title": "When",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 966,
+        "title": "Why"
+      },
+      {
+        "start": 1162,
+        "title": "Closing thoughts"
+      }
+    ]
   }
 };
