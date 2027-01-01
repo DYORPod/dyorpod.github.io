@@ -2706,5 +2706,211 @@ window.DYOR_EPISODE_CHAPTERS = {
         "title": "Closing thoughts, Hype and Kraken's bank charter"
       }
     ]
+  },
+  "303d118f-863f-4084-9644-cf2105b8c66f": {
+    "title": "Will Work for Crypto: Ep. 7",
+    "duration": 3827,
+    "summary": "Bitcoin, Ethereum, Doge, Pangu, Pepe, SUI and Hype charts, plus the ETH/BTC trade.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 650,
+        "title": "Bitcoin chart, levels and range"
+      },
+      {
+        "start": 1470,
+        "title": "Ethereum chart and ETH/BTC"
+      },
+      {
+        "start": 2325,
+        "title": "Doge chart"
+      },
+      {
+        "start": 2480,
+        "title": "Pangu chart"
+      },
+      {
+        "start": 2705,
+        "title": "Pepe chart"
+      },
+      {
+        "start": 3031,
+        "title": "SUI chart"
+      },
+      {
+        "start": 3423,
+        "title": "Hype chart"
+      },
+      {
+        "start": 3716,
+        "title": "Closing thoughts and sign-off"
+      }
+    ]
+  },
+  "087ee5cc-5e67-4b3d-9bfb-d86cba0b70a4": {
+    "title": "Will Work for Crypto: Ep. 6",
+    "duration": 3651,
+    "summary": "Bitcoin, Doge, Hype and Pangu charts, Fed liquidity, and the Stonk Brokers ecosystem.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and Stonk Brokers"
+      },
+      {
+        "start": 685,
+        "title": "Bitcoin chart and DCA levels"
+      },
+      {
+        "start": 2140,
+        "title": "Doge chart and altcoin picks"
+      },
+      {
+        "start": 2630,
+        "title": "Hype chart"
+      },
+      {
+        "start": 2950,
+        "title": "Pangu chart"
+      },
+      {
+        "start": 3520,
+        "title": "Closing thoughts and sign-off"
+      }
+    ]
+  },
+  "f6bde5ae-265b-4b1f-b871-467423f3ac6f": {
+    "title": "Will Work For Crypto: Ep. 5",
+    "duration": 3853,
+    "summary": "Bitcoin, Ethereum, Doge and Hype charts, plus a SpaceX chart and launch discussion.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 405,
+        "title": "Bitcoin chart and accumulation zone"
+      },
+      {
+        "start": 1430,
+        "title": "Ethereum chart"
+      },
+      {
+        "start": 2035,
+        "title": "Doge chart"
+      },
+      {
+        "start": 2470,
+        "title": "Hype chart"
+      },
+      {
+        "start": 3055,
+        "title": "SpaceX chart",
+        "keywords": [
+          "SpaceX"
+        ]
+      },
+      {
+        "start": 3680,
+        "title": "Closing thoughts and sign-off"
+      }
+    ]
+  },
+  "41ac6618-1715-486e-a851-a4bdfb58d394": {
+    "title": "Will Work For Crypto: Ep. 4",
+    "duration": 3571,
+    "summary": "Bitcoin, Ethereum, Doge, Hype and Solana charts, plus a SpaceX chart after its IPO.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 496,
+        "title": "Bitcoin chart and DCA levels"
+      },
+      {
+        "start": 1438,
+        "title": "Ethereum chart"
+      },
+      {
+        "start": 2023,
+        "title": "Doge chart"
+      },
+      {
+        "start": 2280,
+        "title": "Hype chart"
+      },
+      {
+        "start": 2445,
+        "title": "Solana chart",
+        "keywords": [
+          "Solana"
+        ]
+      },
+      {
+        "start": 2715,
+        "title": "SpaceX chart",
+        "keywords": [
+          "SpaceX"
+        ]
+      },
+      {
+        "start": 3465,
+        "title": "Closing thoughts and sign-off"
+      }
+    ]
+  },
+  "4513593f-dbaf-421e-85a3-b6500d243c97": {
+    "title": "Will Work For Crypto: Ep. 3",
+    "duration": 3635,
+    "summary": "Bitcoin, ETH/BTC, Doge, Casper, Chainlink and Hype charts, plus the Clarity Act.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 553,
+        "title": "Bitcoin chart and market range"
+      },
+      {
+        "start": 1480,
+        "title": "ETH/BTC chart and Ethereum"
+      },
+      {
+        "start": 2011,
+        "title": "Doge chart"
+      },
+      {
+        "start": 2176,
+        "title": "Clarity Act discussion",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 2345,
+        "title": "Casper chart"
+      },
+      {
+        "start": 2833,
+        "title": "Chainlink chart",
+        "keywords": [
+          "Chainlink"
+        ]
+      },
+      {
+        "start": 3041,
+        "title": "Hype chart"
+      },
+      {
+        "start": 3475,
+        "title": "Closing thoughts and sign-off"
+      }
+    ]
   }
 };
