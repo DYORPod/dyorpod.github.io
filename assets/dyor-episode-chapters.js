@@ -1383,5 +1383,547 @@ window.DYOR_EPISODE_CHAPTERS = {
         ]
       }
     ]
+  },
+  "9d41bb27-8c23-4770-a7b9-9aca2f986381": {
+    "title": "DYOR Sunday: Ep. 12 - September 13, 2026",
+    "duration": 7460,
+    "summary": "FERC data center rules, Google's Finnish nuclear deal, the Clarity Act and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 1000,
+        "title": "FERC data center grid connection rules",
+        "keywords": [
+          "energy",
+          "regulation"
+        ]
+      },
+      {
+        "start": 1647,
+        "title": "SpaceX AI hosting deal and Colossus",
+        "keywords": [
+          "AI",
+          "space"
+        ]
+      },
+      {
+        "start": 2295,
+        "title": "Local AI and the Revolut data leak",
+        "keywords": [
+          "AI",
+          "cybersecurity"
+        ]
+      },
+      {
+        "start": 2458,
+        "title": "Google buys Finnish nuclear power",
+        "keywords": [
+          "energy",
+          "Google"
+        ]
+      },
+      {
+        "start": 2988,
+        "title": "Duane Arnold nuclear restart in Iowa",
+        "keywords": [
+          "energy"
+        ]
+      },
+      {
+        "start": 3270,
+        "title": "Bitcoin DCA and the Mag 7",
+        "keywords": [
+          "stocks",
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 3668,
+        "title": "Clarity Act vote and crypto regulation",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 4535,
+        "title": "EU crypto rules, ESMA and MiCA",
+        "keywords": [
+          "regulation",
+          "prediction markets"
+        ]
+      },
+      {
+        "start": 4676,
+        "title": "US Bank tests USDC on Stellar",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 4800,
+        "title": "Nasdaq and Kraken",
+        "keywords": [
+          "stocks",
+          "stock market"
+        ]
+      },
+      {
+        "start": 5085,
+        "title": "Crypto.com, Coinbase and Robinhood",
+        "keywords": [
+          "prediction markets"
+        ]
+      },
+      {
+        "start": 5548,
+        "title": "MetaMask and Consensys split"
+      },
+      {
+        "start": 5853,
+        "title": "Pudgy Penguins and the NFT segment"
+      },
+      {
+        "start": 6038,
+        "title": "Layer 2s and Ethereum",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 6396,
+        "title": "Apes and Ape Chain"
+      },
+      {
+        "start": 6605,
+        "title": "Klaynosaurus and other NFT projects"
+      },
+      {
+        "start": 6778,
+        "title": "Meebits, Clutch Markets and Unvault"
+      },
+      {
+        "start": 7270,
+        "title": "Sign-off"
+      }
+    ]
+  },
+  "88be990d-3e00-4c59-ba42-376409bd8ff0": {
+    "title": "DYOR Sunday: Ep. 11 - September 6, 2026",
+    "duration": 8397,
+    "summary": "Nvidia and Hugging Face, Anthropic's Texas compute deal, the Clarity Act and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 416,
+        "title": "Liquid Bridge hack and AI-assisted scams",
+        "keywords": [
+          "cybersecurity",
+          "hacking",
+          "AI"
+        ]
+      },
+      {
+        "start": 1060,
+        "title": "Nvidia agrees to buy Hugging Face",
+        "keywords": [
+          "Nvidia",
+          "AI"
+        ]
+      },
+      {
+        "start": 2170,
+        "title": "Anthropic buys more compute in Texas",
+        "keywords": [
+          "Anthropic",
+          "AI",
+          "energy"
+        ]
+      },
+      {
+        "start": 3621,
+        "title": "Helix robot company buys compute",
+        "keywords": [
+          "AI",
+          "energy"
+        ]
+      },
+      {
+        "start": 4070,
+        "title": "NFT projects, Blocky and Chimpers"
+      },
+      {
+        "start": 4204,
+        "title": "Clarity Act and crypto legislation",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 4675,
+        "title": "Citi uses Swift's blockchain"
+      },
+      {
+        "start": 5052,
+        "title": "Self-custody, Ledger and Trezor"
+      },
+      {
+        "start": 5272,
+        "title": "AMC CEO and Robinhood",
+        "keywords": [
+          "stocks"
+        ]
+      },
+      {
+        "start": 5433,
+        "title": "Prediction markets and the Supreme Court",
+        "keywords": [
+          "prediction markets",
+          "regulation"
+        ]
+      },
+      {
+        "start": 5838,
+        "title": "Trezor ShipMonk data breach",
+        "keywords": [
+          "cybersecurity",
+          "hacking"
+        ]
+      },
+      {
+        "start": 6009,
+        "title": "Kraken and SoFi USD",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 6120,
+        "title": "Worldcoin proof kit and identity checks"
+      },
+      {
+        "start": 6610,
+        "title": "NFT conversation"
+      },
+      {
+        "start": 6776,
+        "title": "Pudgy Penguins and Abstract"
+      },
+      {
+        "start": 8300,
+        "title": "Closing thoughts and sign-off"
+      }
+    ]
+  },
+  "a8db5cbb-2a95-4817-9c33-4cfa0dc3a5ac": {
+    "title": "DYOR Sunday: Ep. 10 - August 30, 2026",
+    "duration": 7214,
+    "summary": "Bitcoin, Ethereum and Doge charts, oil price volatility, and AI data center power.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 438,
+        "title": "Bitcoin chart, range and levels",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 1596,
+        "title": "Ethereum chart",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 2370,
+        "title": "Doge and the altcoin market"
+      },
+      {
+        "start": 3192,
+        "title": "Oil volatility and the macro picture",
+        "keywords": [
+          "oil",
+          "energy"
+        ]
+      },
+      {
+        "start": 3816,
+        "title": "AI and energy: power for new data centers",
+        "keywords": [
+          "AI",
+          "energy"
+        ]
+      },
+      {
+        "start": 3982,
+        "title": "OpenAI and the Georgia power deal",
+        "keywords": [
+          "OpenAI",
+          "energy"
+        ]
+      },
+      {
+        "start": 4698,
+        "title": "Georgia build and nuclear power",
+        "keywords": [
+          "energy"
+        ]
+      },
+      {
+        "start": 5509,
+        "title": "Bitcoin miners and AI capacity",
+        "keywords": [
+          "Bitcoin",
+          "AI",
+          "energy"
+        ]
+      },
+      {
+        "start": 5819,
+        "title": "Anthropic, IPOs and Nvidia chips",
+        "keywords": [
+          "Anthropic",
+          "Nvidia",
+          "stocks"
+        ]
+      },
+      {
+        "start": 6697,
+        "title": "Nvidia and Hugging Face",
+        "keywords": [
+          "Nvidia"
+        ]
+      },
+      {
+        "start": 6750,
+        "title": "SpaceX and Tesla solar plans, and sign-off",
+        "keywords": [
+          "space",
+          "energy"
+        ]
+      }
+    ]
+  },
+  "ca1291bd-dcd1-4cc2-9df4-0242321f69cd": {
+    "title": "DYOR Sunday: Ep. 9 - August 23, 2026",
+    "duration": 8699,
+    "summary": "Bitcoin and Ethereum charts, OpenAI power deals, the Clarity Act vote and the NFT market.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 446,
+        "title": "Bitcoin market analysis",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 1803,
+        "title": "Ethereum breaks above $2,000",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 2076,
+        "title": "Pepe and altcoins"
+      },
+      {
+        "start": 2279,
+        "title": "Hype chart"
+      },
+      {
+        "start": 2925,
+        "title": "S&P, Jackson Hole and the Fed",
+        "keywords": [
+          "stocks",
+          "Fed"
+        ]
+      },
+      {
+        "start": 3131,
+        "title": "OpenAI power deals and data centers",
+        "keywords": [
+          "OpenAI",
+          "energy",
+          "AI"
+        ]
+      },
+      {
+        "start": 3780,
+        "title": "AI infrastructure and power equipment",
+        "keywords": [
+          "AI",
+          "energy"
+        ]
+      },
+      {
+        "start": 4145,
+        "title": "Clarity Act, SEC and CFTC",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 5302,
+        "title": "Polymarket and Kalshi",
+        "keywords": [
+          "prediction markets"
+        ]
+      },
+      {
+        "start": 5489,
+        "title": "Grayscale Zcash trust"
+      },
+      {
+        "start": 5810,
+        "title": "Venmo, Western Union and payments",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 6586,
+        "title": "NFT conversation, Bored Ape Yacht Club"
+      },
+      {
+        "start": 7429,
+        "title": "Quirkies and other NFT projects"
+      },
+      {
+        "start": 8580,
+        "title": "Closing thoughts and sign-off"
+      }
+    ]
+  },
+  "3a381dd0-8260-4163-922b-f0af5faabdef": {
+    "title": "DYOR Sunday: Ep. 8 - August 16, 2026",
+    "duration": 7622,
+    "summary": "Bitcoin and Ethereum charts, Riot's AI capacity deal, the Clarity Act, Tether and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 494,
+        "title": "Bitcoin market analysis",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 1218,
+        "title": "Ethereum chart",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 1328,
+        "title": "Doge, Link and other altcoins"
+      },
+      {
+        "start": 1500,
+        "title": "Tao chart"
+      },
+      {
+        "start": 2463,
+        "title": "Clarity Act Senate timing",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 2886,
+        "title": "Riot Platforms AI capacity deal",
+        "keywords": [
+          "AI",
+          "energy",
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 3082,
+        "title": "FERC, PJM and nuclear plants",
+        "keywords": [
+          "energy",
+          "regulation"
+        ]
+      },
+      {
+        "start": 3919,
+        "title": "Bitcoin bottom and gold comparison",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 4154,
+        "title": "Clarity Act and crypto news",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 4350,
+        "title": "Kraken and crypto policy",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 4751,
+        "title": "Custodia Bank and the Supreme Court",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 4865,
+        "title": "Tether, Stripe and Tempo",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 5239,
+        "title": "OpenSea and Coinbase"
+      },
+      {
+        "start": 5583,
+        "title": "USDC, Mastercard and MetaMask",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 5988,
+        "title": "Robinhood and the NFT market"
+      },
+      {
+        "start": 6317,
+        "title": "Pudgy Penguins and NFT projects",
+        "keywords": [
+          "TCG"
+        ]
+      },
+      {
+        "start": 6968,
+        "title": "Robinhood and the NFT market"
+      }
+    ]
   }
 };
