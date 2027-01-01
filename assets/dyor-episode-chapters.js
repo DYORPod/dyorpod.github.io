@@ -4225,5 +4225,276 @@ window.DYOR_EPISODE_CHAPTERS = {
         "title": "Closing thoughts"
       }
     ]
+  },
+  "6f380f83-0a87-4f3a-801e-c9bda50d6630": {
+    "title": "DYOR - Ep. 44",
+    "duration": 4079,
+    "summary": "Administration and market structure news, the strategic Bitcoin reserve, SEC and ETF news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 170,
+        "title": "Administration and market structure news",
+        "keywords": [
+          "regulation",
+          "stablecoin",
+          "stocks"
+        ]
+      },
+      {
+        "start": 1161,
+        "title": "Strategic Bitcoin reserve",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 1714,
+        "title": "SEC news",
+        "keywords": [
+          "Coinbase"
+        ]
+      },
+      {
+        "start": 2038,
+        "title": "JPMorgan and IPO news"
+      },
+      {
+        "start": 2230,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 2519,
+        "title": "Pudgy Penguins",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 3942,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "7b3eeea0-aa68-4ec4-a0a4-bc33ac28bac9": {
+    "title": "DYOR - Ep. 43",
+    "duration": 4195,
+    "summary": "Genius Act updates, stablecoin legislation, the presidential working group, World Liberty Financial, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 329,
+        "title": "Genius Act updates",
+        "keywords": [
+          "regulation",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 1233,
+        "title": "Stablecoin legislation follow-up"
+      },
+      {
+        "start": 1730,
+        "title": "Presidential working group",
+        "keywords": [
+          "Bitcoin",
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 2131,
+        "title": "World Liberty Financial"
+      },
+      {
+        "start": 2248,
+        "title": "NFT news and the big four",
+        "keywords": [
+          "Coinbase"
+        ]
+      },
+      {
+        "start": 4051,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "a2904f9d-33ec-457f-a5a4-330a39644afd": {
+    "title": "DYOR - Ep. 42",
+    "duration": 3830,
+    "summary": "Genius Act and Clarity Act updates, bank regulator guidance, Ripple ETF news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 180,
+        "title": "Genius Act and Clarity Act updates",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 695,
+        "title": "Fed, OCC and FDIC guidance"
+      },
+      {
+        "start": 940,
+        "title": "OCC news",
+        "keywords": [
+          "Bitcoin",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 1568,
+        "title": "Ripple and ETF news"
+      },
+      {
+        "start": 2019,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 2159,
+        "title": "Pudgy Penguins"
+      },
+      {
+        "start": 2574,
+        "title": "Doodles",
+        "keywords": [
+          "AI"
+        ]
+      },
+      {
+        "start": 2696,
+        "title": "General Web3 news",
+        "keywords": [
+          "Chainlink",
+          "Coinbase",
+          "stocks"
+        ]
+      },
+      {
+        "start": 3685,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "7c298be0-c8a1-4961-bb13-641594e79571": {
+    "title": "DYOR - Ep. 41",
+    "duration": 5229,
+    "summary": "SEC and ETF news, a House tax hearing, Trump family crypto news, World Liberty Financial, Coinbase, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 269,
+        "title": "SEC and ETF news"
+      },
+      {
+        "start": 730,
+        "title": "House Ways and Means hearing",
+        "keywords": [
+          "regulation",
+          "stablecoin",
+          "stocks"
+        ]
+      },
+      {
+        "start": 1571,
+        "title": "Trump family crypto news",
+        "keywords": [
+          "Bitcoin",
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 1750,
+        "title": "World Liberty Financial",
+        "keywords": [
+          "AI"
+        ]
+      },
+      {
+        "start": 2621,
+        "title": "Coinbase news",
+        "keywords": [
+          "Coinbase"
+        ]
+      },
+      {
+        "start": 3439,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 4238,
+        "title": "Azuki"
+      },
+      {
+        "start": 5207,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "2c73af8d-d418-4258-9311-3acb2ddb854c": {
+    "title": "DYOR - Ep. 40",
+    "duration": 4206,
+    "summary": "Administration news, Senate and Clarity Act updates, international stablecoin news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 178,
+        "title": "Administration news",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 639,
+        "title": "Senate and Clarity Act updates",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 1843,
+        "title": "International stablecoin news",
+        "keywords": [
+          "AI",
+          "Bitcoin",
+          "Chainlink",
+          "Coinbase",
+          "Solana"
+        ]
+      },
+      {
+        "start": 2657,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 2749,
+        "title": "Pudgy Penguins"
+      },
+      {
+        "start": 3136,
+        "title": "General NFT and Web3 news"
+      },
+      {
+        "start": 4059,
+        "title": "Closing thoughts"
+      }
+    ]
   }
 };
