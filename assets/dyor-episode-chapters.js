@@ -5730,5 +5730,174 @@ window.DYOR_EPISODE_CHAPTERS = {
         "title": "Closing thoughts"
       }
     ]
+  },
+  "1e8de4cf-57a7-4e4e-a027-2e51619e98e0": {
+    "title": "DYOR - Ep. 9",
+    "duration": 1986,
+    "summary": "Doodles, Mocaverse, and Ripple news.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 164,
+        "title": "Doodles and the big three"
+      },
+      {
+        "start": 709,
+        "title": "Mocaverse",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 1589,
+        "title": "Ripple and crypto news",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 1884,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "7f2f0f5b-e3c1-4196-b092-65c8e5672c1b": {
+    "title": "DYOR - Ep. 8",
+    "duration": 2319,
+    "summary": "Yuga Labs, Pudgy Penguins, Doodles, and crypto news.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 186,
+        "title": "Yuga Labs"
+      },
+      {
+        "start": 553,
+        "title": "Pudgy Penguins"
+      },
+      {
+        "start": 895,
+        "title": "Doodles",
+        "keywords": [
+          "Coinbase"
+        ]
+      },
+      {
+        "start": 1401,
+        "title": "Crypto news",
+        "keywords": [
+          "Bitcoin",
+          "Ethereum",
+          "regulation"
+        ]
+      },
+      {
+        "start": 2186,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "8ba04a3a-3bea-49f9-9b6e-9f06d622909b": {
+    "title": "DYOR - Ep. 7",
+    "duration": 1845,
+    "summary": "Yuga Labs, Pudgy Penguins, and Web3 gaming.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 216,
+        "title": "Yuga Labs"
+      },
+      {
+        "start": 923,
+        "title": "Web3 gaming",
+        "keywords": [
+          "Bitcoin",
+          "AI",
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 1795,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "e4ad4646-2570-446c-82a3-91cd29d10eb4": {
+    "title": "DYOR - Ep. 5",
+    "duration": 2229,
+    "summary": "Blast and Blur, Pudgy Penguins, and Web3 gaming.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 232,
+        "title": "Blast and Blur",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 980,
+        "title": "Pudgy Penguins"
+      },
+      {
+        "start": 1416,
+        "title": "Web3 gaming",
+        "keywords": [
+          "Bitcoin",
+          "stocks"
+        ]
+      },
+      {
+        "start": 2025,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "29d4969c-21eb-40d7-8ee1-190fedf683f8": {
+    "title": "DYOR - Ep. 4",
+    "duration": 1602,
+    "summary": "Moonbirds, meme coins, Pudgy Penguins, and market prices.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 80,
+        "title": "Moonbirds"
+      },
+      {
+        "start": 656,
+        "title": "Meme coins"
+      },
+      {
+        "start": 780,
+        "title": "Pudgy Penguins"
+      },
+      {
+        "start": 901,
+        "title": "Market and price action",
+        "keywords": [
+          "Bitcoin",
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 1516,
+        "title": "Closing thoughts"
+      }
+    ]
   }
 };
