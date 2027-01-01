@@ -3670,5 +3670,276 @@ window.DYOR_EPISODE_CHAPTERS = {
         "title": "Closing thoughts"
       }
     ]
+  },
+  "fa29257b-01a9-4936-a841-64bf3ded6481": {
+    "title": "DYOR - Ep. 54",
+    "duration": 5466,
+    "summary": "Administration news, ETF redemptions, Japan and Latin America, crypto business news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 184,
+        "title": "Administration news and ETF redemptions",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 1055,
+        "title": "International crypto news"
+      },
+      {
+        "start": 1561,
+        "title": "Latin America crypto news",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 1898,
+        "title": "General crypto news",
+        "keywords": [
+          "Bitcoin",
+          "Chainlink",
+          "Coinbase",
+          "Ethereum",
+          "prediction markets"
+        ]
+      },
+      {
+        "start": 3204,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 3290,
+        "title": "Pudgy Penguins",
+        "keywords": [
+          "AI"
+        ]
+      },
+      {
+        "start": 3757,
+        "title": "Azuki"
+      },
+      {
+        "start": 5305,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "eba34fec-9cc4-4a15-8f76-abc11a4b2c2b": {
+    "title": "DYOR - Ep. 53",
+    "duration": 3758,
+    "summary": "Clarity Act updates, international crypto news, JPMorgan, and NFT projects including Pudgy Penguins and Heavy Metal.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 193,
+        "title": "Clarity Act updates"
+      },
+      {
+        "start": 537,
+        "title": "Draft bill and executive order",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 1438,
+        "title": "International crypto news",
+        "keywords": [
+          "Chainlink",
+          "Coinbase",
+          "regulation",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 2106,
+        "title": "Crypto business news and JPMorgan"
+      },
+      {
+        "start": 2412,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 2676,
+        "title": "Pudgy Penguins"
+      },
+      {
+        "start": 2979,
+        "title": "Heavy Metal",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 3620,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "f120e447-9cba-4de7-8ff3-f32eec1cd035": {
+    "title": "DYOR - Ep. 52",
+    "duration": 3891,
+    "summary": "SEC and administration news, ICE and Polymarket, IPOs, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 200,
+        "title": "Administration and SEC news",
+        "keywords": [
+          "Ethereum",
+          "regulation",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 1169,
+        "title": "ICE and Polymarket",
+        "keywords": [
+          "Bitcoin",
+          "Coinbase",
+          "prediction markets",
+          "stocks"
+        ]
+      },
+      {
+        "start": 1470,
+        "title": "Coinbase news"
+      },
+      {
+        "start": 1996,
+        "title": "International crypto news"
+      },
+      {
+        "start": 2400,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 2645,
+        "title": "Pudgy Penguins"
+      },
+      {
+        "start": 2903,
+        "title": "Azuki"
+      },
+      {
+        "start": 3745,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "74d9d634-4316-4ed3-a18b-a2b65cd73742": {
+    "title": "DYOR - Ep. 51",
+    "duration": 4138,
+    "summary": "SEC and CFTC updates, state crypto news, Swift and Vanguard, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 250,
+        "title": "Administration, SEC and CFTC updates",
+        "keywords": [
+          "regulation",
+          "stocks"
+        ]
+      },
+      {
+        "start": 972,
+        "title": "State crypto news",
+        "keywords": [
+          "AI",
+          "Bitcoin",
+          "Chainlink",
+          "Coinbase"
+        ]
+      },
+      {
+        "start": 1792,
+        "title": "Swift and Vanguard"
+      },
+      {
+        "start": 1986,
+        "title": "NFT news and the big four",
+        "keywords": [
+          "Ethereum",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 2145,
+        "title": "Pudgy Penguins"
+      },
+      {
+        "start": 4020,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "ef2d9cd8-b97f-4fef-bf67-ecdee81c6a1b": {
+    "title": "DYOR - Ep. 50!!!",
+    "duration": 4487,
+    "summary": "Market structure bill updates, ETF news, stablecoins, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 202,
+        "title": "Market structure bill updates",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 1510,
+        "title": "ETF news"
+      },
+      {
+        "start": 1608,
+        "title": "Stablecoin news",
+        "keywords": [
+          "Coinbase",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 2064,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 2193,
+        "title": "Pudgy Penguins",
+        "keywords": [
+          "Bitcoin",
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 3020,
+        "title": "Doodles"
+      },
+      {
+        "start": 3100,
+        "title": "Azuki"
+      },
+      {
+        "start": 4330,
+        "title": "Closing thoughts"
+      }
+    ]
   }
 };
