@@ -3941,5 +3941,289 @@ window.DYOR_EPISODE_CHAPTERS = {
         "title": "Closing thoughts"
       }
     ]
+  },
+  "cda1d703-f3a0-4994-a793-bb69ca7ad6be": {
+    "title": "DYOR - Ep. 49",
+    "duration": 4646,
+    "summary": "Clarity Act updates, ETF and SEC news, IPOs, Hong Kong, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 169,
+        "title": "Clarity Act and administration news",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 520,
+        "title": "ETF news"
+      },
+      {
+        "start": 838,
+        "title": "SEC news",
+        "keywords": [
+          "Bitcoin",
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 1140,
+        "title": "Administration adjacent news"
+      },
+      {
+        "start": 1368,
+        "title": "IPO news",
+        "keywords": [
+          "Ethereum",
+          "Solana"
+        ]
+      },
+      {
+        "start": 2057,
+        "title": "Hong Kong and China"
+      },
+      {
+        "start": 2160,
+        "title": "Broader crypto news"
+      },
+      {
+        "start": 2426,
+        "title": "NFT news and the big four",
+        "keywords": [
+          "AI",
+          "Coinbase",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 4480,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "35692fc1-51e4-4d5a-ada3-7434c648ae5c": {
+    "title": "DYOR - Ep. 48",
+    "duration": 4673,
+    "summary": "SEC updates, Senate movement, World Liberty Financial, international crypto news, CoinShares and IPOs, and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 329,
+        "title": "SEC and administration news"
+      },
+      {
+        "start": 739,
+        "title": "Senate updates",
+        "keywords": [
+          "Bitcoin",
+          "stocks"
+        ]
+      },
+      {
+        "start": 1104,
+        "title": "World Liberty Financial"
+      },
+      {
+        "start": 1192,
+        "title": "International crypto news",
+        "keywords": [
+          "Ethereum",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 1715,
+        "title": "CoinShares and IPO news"
+      },
+      {
+        "start": 2626,
+        "title": "NFT news and the big four",
+        "keywords": [
+          "AI",
+          "Coinbase"
+        ]
+      },
+      {
+        "start": 4503,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "33c4d307-56a9-4394-a070-b000855b163b": {
+    "title": "DYOR - Ep. 47",
+    "duration": 6676,
+    "summary": "SEC and tokenization, administration news, World Liberty Financial, IPOs, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 189,
+        "title": "SEC and tokenization news",
+        "keywords": [
+          "prediction markets",
+          "regulation"
+        ]
+      },
+      {
+        "start": 941,
+        "title": "Administration news",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 1452,
+        "title": "Government crypto holdings"
+      },
+      {
+        "start": 1795,
+        "title": "World Liberty Financial"
+      },
+      {
+        "start": 2334,
+        "title": "Trump and IPO news",
+        "keywords": [
+          "Bitcoin",
+          "Coinbase",
+          "stocks"
+        ]
+      },
+      {
+        "start": 3009,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 3234,
+        "title": "Pudgy Penguins",
+        "keywords": [
+          "AI"
+        ]
+      },
+      {
+        "start": 6646,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "d8cbd60f-c543-4614-88e3-79b1723fbdb0": {
+    "title": "DYOR - Ep. 46",
+    "duration": 3927,
+    "summary": "Clarity Act and SEC news, the strategic Bitcoin reserve, Trump and World Liberty Financial, Wyoming, ETF inflows, and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 202,
+        "title": "Clarity Act and SEC news"
+      },
+      {
+        "start": 326,
+        "title": "Strategic Bitcoin reserve",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 1093,
+        "title": "Trump and World Liberty Financial"
+      },
+      {
+        "start": 1293,
+        "title": "Wyoming stablecoin",
+        "keywords": [
+          "regulation",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 1851,
+        "title": "ETF inflows",
+        "keywords": [
+          "AI",
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 2218,
+        "title": "International crypto news"
+      },
+      {
+        "start": 2541,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 2634,
+        "title": "Pudgy Penguins"
+      },
+      {
+        "start": 3885,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "cb206acf-c011-4e86-aa2d-9c4a0290900b": {
+    "title": "DYOR - Ep. 45",
+    "duration": 3398,
+    "summary": "Project Crypto and SEC news, CFTC updates, international news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 185,
+        "title": "Administration and Project Crypto"
+      },
+      {
+        "start": 495,
+        "title": "SEC news"
+      },
+      {
+        "start": 1063,
+        "title": "CFTC news",
+        "keywords": [
+          "Bitcoin",
+          "Ethereum",
+          "regulation"
+        ]
+      },
+      {
+        "start": 1689,
+        "title": "International crypto news",
+        "keywords": [
+          "Coinbase"
+        ]
+      },
+      {
+        "start": 2048,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 2277,
+        "title": "Pudgy Penguins"
+      },
+      {
+        "start": 2541,
+        "title": "General NFT and Web3 news",
+        "keywords": [
+          "Coinbase"
+        ]
+      },
+      {
+        "start": 3160,
+        "title": "Closing thoughts"
+      }
+    ]
   }
 };
