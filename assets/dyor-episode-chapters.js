@@ -4744,5 +4744,266 @@ window.DYOR_EPISODE_CHAPTERS = {
         ]
       }
     ]
+  },
+  "2745cd0b-7743-4782-923e-351054ae6d6a": {
+    "title": "DYOR - Ep. 34",
+    "duration": 3441,
+    "summary": "Administration and SEC news, Trump family crypto news, stablecoin news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 226,
+        "title": "Administration and SEC news",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 804,
+        "title": "Trump family crypto news",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 1252,
+        "title": "Stablecoin news",
+        "keywords": [
+          "Coinbase",
+          "stablecoin",
+          "stocks"
+        ]
+      },
+      {
+        "start": 1882,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 2174,
+        "title": "Pudgy Penguins"
+      },
+      {
+        "start": 2384,
+        "title": "Doodles"
+      },
+      {
+        "start": 2698,
+        "title": "Azuki",
+        "keywords": [
+          "Bitcoin"
+        ]
+      }
+    ]
+  },
+  "2ef301f6-b825-411e-82db-22b4d2762293": {
+    "title": "DYOR - Ep. 33",
+    "duration": 3742,
+    "summary": "Administration news, Trump crypto news, state Bitcoin legislation, international crypto news, the Ethereum Pectra upgrade, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 268,
+        "title": "Administration news",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 681,
+        "title": "Trump crypto news",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 1231,
+        "title": "State Bitcoin legislation",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 1343,
+        "title": "International crypto news"
+      },
+      {
+        "start": 1803,
+        "title": "Ethereum Pectra upgrade",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 1994,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 2533,
+        "title": "Doodles",
+        "keywords": [
+          "AI",
+          "Coinbase"
+        ]
+      },
+      {
+        "start": 3706,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "29cc83ce-059f-4056-9cb2-c0477d8792c4": {
+    "title": "DYOR - Ep. 32",
+    "duration": 4394,
+    "summary": "Administration and SEC news, bank regulator guidance, the Genius Act, international crypto news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 169,
+        "title": "Administration and SEC news",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 857,
+        "title": "Bank regulator guidance"
+      },
+      {
+        "start": 1006,
+        "title": "Senate and Genius Act",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 1132,
+        "title": "Trump crypto news"
+      },
+      {
+        "start": 1273,
+        "title": "International crypto news",
+        "keywords": [
+          "Bitcoin",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 1826,
+        "title": "Crypto business news",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 2122,
+        "title": "NFT news and the big four",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 2793,
+        "title": "Doodles"
+      },
+      {
+        "start": 3367,
+        "title": "General Web3 and NFT news",
+        "keywords": [
+          "Ethereum"
+        ]
+      }
+    ]
+  },
+  "7786937a-59d9-470a-af69-c279a4dc1bff": {
+    "title": "DYOR - Ep. 31",
+    "duration": 3402,
+    "summary": "Administration and SEC news, Trump crypto news, NFT projects, and Magic Eden.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 209,
+        "title": "Administration and SEC news",
+        "keywords": [
+          "regulation",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 778,
+        "title": "Trump crypto news",
+        "keywords": [
+          "Bitcoin",
+          "regulation"
+        ]
+      },
+      {
+        "start": 1638,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 1984,
+        "title": "Pudgy Penguins"
+      },
+      {
+        "start": 2180,
+        "title": "Doodles",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 2573,
+        "title": "Magic Eden"
+      }
+    ]
+  },
+  "a4e86206-78b4-46b0-909c-55f74f61ac04": {
+    "title": "DYOR - Ep. 30",
+    "duration": 2947,
+    "summary": "Administration and SEC news, Trump crypto news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 148,
+        "title": "Administration and SEC news",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 782,
+        "title": "Trump crypto news",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 1276,
+        "title": "NFT news and the big four",
+        "keywords": [
+          "AI",
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 2899,
+        "title": "Closing thoughts"
+      }
+    ]
   }
 };
