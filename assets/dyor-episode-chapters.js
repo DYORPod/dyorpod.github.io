@@ -5005,5 +5005,220 @@ window.DYOR_EPISODE_CHAPTERS = {
         "title": "Closing thoughts"
       }
     ]
+  },
+  "512c83d7-abe4-4a92-8fda-fe559d810b21": {
+    "title": "DYOR - Ep. 29",
+    "duration": 2926,
+    "summary": "SEC news, Ripple, international crypto news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 194,
+        "title": "SEC news",
+        "keywords": [
+          "regulation",
+          "stablecoin",
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 1202,
+        "title": "Ripple"
+      },
+      {
+        "start": 1396,
+        "title": "International crypto news",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 1669,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 1833,
+        "title": "Pudgy Penguins"
+      },
+      {
+        "start": 2040,
+        "title": "Doodles"
+      },
+      {
+        "start": 2470,
+        "title": "Binance and more crypto news",
+        "keywords": [
+          "AI"
+        ]
+      },
+      {
+        "start": 2903,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "b504e324-7a9f-4470-8d6d-a55ca9af9597": {
+    "title": "DYOR - Ep. 28",
+    "duration": 3012,
+    "summary": "Administration news, international crypto news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 164,
+        "title": "Administration news",
+        "keywords": [
+          "regulation",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 1095,
+        "title": "International crypto news"
+      },
+      {
+        "start": 1174,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 1833,
+        "title": "Doodles",
+        "keywords": [
+          "AI"
+        ]
+      },
+      {
+        "start": 2181,
+        "title": "Azuki",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 2982,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "c8f6a2c3-a770-4f61-abae-0cc366ef4459": {
+    "title": "DYOR - Ep. 27",
+    "duration": 4509,
+    "summary": "Treasury news, SEC news, international crypto news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 186,
+        "title": "Treasury news"
+      },
+      {
+        "start": 451,
+        "title": "SEC news",
+        "keywords": [
+          "Bitcoin",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 1959,
+        "title": "International crypto news",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 2679,
+        "title": "NFT news and the big four",
+        "keywords": [
+          "Bitcoin",
+          "AI"
+        ]
+      }
+    ]
+  },
+  "154d40bb-90a5-437e-a365-5c59ac9dab84": {
+    "title": "DYOR - Ep. 26",
+    "duration": 3738,
+    "summary": "Administration news, international crypto news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 143,
+        "title": "Administration news",
+        "keywords": [
+          "Bitcoin",
+          "regulation"
+        ]
+      },
+      {
+        "start": 995,
+        "title": "International crypto news",
+        "keywords": [
+          "stablecoin",
+          "regulation"
+        ]
+      },
+      {
+        "start": 1714,
+        "title": "NFT news and the big four",
+        "keywords": [
+          "Ethereum",
+          "Solana"
+        ]
+      },
+      {
+        "start": 3713,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "28b09d33-3c42-471a-8e1f-cf3cafe26cf9": {
+    "title": "DYOR - Ep. 25",
+    "duration": 3355,
+    "summary": "Administration and SEC news, CFTC news, World Liberty Financial, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 133,
+        "title": "Administration and SEC news",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 458,
+        "title": "CFTC news"
+      },
+      {
+        "start": 543,
+        "title": "World Liberty Financial",
+        "keywords": [
+          "stablecoin",
+          "Bitcoin",
+          "Chainlink"
+        ]
+      },
+      {
+        "start": 1794,
+        "title": "NFT news and the big four",
+        "keywords": [
+          "Bitcoin",
+          "Ethereum"
+        ]
+      }
+    ]
   }
 };
