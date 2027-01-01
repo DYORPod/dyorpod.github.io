@@ -5564,5 +5564,171 @@ window.DYOR_EPISODE_CHAPTERS = {
         "title": "Closing thoughts"
       }
     ]
+  },
+  "a8d49f36-e12f-418a-a955-ef139087d849": {
+    "title": "DYOR - Ep. 14",
+    "duration": 2982,
+    "summary": "Crypto news, SEC and administration news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 206,
+        "title": "Crypto news",
+        "keywords": [
+          "AI",
+          "Bitcoin",
+          "stablecoin",
+          "regulation"
+        ]
+      },
+      {
+        "start": 1638,
+        "title": "NFT news and the big three",
+        "keywords": [
+          "regulation",
+          "stocks"
+        ]
+      },
+      {
+        "start": 2926,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "a41d8061-3d88-445a-bcdd-cfc99bc28697": {
+    "title": "DYOR - Ep. 13",
+    "duration": 2951,
+    "summary": "Crypto news, the big three NFT projects, and NFT news.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 176,
+        "title": "Crypto news",
+        "keywords": [
+          "Bitcoin",
+          "regulation"
+        ]
+      },
+      {
+        "start": 1890,
+        "title": "The big three",
+        "keywords": [
+          "Ethereum",
+          "Solana"
+        ]
+      },
+      {
+        "start": 2548,
+        "title": "NFT news"
+      },
+      {
+        "start": 2882,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "3e7649bf-2efb-43f8-be01-3b730867e3ce": {
+    "title": "DYOR - Ep. 12",
+    "duration": 2522,
+    "summary": "Crypto news, meme coins, and the big three NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 230,
+        "title": "Crypto news",
+        "keywords": [
+          "Bitcoin",
+          "regulation"
+        ]
+      },
+      {
+        "start": 850,
+        "title": "Meme coins",
+        "keywords": [
+          "Coinbase"
+        ]
+      },
+      {
+        "start": 1144,
+        "title": "NFT news and the big three",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 2445,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "ef3f139a-1f14-40e0-95d7-dbd54b1c02b5": {
+    "title": "DYOR - Ep. 11",
+    "duration": 1882,
+    "summary": "Crypto and politics news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 145,
+        "title": "Crypto and politics news",
+        "keywords": [
+          "Bitcoin",
+          "stocks"
+        ]
+      },
+      {
+        "start": 1213,
+        "title": "NFT news",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 1803,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "500875a5-4815-4463-b6f6-2cceb6439990": {
+    "title": "DYOR - Ep. 10",
+    "duration": 2085,
+    "summary": "Market news and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 123,
+        "title": "Market news",
+        "keywords": [
+          "Bitcoin",
+          "regulation"
+        ]
+      },
+      {
+        "start": 930,
+        "title": "NFT news",
+        "keywords": [
+          "Ethereum",
+          "AI"
+        ]
+      },
+      {
+        "start": 2016,
+        "title": "Closing thoughts"
+      }
+    ]
   }
 };
