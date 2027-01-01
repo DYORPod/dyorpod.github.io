@@ -1925,5 +1925,492 @@ window.DYOR_EPISODE_CHAPTERS = {
         "title": "Robinhood and the NFT market"
       }
     ]
+  },
+  "5f175edc-c0fa-498c-a6dd-4e147818fd61": {
+    "title": "DYOR Sunday: Ep. 7 - August 9, 2026",
+    "duration": 7480,
+    "summary": "Bitcoin and Ethereum charts, AI and nuclear energy, the Clarity Act, and the NFT market.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 721,
+        "title": "Bitcoin chart, range and resistance"
+      },
+      {
+        "start": 1371,
+        "title": "Ethereum chart"
+      },
+      {
+        "start": 1545,
+        "title": "Altcoin market, Solana, BNB and Doge"
+      },
+      {
+        "start": 1910,
+        "title": "Fed rate expectations and the stock market"
+      },
+      {
+        "start": 2352,
+        "title": "AI and energy: ERCOT, PJM and grid demand",
+        "keywords": [
+          "AI",
+          "energy"
+        ]
+      },
+      {
+        "start": 2766,
+        "title": "Holtec, Entergy and Hyundai nuclear agreement",
+        "keywords": [
+          "energy"
+        ]
+      },
+      {
+        "start": 2853,
+        "title": "AMD acquires Talis and AI built into chips",
+        "keywords": [
+          "AI",
+          "chips"
+        ]
+      },
+      {
+        "start": 3078,
+        "title": "SpaceX, xAI and data center power",
+        "keywords": [
+          "AI",
+          "space",
+          "energy"
+        ]
+      },
+      {
+        "start": 3267,
+        "title": "Nuclear energy companies and projects",
+        "keywords": [
+          "energy"
+        ]
+      },
+      {
+        "start": 4076,
+        "title": "Clarity Act updates",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 4266,
+        "title": "Fake IRS crypto letters and Trump Media's Crypto.com exit",
+        "keywords": [
+          "cybersecurity"
+        ]
+      },
+      {
+        "start": 4444,
+        "title": "EU MiCA review and Thailand crypto tax waiver",
+        "keywords": [
+          "regulation",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 4556,
+        "title": "Coldcard exploit and Bybit hack follow-ups",
+        "keywords": [
+          "cybersecurity",
+          "hacking",
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 4676,
+        "title": "AI, TradFi and the blockchain economy",
+        "keywords": [
+          "AI"
+        ]
+      },
+      {
+        "start": 5340,
+        "title": "NFT shutdowns, Apes and Pudgy Penguins"
+      },
+      {
+        "start": 5706,
+        "title": "Stonk Brokers, Robinhood NFTs and Mansers",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 7281,
+        "title": "Closing thoughts and sign-off"
+      }
+    ]
+  },
+  "187dbb78-c2fe-452a-90a9-1b155de10c8e": {
+    "title": "DYOR Sunday: Ep. 6 - August 2, 2026",
+    "duration": 7779,
+    "summary": "Bitcoin and altcoin charts, AI power deals, the Clarity Act, crypto hacks and Stonk Brokers.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 560,
+        "title": "Bitcoin chart and market structure"
+      },
+      {
+        "start": 1078,
+        "title": "Ethereum chart"
+      },
+      {
+        "start": 1200,
+        "title": "Hype chart"
+      },
+      {
+        "start": 1313,
+        "title": "Doge, Pengu and the altcoin market"
+      },
+      {
+        "start": 1695,
+        "title": "Stock market and the AI sector"
+      },
+      {
+        "start": 1972,
+        "title": "Clarity Act and market uncertainty",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 2070,
+        "title": "AI and energy: chips give way to power",
+        "keywords": [
+          "AI",
+          "energy",
+          "chips"
+        ]
+      },
+      {
+        "start": 2112,
+        "title": "OpenAI's Georgia power deal and PJM",
+        "keywords": [
+          "AI",
+          "energy",
+          "OpenAI"
+        ]
+      },
+      {
+        "start": 2580,
+        "title": "Grid rules, Texas and nuclear projects",
+        "keywords": [
+          "energy"
+        ]
+      },
+      {
+        "start": 3273,
+        "title": "Listener conversation and NFT projects"
+      },
+      {
+        "start": 3750,
+        "title": "Clarity Act updates",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 4166,
+        "title": "Minnesota prediction markets and the courts",
+        "keywords": [
+          "prediction markets",
+          "regulation"
+        ]
+      },
+      {
+        "start": 4380,
+        "title": "Russia crypto mining ban around Moscow",
+        "keywords": [
+          "Bitcoin",
+          "energy"
+        ]
+      },
+      {
+        "start": 4690,
+        "title": "Circle buys IBM blockchain patents, and MoonPay",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 4865,
+        "title": "Cathie Wood, Robinhood and Coinbase",
+        "keywords": [
+          "stocks"
+        ]
+      },
+      {
+        "start": 4932,
+        "title": "Crypto hacks and the Coldcard exploit",
+        "keywords": [
+          "cybersecurity",
+          "hacking"
+        ]
+      },
+      {
+        "start": 5537,
+        "title": "BitGo CEO challenges Anthropic, and quantum concerns",
+        "keywords": [
+          "Anthropic",
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 5881,
+        "title": "NFT segment: Stonk Brokers and the stonk pit"
+      },
+      {
+        "start": 6870,
+        "title": "Bored Ape trade, Grails OTC and NFT projects"
+      },
+      {
+        "start": 7520,
+        "title": "Closing thoughts and sign-off"
+      }
+    ]
+  },
+  "dd2938d7-b496-4a54-990f-40424cac277a": {
+    "title": "DYOR Sunday: Ep. 5 - July 26, 2026",
+    "duration": 7305,
+    "summary": "Bitcoin, Ethereum, Doge and Hype charts, guest Code on Web3, and nuclear power plans.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 525,
+        "title": "Bitcoin chart and accumulation zone"
+      },
+      {
+        "start": 819,
+        "title": "Ethereum chart"
+      },
+      {
+        "start": 935,
+        "title": "Doge chart"
+      },
+      {
+        "start": 1054,
+        "title": "Hype chart"
+      },
+      {
+        "start": 1255,
+        "title": "NFT buys: Space Riders and Frogs"
+      },
+      {
+        "start": 1489,
+        "title": "Guest Code joins on Web3 and NFTs"
+      },
+      {
+        "start": 1546,
+        "title": "Worldcoin fundraising and Web3 projects"
+      },
+      {
+        "start": 4371,
+        "title": "Crypto news: BitMEX and BitMart wind down",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 4867,
+        "title": "Power, Starlink and nuclear reactor plans",
+        "keywords": [
+          "energy",
+          "space"
+        ]
+      },
+      {
+        "start": 5071,
+        "title": "Nuclear energy conference and small modular reactors",
+        "keywords": [
+          "energy"
+        ]
+      },
+      {
+        "start": 6005,
+        "title": "Bitcoin miners pivoting to AI",
+        "keywords": [
+          "Bitcoin",
+          "AI"
+        ]
+      },
+      {
+        "start": 6625,
+        "title": "Closing thoughts and sign-off"
+      }
+    ]
+  },
+  "98bb3ee3-41d9-45c4-9246-703bf1f14f86": {
+    "title": "DYOR Sunday: Ep. 4 - July 19, 2026",
+    "duration": 7301,
+    "summary": "Bitcoin, Ethereum, Doge and Hype charts, guest Code on Web3, and nuclear power plans.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 522,
+        "title": "Bitcoin chart and accumulation zone"
+      },
+      {
+        "start": 816,
+        "title": "Ethereum chart"
+      },
+      {
+        "start": 935,
+        "title": "Doge chart"
+      },
+      {
+        "start": 1053,
+        "title": "Hype chart"
+      },
+      {
+        "start": 1253,
+        "title": "NFT buys: Space Riders and Frogs"
+      },
+      {
+        "start": 1480,
+        "title": "Guest Code joins on Web3 and NFTs"
+      },
+      {
+        "start": 1547,
+        "title": "Worldcoin fundraising and Web3 projects"
+      },
+      {
+        "start": 4370,
+        "title": "Crypto news: BitMEX and BitMart wind down",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 4860,
+        "title": "Power, Starlink and nuclear reactor plans",
+        "keywords": [
+          "energy",
+          "space"
+        ]
+      },
+      {
+        "start": 5070,
+        "title": "Nuclear energy conference and small modular reactors",
+        "keywords": [
+          "energy"
+        ]
+      },
+      {
+        "start": 6005,
+        "title": "Bitcoin miners pivoting to AI",
+        "keywords": [
+          "Bitcoin",
+          "AI"
+        ]
+      },
+      {
+        "start": 6620,
+        "title": "Closing thoughts and sign-off"
+      }
+    ]
+  },
+  "8180ae3d-209d-4444-8461-7b267d0f1d97": {
+    "title": "DYOR Sunday: Ep. 3 - July 12, 2026",
+    "duration": 7147,
+    "summary": "Bitcoin and Ethereum charts, the SpaceX chart, the Clarity Act, Robinhood Chain and NFT news.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 630,
+        "title": "Bitcoin chart and market overview"
+      },
+      {
+        "start": 1216,
+        "title": "Ethereum chart"
+      },
+      {
+        "start": 1312,
+        "title": "Altcoin market"
+      },
+      {
+        "start": 1346,
+        "title": "SpaceX chart and the Magnificent Seven",
+        "keywords": [
+          "SpaceX",
+          "stocks"
+        ]
+      },
+      {
+        "start": 2751,
+        "title": "Clarity Act updates",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 3186,
+        "title": "Coinbase growth and Circle's OCC trust charter",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 3425,
+        "title": "DTCC tokenized network and Swift",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 4038,
+        "title": "Coinbase UK MiFID license and European rules",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 4410,
+        "title": "Robinhood Chain launch",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 4713,
+        "title": "NFT conversation and Solana"
+      },
+      {
+        "start": 5280,
+        "title": "ApeFest at Beeple Studios"
+      },
+      {
+        "start": 5530,
+        "title": "Claynosaurz, Doodles and Cool Cats"
+      },
+      {
+        "start": 6146,
+        "title": "Quirkies news and NFT projects"
+      },
+      {
+        "start": 6531,
+        "title": "OpenSea and Coinbase NFT platforms"
+      },
+      {
+        "start": 7010,
+        "title": "Closing thoughts and sign-off"
+      }
+    ]
   }
 };
