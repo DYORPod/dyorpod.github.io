@@ -5389,5 +5389,180 @@ window.DYOR_EPISODE_CHAPTERS = {
         "title": "Closing thoughts"
       }
     ]
+  },
+  "1477959d-88b0-477e-9e68-c87b9af1fb9f": {
+    "title": "DYOR - Ep. 19",
+    "duration": 4111,
+    "summary": "Crypto news, NFT projects, and Doodles.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 178,
+        "title": "Crypto news",
+        "keywords": [
+          "AI",
+          "Bitcoin",
+          "regulation"
+        ]
+      },
+      {
+        "start": 2268,
+        "title": "NFT news and the big four"
+      },
+      {
+        "start": 2575,
+        "title": "Doodles",
+        "keywords": [
+          "AI"
+        ]
+      },
+      {
+        "start": 4089,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "401ad285-5d85-40ea-92c9-1817bc92bb30": {
+    "title": "DYOR - Ep. 18",
+    "duration": 2593,
+    "summary": "Trump and Melania coin news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 214,
+        "title": "Trump and Melania coin news",
+        "keywords": [
+          "Bitcoin",
+          "regulation"
+        ]
+      },
+      {
+        "start": 1555,
+        "title": "NFT news and the big four",
+        "keywords": [
+          "Coinbase",
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 2361,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "837dd940-83f8-4d61-a4e3-4a1306e29a83": {
+    "title": "DYOR - Ep. 17",
+    "duration": 3255,
+    "summary": "Crypto news, international crypto news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 327,
+        "title": "Crypto news",
+        "keywords": [
+          "Bitcoin",
+          "regulation"
+        ]
+      },
+      {
+        "start": 1296,
+        "title": "International crypto news",
+        "keywords": [
+          "Bitcoin",
+          "Solana"
+        ]
+      },
+      {
+        "start": 1903,
+        "title": "NFT news and the big four",
+        "keywords": [
+          "AI",
+          "Coinbase"
+        ]
+      },
+      {
+        "start": 3233,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "93f6441f-4186-4acf-9b6b-2b240128b3e0": {
+    "title": "DYOR - Ep. 16",
+    "duration": 3824,
+    "summary": "A 2024 recap, NFT projects, and the shift in crypto regulation.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 239,
+        "title": "2024 recap",
+        "keywords": [
+          "Bitcoin",
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 1669,
+        "title": "Pudgy Penguins"
+      },
+      {
+        "start": 2355,
+        "title": "Crypto regulation",
+        "keywords": [
+          "AI",
+          "regulation",
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 3797,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "d46ce8f4-a02a-4837-b781-8202f59232a6": {
+    "title": "DYOR - Ep. 15",
+    "duration": 1818,
+    "summary": "World Liberty Financial, the Pudgy Penguins token, and NFT news.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 141,
+        "title": "World Liberty Financial",
+        "keywords": [
+          "Bitcoin",
+          "regulation"
+        ]
+      },
+      {
+        "start": 1045,
+        "title": "Pudgy Penguins token",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 1531,
+        "title": "NFT news"
+      },
+      {
+        "start": 1758,
+        "title": "Closing thoughts"
+      }
+    ]
   }
 };
