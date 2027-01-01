@@ -2412,5 +2412,299 @@ window.DYOR_EPISODE_CHAPTERS = {
         "title": "Closing thoughts and sign-off"
       }
     ]
+  },
+  "4e6786e3-7ea0-4cc1-a750-2f6115f2d8dc": {
+    "title": "DYOR Sunday: Ep. 2 - July 5, 2026",
+    "duration": 7271,
+    "summary": "Bitcoin, Ethereum and Hype charts, the Clarity Act, stablecoins and Open USD, and NFT news.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 555,
+        "title": "Bitcoin chart and accumulation zone"
+      },
+      {
+        "start": 1380,
+        "title": "Ethereum chart"
+      },
+      {
+        "start": 1620,
+        "title": "Altcoin market and Hype"
+      },
+      {
+        "start": 1880,
+        "title": "S&P 500 and Kevin Warsh"
+      },
+      {
+        "start": 2040,
+        "title": "Market discussion and listener questions"
+      },
+      {
+        "start": 2673,
+        "title": "Crypto news and TradFi views",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 3000,
+        "title": "Chainlink and crypto infrastructure"
+      },
+      {
+        "start": 3459,
+        "title": "Clarity Act updates",
+        "keywords": [
+          "regulation",
+          "prediction markets"
+        ]
+      },
+      {
+        "start": 3950,
+        "title": "MiCA updates and EU crypto firms",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 4192,
+        "title": "Stablecoins and Open USD"
+      },
+      {
+        "start": 4980,
+        "title": "MetaMask, Polymarket and Robinhood yield",
+        "keywords": [
+          "stablecoin",
+          "prediction markets"
+        ]
+      },
+      {
+        "start": 5340,
+        "title": "Pudgy Penguins, ApeFest and Claynosaurz",
+        "keywords": [
+          "Solana"
+        ]
+      },
+      {
+        "start": 6106,
+        "title": "Cool Cats leadership change"
+      },
+      {
+        "start": 6915,
+        "title": "Closing thoughts and sign-off"
+      }
+    ]
+  },
+  "7be6c3ea-fb57-4d3c-84f4-048d390733d9": {
+    "title": "DYOR Sunday: Ep. 1 - June 28, 2026",
+    "duration": 7236,
+    "summary": "Bitcoin, Ethereum and Hype charts, Strategy's preferred stock, the Clarity Act and NFT news.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome to the first DYOR Sunday"
+      },
+      {
+        "start": 965,
+        "title": "Bitcoin chart and DCA levels"
+      },
+      {
+        "start": 1900,
+        "title": "Ethereum chart"
+      },
+      {
+        "start": 2150,
+        "title": "Hype chart"
+      },
+      {
+        "start": 2590,
+        "title": "Market discussion and trending coins"
+      },
+      {
+        "start": 2711,
+        "title": "Strategy preferred stock and Bitcoin"
+      },
+      {
+        "start": 3370,
+        "title": "Clarity Act updates",
+        "keywords": [
+          "regulation",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 4115,
+        "title": "Illinois crypto transaction tax follow-up"
+      },
+      {
+        "start": 4360,
+        "title": "Prediction markets and OpenSea beta",
+        "keywords": [
+          "Coinbase"
+        ]
+      },
+      {
+        "start": 4857,
+        "title": "Agent tools, Base app and OpenSea"
+      },
+      {
+        "start": 5320,
+        "title": "Kraken IPO watch and Strategy comments",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 5566,
+        "title": "Panini blockchain collectibles",
+        "keywords": [
+          "TCG"
+        ]
+      },
+      {
+        "start": 6380,
+        "title": "CryptoPunk sale, ApeFest and NFT projects"
+      },
+      {
+        "start": 6840,
+        "title": "Closing thoughts and sign-off"
+      }
+    ]
+  },
+  "e31b03d8-f0b7-4426-839b-818b6beea90a": {
+    "title": "Will Work for Crypto: Ep. 10",
+    "duration": 3739,
+    "summary": "Bitcoin, Ethereum, Doge, Hype and Zcash charts, plus an Ultra Kingdoms game update.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 530,
+        "title": "Bitcoin chart and DCA levels"
+      },
+      {
+        "start": 2446,
+        "title": "Ethereum chart"
+      },
+      {
+        "start": 2665,
+        "title": "Doge chart"
+      },
+      {
+        "start": 2720,
+        "title": "Hype chart"
+      },
+      {
+        "start": 2875,
+        "title": "Zcash and privacy tokens"
+      },
+      {
+        "start": 3310,
+        "title": "Ultra Kingdoms update"
+      },
+      {
+        "start": 3590,
+        "title": "Closing thoughts and sign-off"
+      }
+    ]
+  },
+  "d217728e-17a7-463e-b6a0-810b9e786fd8": {
+    "title": "Will Work for Crypto: Ep. 9",
+    "duration": 3511,
+    "summary": "Bitcoin, Ethereum, Doge, Hype, Chainlink, Litecoin and Solana charts, and the Clarity Act.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 345,
+        "title": "Bitcoin chart and DCA levels"
+      },
+      {
+        "start": 855,
+        "title": "Ethereum chart and ETH/BTC"
+      },
+      {
+        "start": 1481,
+        "title": "Doge chart"
+      },
+      {
+        "start": 1736,
+        "title": "Hype chart"
+      },
+      {
+        "start": 1995,
+        "title": "Chainlink chart"
+      },
+      {
+        "start": 2190,
+        "title": "Litecoin chart"
+      },
+      {
+        "start": 2940,
+        "title": "Solana chart",
+        "keywords": [
+          "Robinhood"
+        ]
+      },
+      {
+        "start": 3350,
+        "title": "Closing thoughts and the Clarity Act",
+        "keywords": [
+          "regulation"
+        ]
+      }
+    ]
+  },
+  "ebeaa5be-4e54-40db-8f82-a5eb93ce6a1f": {
+    "title": "Will Work for Crypto: Ep. 8",
+    "duration": 3460,
+    "summary": "Bitcoin, Ethereum, Doge, XRP, Hype, Pangu and Chainlink charts, and Kraken's bank charter.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 285,
+        "title": "Bitcoin chart and DCA levels"
+      },
+      {
+        "start": 1236,
+        "title": "Ethereum chart"
+      },
+      {
+        "start": 1575,
+        "title": "Doge chart"
+      },
+      {
+        "start": 1805,
+        "title": "XRP chart"
+      },
+      {
+        "start": 2116,
+        "title": "Hype chart"
+      },
+      {
+        "start": 2400,
+        "title": "Pangu chart"
+      },
+      {
+        "start": 2690,
+        "title": "Chainlink chart",
+        "keywords": [
+          "Solana"
+        ]
+      },
+      {
+        "start": 3260,
+        "title": "Closing thoughts, Hype and Kraken's bank charter"
+      }
+    ]
   }
 };
