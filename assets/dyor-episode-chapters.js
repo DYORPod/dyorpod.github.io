@@ -3432,5 +3432,243 @@ window.DYOR_EPISODE_CHAPTERS = {
         "title": "Closing thoughts"
       }
     ]
+  },
+  "c7177977-60a8-4249-9c91-0bfda43d9be1": {
+    "title": "DYOR - Ep. 59: Can Blockchain really fix AI - Does it even matter with Quantum coming?!",
+    "duration": 4693,
+    "summary": "Market structure bill updates, state legislation, ETH and AI agents, stablecoins, prediction markets and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 350,
+        "title": "Market structure bill updates"
+      },
+      {
+        "start": 829,
+        "title": "State crypto legislation",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 1260,
+        "title": "ETH, ERC 8004 and AI agents"
+      },
+      {
+        "start": 2464,
+        "title": "Stablecoin news"
+      },
+      {
+        "start": 3195,
+        "title": "Coinbase prediction markets"
+      },
+      {
+        "start": 3561,
+        "title": "Gemini Zcash card"
+      },
+      {
+        "start": 3932,
+        "title": "NFT news"
+      },
+      {
+        "start": 4565,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "13ead5d9-4433-47ee-a129-73d0f88cb377": {
+    "title": "DYOR - Ep. 58: We're Back!",
+    "duration": 4677,
+    "summary": "Year-end updates, Clarity Act, state Bitcoin buys, State Street, crypto.com, Tron and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome back"
+      },
+      {
+        "start": 260,
+        "title": "Year-end updates",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 779,
+        "title": "Clarity Act updates",
+        "keywords": [
+          "Coinbase",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 1600,
+        "title": "States buying Bitcoin"
+      },
+      {
+        "start": 2036,
+        "title": "State Street and crypto news"
+      },
+      {
+        "start": 2516,
+        "title": "Crypto.com news"
+      },
+      {
+        "start": 3011,
+        "title": "Tron and Justin Sun"
+      },
+      {
+        "start": 3196,
+        "title": "OpenSea and NFT news"
+      },
+      {
+        "start": 4549,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "680b6ad5-9f88-498f-96e3-e7d9093c3a53": {
+    "title": "DYOR - Ep. 57",
+    "duration": 4164,
+    "summary": "Clarity Act update, CFTC, Gemini prediction markets, FDIC, SEC, blockchain business news and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 187,
+        "title": "Clarity Act update"
+      },
+      {
+        "start": 326,
+        "title": "CFTC updates"
+      },
+      {
+        "start": 530,
+        "title": "Gemini prediction markets license"
+      },
+      {
+        "start": 1253,
+        "title": "FDIC announcement",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 1874,
+        "title": "SEC news"
+      },
+      {
+        "start": 1975,
+        "title": "Blockchain business news",
+        "keywords": [
+          "Chainlink",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 3095,
+        "title": "NFT news"
+      },
+      {
+        "start": 4099,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "ea7a6151-f7c1-43c0-8b27-c3f0e045b0d7": {
+    "title": "DYOR - Ep. 56",
+    "duration": 4471,
+    "summary": "Clarity Act updates, CFTC guidance, OCC and bank crypto services, international news and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome back"
+      },
+      {
+        "start": 362,
+        "title": "Clarity Act and agency updates",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 1398,
+        "title": "CFTC guidance"
+      },
+      {
+        "start": 1801,
+        "title": "OCC and banks as crypto brokers",
+        "keywords": [
+          "Bitcoin",
+          "prediction markets",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 2490,
+        "title": "International crypto news",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 3270,
+        "title": "NFT news"
+      },
+      {
+        "start": 4400,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "3d407581-1f43-4503-8a4d-ba9418d11ac5": {
+    "title": "DYOR - Ep. 55",
+    "duration": 3999,
+    "summary": "SEC examination priorities, tax stories, market news, Circle stablecoins, international news and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 268,
+        "title": "SEC examination priorities"
+      },
+      {
+        "start": 585,
+        "title": "Crypto tax stories"
+      },
+      {
+        "start": 1066,
+        "title": "Market news"
+      },
+      {
+        "start": 1473,
+        "title": "Circle and stablecoins"
+      },
+      {
+        "start": 1947,
+        "title": "International crypto news",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 2940,
+        "title": "Phantom Terminal"
+      },
+      {
+        "start": 2990,
+        "title": "NFT news"
+      },
+      {
+        "start": 3945,
+        "title": "Closing thoughts"
+      }
+    ]
   }
 };
