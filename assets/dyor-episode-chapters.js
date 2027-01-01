@@ -5220,5 +5220,174 @@ window.DYOR_EPISODE_CHAPTERS = {
         ]
       }
     ]
+  },
+  "67effea5-24ad-4b2c-9b6d-251297fc89f3": {
+    "title": "DYOR - Ep. 24",
+    "duration": 3718,
+    "summary": "Crypto news, international crypto news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 166,
+        "title": "Crypto news",
+        "keywords": [
+          "Bitcoin",
+          "Coinbase",
+          "stablecoin",
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 1859,
+        "title": "International crypto news",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 2163,
+        "title": "NFT news and the big four",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 3691,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "901f1f61-18f1-4b82-9d11-f26f90de8083": {
+    "title": "DYOR - Ep. 23",
+    "duration": 3664,
+    "summary": "Crypto news, the Bybit hack, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 150,
+        "title": "Crypto news",
+        "keywords": [
+          "regulation",
+          "Ethereum",
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 2408,
+        "title": "NFT news and the big four",
+        "keywords": [
+          "Ethereum"
+        ]
+      }
+    ]
+  },
+  "9343554e-af69-44ba-95ad-12fad388b375": {
+    "title": "DYOR - Ep. 22",
+    "duration": 5306,
+    "summary": "Administration news, David Sacks, World Liberty Financial, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 147,
+        "title": "Administration news",
+        "keywords": [
+          "regulation"
+        ]
+      },
+      {
+        "start": 1166,
+        "title": "David Sacks and crypto policy",
+        "keywords": [
+          "Bitcoin",
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 3168,
+        "title": "NFT news and the big four",
+        "keywords": [
+          "Coinbase"
+        ]
+      },
+      {
+        "start": 5263,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "b19e9f19-74c3-4fdf-b780-fa274c4613be": {
+    "title": "DYOR - Ep. 21",
+    "duration": 4088,
+    "summary": "Crypto news, meme coin news, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 165,
+        "title": "Crypto news",
+        "keywords": [
+          "regulation",
+          "Bitcoin",
+          "Coinbase"
+        ]
+      },
+      {
+        "start": 2893,
+        "title": "NFT news and the big four",
+        "keywords": [
+          "Chainlink"
+        ]
+      },
+      {
+        "start": 3981,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "ac5afe63-2051-4e33-92e6-9fa3861292a5": {
+    "title": "DYOR - Ep. 20",
+    "duration": 3145,
+    "summary": "Administration news, market volatility, and NFT projects.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 129,
+        "title": "Administration news",
+        "keywords": [
+          "regulation",
+          "Coinbase",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 1243,
+        "title": "Market volatility"
+      },
+      {
+        "start": 1496,
+        "title": "NFT news and the big four",
+        "keywords": [
+          "Ethereum"
+        ]
+      },
+      {
+        "start": 3054,
+        "title": "Closing thoughts"
+      }
+    ]
   }
 };
