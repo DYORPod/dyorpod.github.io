@@ -3172,5 +3172,265 @@ window.DYOR_EPISODE_CHAPTERS = {
         "title": "Closing thoughts"
       }
     ]
+  },
+  "faf2ecd5-bac2-4bb2-be15-520e28c4163a": {
+    "title": "DYOR - Ep. 64: Crypto plays the Trump card putting banks on notice. Clarity is Coming.",
+    "duration": 3877,
+    "summary": "Clarity Act updates, Kraken's Federal Reserve master account, prediction markets, stablecoins and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 164,
+        "title": "Weekly updates and the Clarity Act",
+        "keywords": [
+          "regulation",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 904,
+        "title": "Kraken Federal Reserve master account"
+      },
+      {
+        "start": 1281,
+        "title": "ZachXBT investigation"
+      },
+      {
+        "start": 1542,
+        "title": "Prediction market cases in Nevada"
+      },
+      {
+        "start": 1696,
+        "title": "CBDC update"
+      },
+      {
+        "start": 1880,
+        "title": "CFTC and SEC news"
+      },
+      {
+        "start": 1995,
+        "title": "Stablecoin and crypto business news",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 3112,
+        "title": "NFT news"
+      },
+      {
+        "start": 3804,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "2f59f6d0-4440-44f4-9bd7-eedb3b94bb71": {
+    "title": "DYOR - Ep. 63: Terra Luna was a Setup?! and how super is your app anyway?",
+    "duration": 4068,
+    "summary": "Jane Street and the Terra Luna lawsuit, Clarity Act updates, ETH roadmap, super apps, stablecoins and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 153,
+        "title": "Weekly updates"
+      },
+      {
+        "start": 240,
+        "title": "Jane Street and the Terra Luna lawsuit"
+      },
+      {
+        "start": 471,
+        "title": "State Bitcoin reserve bills",
+        "keywords": [
+          "prediction markets"
+        ]
+      },
+      {
+        "start": 1070,
+        "title": "SEC news and WisdomTree"
+      },
+      {
+        "start": 1186,
+        "title": "Crypto.com OCC charter"
+      },
+      {
+        "start": 1440,
+        "title": "ETH roadmap and staking ETFs"
+      },
+      {
+        "start": 1629,
+        "title": "CME Group and Coinbase news",
+        "keywords": [
+          "AI",
+          "stocks",
+          "Nvidia"
+        ]
+      },
+      {
+        "start": 2520,
+        "title": "Tether and stablecoins"
+      },
+      {
+        "start": 3449,
+        "title": "NFT news",
+        "keywords": [
+          "AI"
+        ]
+      },
+      {
+        "start": 3950,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "6275f82d-078b-4c83-847a-b9db388c55c1": {
+    "title": "DYOR - Ep. 62: AI gets blockchain rails as Stablecoins refuse to yield.",
+    "duration": 4382,
+    "summary": "FTX updates, bank charters, international crypto news, Robinhood Chain, quantum and AI, and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 175,
+        "title": "FTX and market updates"
+      },
+      {
+        "start": 396,
+        "title": "True Social ETF filing",
+        "keywords": [
+          "prediction markets"
+        ]
+      },
+      {
+        "start": 1166,
+        "title": "National bank charters"
+      },
+      {
+        "start": 1538,
+        "title": "International crypto news",
+        "keywords": [
+          "Bitcoin",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 2984,
+        "title": "Robinhood Chain"
+      },
+      {
+        "start": 3024,
+        "title": "Quantum security and AI"
+      },
+      {
+        "start": 3785,
+        "title": "NFT news"
+      },
+      {
+        "start": 4261,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "6b9a3e1f-7c1f-4d0e-b36f-151d78e2415f": {
+    "title": "DYOR - Ep. 61: Banks unyielding on stablecoins, LayerZero to Hero, AI gets a wallet. All This and More!",
+    "duration": 4120,
+    "summary": "Clarity Act updates, LayerZero news, Ondo, Coinbase agentic wallets and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 165,
+        "title": "Clarity Act updates"
+      },
+      {
+        "start": 1015,
+        "title": "Uniswap and market news",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 1423,
+        "title": "LayerZero news"
+      },
+      {
+        "start": 2190,
+        "title": "Ondo and tokenized stocks",
+        "keywords": [
+          "Chainlink"
+        ]
+      },
+      {
+        "start": 2591,
+        "title": "Crypto.com news"
+      },
+      {
+        "start": 2670,
+        "title": "Coinbase agentic wallets"
+      },
+      {
+        "start": 3060,
+        "title": "NFT news"
+      },
+      {
+        "start": 3990,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "758cedd2-8776-4021-93ba-0f9e55c88033": {
+    "title": "DYOR - Ep. 60: L2s or L7 weenies? ETH returns to ETH to fix ETH.",
+    "duration": 3866,
+    "summary": "Fed chair nomination, Clarity Act updates, Coinbase predictions, stablecoins, Ethereum L2s and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 150,
+        "title": "Fed chair nomination and updates"
+      },
+      {
+        "start": 610,
+        "title": "CFTC and SEC news"
+      },
+      {
+        "start": 1372,
+        "title": "Coinbase predictions",
+        "keywords": [
+          "prediction markets"
+        ]
+      },
+      {
+        "start": 1860,
+        "title": "Tether and stablecoins",
+        "keywords": [
+          "Google"
+        ]
+      },
+      {
+        "start": 2620,
+        "title": "Ethereum and L2s"
+      },
+      {
+        "start": 3285,
+        "title": "NFT news"
+      },
+      {
+        "start": 3775,
+        "title": "Closing thoughts"
+      }
+    ]
   }
 };
