@@ -2912,5 +2912,265 @@ window.DYOR_EPISODE_CHAPTERS = {
         "title": "Closing thoughts and sign-off"
       }
     ]
+  },
+  "35cf761c-95b2-474c-bd22-312b4d49c3e7": {
+    "title": "Will Work For Crypto: Ep. 2",
+    "duration": 3855,
+    "summary": "Bitcoin, Ethereum and Doge charts, listener questions, and gold and silver levels.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 500,
+        "title": "Bitcoin chart and trading range"
+      },
+      {
+        "start": 1578,
+        "title": "Ethereum chart"
+      },
+      {
+        "start": 1970,
+        "title": "Doge chart"
+      },
+      {
+        "start": 2130,
+        "title": "Listener questions on Pumpcade and Pangu"
+      },
+      {
+        "start": 2296,
+        "title": "Gold and silver levels"
+      },
+      {
+        "start": 2895,
+        "title": "Digital gold and silver"
+      },
+      {
+        "start": 3690,
+        "title": "Closing thoughts and sign-off"
+      }
+    ]
+  },
+  "6b408828-8590-4544-82f5-776f960aa0dc": {
+    "title": "Will Work For Crypto: Ep. 1",
+    "duration": 3787,
+    "summary": "Chart tools: trend candles, Fib MA, BB levels, the Markov model and the Zochev DCA.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome to the first Will Work for Crypto"
+      },
+      {
+        "start": 880,
+        "title": "Trend candles, Supertrend and Heikin Ashi"
+      },
+      {
+        "start": 1065,
+        "title": "Fib MA",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 1496,
+        "title": "BB levels"
+      },
+      {
+        "start": 1568,
+        "title": "Markov switching model",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 2104,
+        "title": "Zochev DCA trend",
+        "keywords": [
+          "Bitcoin"
+        ]
+      },
+      {
+        "start": 2945,
+        "title": "Listener questions and Ethereum example"
+      },
+      {
+        "start": 3620,
+        "title": "Closing thoughts and the Clarity Act"
+      }
+    ]
+  },
+  "7a9ac26f-58b0-42e2-93b0-d3ea6009dee3": {
+    "title": "DYOR - Ep. 67: Clarification Confirming Crypto Clarity",
+    "duration": 4011,
+    "summary": "Clarity Act clears the Senate Banking Committee, Kraken, Coinbase and Circle news, and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 85,
+        "title": "Clarity Act moves out of the Senate Banking Committee",
+        "keywords": [
+          "stablecoin",
+          "Solana"
+        ]
+      },
+      {
+        "start": 1170,
+        "title": "Crypto tax legislation rumors"
+      },
+      {
+        "start": 1575,
+        "title": "Kraken, Coinbase and Circle news"
+      },
+      {
+        "start": 1800,
+        "title": "Kraken moves to Chainlink CCIP"
+      },
+      {
+        "start": 1912,
+        "title": "Coinbase, X402 and agentic payments",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 2096,
+        "title": "Hyperliquid and USDC"
+      },
+      {
+        "start": 2410,
+        "title": "Circle and Arc",
+        "keywords": [
+          "stablecoin",
+          "AI"
+        ]
+      },
+      {
+        "start": 2950,
+        "title": "NFT news",
+        "keywords": [
+          "Solana"
+        ]
+      },
+      {
+        "start": 3900,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "82e7359c-c899-4162-bd36-711c2f80674b": {
+    "title": "DYOR - Ep. 66: Fomo and Loitering at BTC Vegas",
+    "duration": 3553,
+    "summary": "Bitcoin conference takeaways, Clarity Act updates, Kraken business news, privacy coins and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 247,
+        "title": "Bitcoin conference takeaways"
+      },
+      {
+        "start": 815,
+        "title": "Clarity Act updates"
+      },
+      {
+        "start": 1262,
+        "title": "Crypto spring and bullish news",
+        "keywords": [
+          "prediction markets"
+        ]
+      },
+      {
+        "start": 1740,
+        "title": "Crypto business news and Kraken",
+        "keywords": [
+          "Solana",
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 2416,
+        "title": "Privacy coins",
+        "keywords": [
+          "AI"
+        ]
+      },
+      {
+        "start": 2901,
+        "title": "Kelp DAO and LayerZero follow-up"
+      },
+      {
+        "start": 3015,
+        "title": "NFT news"
+      },
+      {
+        "start": 3465,
+        "title": "Closing thoughts"
+      }
+    ]
+  },
+  "71620a61-e343-4b6a-b3ab-ab318bc07d33": {
+    "title": "DYOR - Ep. 65: CFTC + SEC Harmonize. Mastercard has a Crypto Masterplan. Nasdaq gets Kraken.",
+    "duration": 4138,
+    "summary": "Clarity Act updates, SEC and CFTC coordination, Nasdaq and Kraken, Mastercard's crypto program, and NFTs.",
+    "chapters": [
+      {
+        "start": 0,
+        "title": "Intro and welcome"
+      },
+      {
+        "start": 191,
+        "title": "Clarity Act updates",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 757,
+        "title": "SEC and CFTC coordination",
+        "keywords": [
+          "prediction markets",
+          "regulation"
+        ]
+      },
+      {
+        "start": 1570,
+        "title": "Nasdaq partners with Kraken",
+        "keywords": [
+          "stocks"
+        ]
+      },
+      {
+        "start": 1761,
+        "title": "Mastercard crypto partner program"
+      },
+      {
+        "start": 2330,
+        "title": "Stablecoin news and Wells Fargo",
+        "keywords": [
+          "stablecoin"
+        ]
+      },
+      {
+        "start": 3345,
+        "title": "MetaMask and DeFi"
+      },
+      {
+        "start": 3420,
+        "title": "NFT news",
+        "keywords": [
+          "AI"
+        ]
+      },
+      {
+        "start": 4045,
+        "title": "Closing thoughts"
+      }
+    ]
   }
 };
